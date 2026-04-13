@@ -133,22 +133,25 @@ class UserTeamService {
       console.log(`[INFO] Team ${isUpdate ? "updated" : "created"} in gameweek ${team.creationGameweek} for season ${season}`);
       console.log("[DEBUG] UserTeamService: Team data to save:", JSON.stringify(team, null, 2));
 
-      // Check if user has already received draft bonus BEFORE transaction
-      const userDoc = await this.db.collection("users").doc(userId).get();
-      const userData = userDoc.exists ? userDoc.data() : null;
-      const hasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
-
-      console.log(`[DEBUG] User ${userId} hasReceivedDraftBonus: ${hasReceivedDraftBonus}`);
+      // Track if bonus was awarded to send notification after transaction
+      let bonusAwarded = false;
 
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
-        const doc = await transaction.get(docRef);
+        // 1. PERFORM ALL READS FIRST
+        const userRef = this.db.collection("users").doc(userId);
+        const [doc, userDoc] = await Promise.all([
+          transaction.get(docRef),
+          transaction.get(userRef)
+        ]);
+
         console.log("[DEBUG] UserTeamService: Document exists:", doc.exists);
 
         if (doc.exists && !isUpdate) {
           throw new Error("User already has a team. Use update method instead.");
         }
 
+        // 2. PERFORM ALL WRITES AFTER
         console.log("[DEBUG] UserTeamService: Setting document with merge:", isUpdate);
         transaction.set(docRef, team, { merge: isUpdate });
 
@@ -156,11 +159,15 @@ class UserTeamService {
         // Award draft bonus points if this is a new team creation
         if (!isUpdate) {
           console.log("[BONUS] Awarding draft bonus points for new team creation");
-          // Award draft bonus points only if user hasn't received them yet
-          if (!hasReceivedDraftBonus) {
-            console.log("[BONUS] Awarding draft bonus points for first team creation");
+          
+          const userData = userDoc.exists ? userDoc.data() : null;
+          const userHasReceivedDraftBonus = userData?.hasReceivedDraftBonus || false;
 
-            await this.awardDraftBonusPoints(userId, transaction);
+          // Award draft bonus points only if user hasn't received them yet
+          if (!userHasReceivedDraftBonus) {
+            console.log("[BONUS] Awarding draft bonus points for first team creation");
+            await this.awardDraftBonusPoints(userId, transaction, userDoc);
+            bonusAwarded = true;
           } else {
             console.log("[INFO] User has already received draft bonus points, skipping award");
           }
@@ -170,8 +177,8 @@ class UserTeamService {
       console.log(`[SUCCESS] General fantasy team ${isUpdate ? "updated" : "saved"} successfully for user: ${userId}`);
       console.log(`[SUCCESS] Firebase path: userTeams/${userId}`);
 
-      // Send notification for draft bonus only if user hasn't received it yet
-      if (!hasReceivedDraftBonus) {
+      // Send notification for draft bonus only if it was awarded in this transaction
+      if (bonusAwarded) {
         try {
           console.log(`[INFO] Sending draft bonus notification to user ${userId}`);
           const FCMService = require("./FCMService");
@@ -683,18 +690,21 @@ class UserTeamService {
   }
 
   // Award draft bonus points when user creates their first team
-  async awardDraftBonusPoints(userId, transaction) {
+  async awardDraftBonusPoints(userId, transaction, userDoc = null) {
     try {
       console.log("[CHECK] Checking if user is eligible for draft bonus points:", userId);
 
-      // Check eligibility
-      const userDoc = await transaction.get(this.db.collection("users").doc(userId));
-      if (!userDoc.exists) {
+      // Eligibility check
+      // If userDoc is provided, use it (it should have been read at the start of the transaction)
+      // If not provided (historical/fallback), we read it here (but this should be avoided within transactions)
+      const finalUserDoc = userDoc || await transaction.get(this.db.collection("users").doc(userId));
+      
+      if (!finalUserDoc.exists) {
         console.log("[ERROR] User not found:", userId);
         return;
       }
 
-      const userData = userDoc.data();
+      const userData = finalUserDoc.data();
       if (userData.hasReceivedDraftBonus) {
         console.log("[INFO] User has already received draft bonus points");
         return;
