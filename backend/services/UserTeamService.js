@@ -135,7 +135,6 @@ class UserTeamService {
 
       // Use transaction to ensure data consistency
       await this.db.runTransaction(async (transaction) => {
-        awardedDraftBonus = false;
         const [doc, userDoc] = await Promise.all([
           transaction.get(docRef),
           transaction.get(userRef)
