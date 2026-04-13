@@ -872,6 +872,7 @@ class TeamController extends GetxController {
       ToastService.showSuccess(
         '${player.name} moved from substitutes to starting XI!',
       );
+      unawaited(_persistLineupAfterSubstitution());
     } else {
       // Move from starting XI to substitutes
       final player = selected.firstWhere((p) => p.id == playerId);
@@ -883,6 +884,7 @@ class TeamController extends GetxController {
       ToastService.showInfo(
         '${player.name} moved from starting XI to substitutes!',
       );
+      unawaited(_persistLineupAfterSubstitution());
     }
   }
 
@@ -920,6 +922,7 @@ class TeamController extends GetxController {
     ToastService.showSuccess(
       'Substitution made: ${substitutePlayer.name} ↔ ${startingXIPlayer.name}',
     );
+    unawaited(_persistLineupAfterSubstitution());
   }
 
   // Add a flag to prevent concurrent clear operations
@@ -1616,6 +1619,38 @@ class TeamController extends GetxController {
       // Don't show snackbar here - let the calling screen handle it
       print('[ERROR] TeamController: Error saving team: $e');
       rethrow;
+    }
+  }
+
+  /// Persists XI + bench (including slot order in [selected]) after a sub.
+  /// Skips [isTeamDataLoading] / draft-clearing hooks so the preview UI does not flash.
+  Future<void> _persistLineupAfterSubstitution() async {
+    if (!isReadyToSave) return;
+    try {
+      final userId = _getCurrentUserId();
+      final teamData = UserTeam(
+        userId: userId,
+        leagueId: null,
+        teamName: teamName.value,
+        formation: selectedFormation.value ?? defaultFormation,
+        managerName: selectedManagerName.value,
+        selectedPlayers: selected.map((p) => p.id).toList(),
+        substitutes: substitutes.map((p) => p.id).toList(),
+        captain: captainId.value.isEmpty ? null : captainId.value,
+        viceCaptain: viceCaptainId.value.isEmpty ? null : viceCaptainId.value,
+        totalTeamValue: usedBudget,
+        remainingBudget: remainingBudget,
+        lastUpdatedAt: DateTime.now(),
+        isComplete: isFormationComplete,
+      );
+      final savedTeamData =
+          await _apiService.saveGeneralFantasyTeam(teamData.toJson());
+      if (savedTeamData.isNotEmpty) {
+        currentSavedTeam.value = UserTeam.fromJson(savedTeamData);
+      }
+    } catch (e) {
+      print('[ERROR] TeamController: _persistLineupAfterSubstitution: $e');
+      ToastService.showError('Could not save lineup. Please try again.');
     }
   }
 
