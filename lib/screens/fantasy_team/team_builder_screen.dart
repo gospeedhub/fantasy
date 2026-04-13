@@ -60,6 +60,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   bool _showFilters = false;
   String _teamFilter = 'All Teams';
   bool _showHiddenPlayers = false; // Default: Auto-hide ineligible players
+  Formation? _pendingFormation;
+  Map<String, int> _positionOverflow = <String, int>{};
+  bool _isConflictEditMode = false;
 
   @override
   void initState() {
@@ -265,8 +268,113 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     }
   }
 
+  Map<String, int> _computePositionOverflow(Formation formation) {
+    final currentCounts = <String, int>{
+      'GK': _teamController.selected.where((p) => p.position == 'GK').length,
+      'DEF': _teamController.selected.where((p) => p.position == 'DEF').length,
+      'MID': _teamController.selected.where((p) => p.position == 'MID').length,
+      'FWD': _teamController.selected.where((p) => p.position == 'FWD').length,
+    };
+
+    final overflow = <String, int>{};
+    for (final entry in formation.positions.entries) {
+      final current = currentCounts[entry.key] ?? 0;
+      final extra = current - entry.value;
+      if (extra > 0) {
+        overflow[entry.key] = extra;
+      }
+    }
+    return overflow;
+  }
+
+  String _buildOverflowInstruction(Map<String, int> overflow) {
+    if (overflow.isEmpty) return '';
+    final orderedPositions = ['GK', 'DEF', 'MID', 'FWD'];
+    final parts = <String>[];
+    for (final position in orderedPositions) {
+      final count = overflow[position];
+      if (count != null && count > 0) {
+        parts.add('Remove $count $position');
+      }
+    }
+    if (parts.isEmpty) return '';
+    return '${parts.join(' and ')} to meet the position limit';
+  }
+
+  String _getFirstConflictingPosition(Map<String, int> overflow) {
+    final orderedPositions = ['GK', 'DEF', 'MID', 'FWD'];
+    for (final position in orderedPositions) {
+      if ((overflow[position] ?? 0) > 0) {
+        return position;
+      }
+    }
+    return 'All';
+  }
+
+  void _startConflictEditMode(Formation formation, Map<String, int> overflow) {
+    setState(() {
+      _pendingFormation = formation;
+      _positionOverflow = Map<String, int>.from(overflow);
+      _isConflictEditMode = true;
+      _showSearch = false;
+      _showFilters = true;
+      _teamFilter = 'All Teams';
+      _searchController.clear();
+      _positionFilter = _getFirstConflictingPosition(overflow);
+    });
+  }
+
+  void _exitConflictEditMode() {
+    setState(() {
+      _isConflictEditMode = false;
+      _pendingFormation = null;
+      _positionOverflow = <String, int>{};
+      _positionFilter = 'All';
+      _showFilters = false;
+    });
+  }
+
+  Future<void> _onConflictPlayerRemoved() async {
+    if (!_isConflictEditMode || _pendingFormation == null) return;
+
+    final latestOverflow = _computePositionOverflow(_pendingFormation!);
+    if (!mounted) return;
+
+    if (latestOverflow.isEmpty) {
+      final formationToReview = _pendingFormation!;
+      setState(() {
+        _isConflictEditMode = false;
+        _positionOverflow = <String, int>{};
+        _positionFilter = 'All';
+        _showFilters = false;
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _showFormationDialog(initialFormation: formationToReview);
+        }
+      });
+      return;
+    }
+
+    setState(() {
+      _positionOverflow = latestOverflow;
+      if (!_positionOverflow.containsKey(_positionFilter)) {
+        _positionFilter = _getFirstConflictingPosition(_positionOverflow);
+      }
+    });
+  }
+
   List<PremierLeaguePlayer> get _filteredPlayers {
     final searchLower = _searchController.text.toLowerCase();
+
+    if (_isConflictEditMode && _positionOverflow.isNotEmpty) {
+      final conflictingPositions = _positionOverflow.keys.toSet();
+      return _availablePlayers.where((player) {
+        return _teamController.isInTeam(player.id) &&
+            conflictingPositions.contains(player.position);
+      }).toList();
+    }
 
     // Cache limits to avoid O(N*M) recalculations for 600+ players
     final Set<String> fullTeams = {};
@@ -880,6 +988,59 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   }
 
   Widget _buildSearchAndFilters() {
+    if (_isConflictEditMode) {
+      final instruction = _buildOverflowInstruction(_positionOverflow);
+      return Container(
+        key: const ValueKey('conflict_edit_banner'),
+        margin: EdgeInsets.symmetric(
+          horizontal: Responsive.isMobile(context)
+              ? 16
+              : Responsive.isTablet(context)
+              ? 24
+              : 32,
+          vertical: 8,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.red.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.red.withOpacity(0.35), width: 1),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.red,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                instruction.isNotEmpty
+                    ? 'Remaining: $instruction'
+                    : 'Fix position overflow to continue.',
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: _exitConflictEditMode,
+              child: const Text(
+                'Cancel Edit',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       key: const ValueKey('search_and_filters'),
       margin: EdgeInsets.symmetric(
@@ -1124,7 +1285,8 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                             'Formation',
                             style: TextStyle(
                               color:
-                                  Theme.of(context).brightness == Brightness.dark
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
                                   ? Colors.grey[400]
                                   : Colors.grey[600],
                               fontSize: 14,
@@ -1385,7 +1547,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     context,
                                   ).colorScheme.surface,
                                   style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onSurface,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1473,7 +1637,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                     context,
                                   ).colorScheme.surface,
                                   style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onSurface,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1683,7 +1849,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
         itemCount: _filteredPlayers.length,
         itemBuilder: (context, index) {
           final player = _filteredPlayers[index];
-          return _PlayerCard(player: player);
+          return _PlayerCard(
+            player: player,
+            onPlayerRemoved: _onConflictPlayerRemoved,
+          );
         },
       ),
     );
@@ -2104,12 +2273,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
   }
 
   // Show formation selection dialog with proper object matching
-  void _showFormationDialog() {
+  void _showFormationDialog({Formation? initialFormation}) {
     // Find the matching formation object from _formations list to avoid dropdown crash
     Formation? tempSelectedFormation;
     try {
       tempSelectedFormation = _formations.firstWhere(
-        (f) => f.name == _selectedFormation?.name,
+        (f) => f.name == (initialFormation?.name ?? _selectedFormation?.name),
       );
     } catch (e) {
       tempSelectedFormation = _formations.isNotEmpty ? _formations.first : null;
@@ -2150,9 +2319,6 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       setDialogState(() {
                         tempSelectedFormation = value;
                       });
-                      if (value != null) {
-                        _teamController.selectFormation(value);
-                      }
                     },
                   ),
                   const SizedBox(height: 16),
@@ -2170,29 +2336,38 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                       final currentCount = _teamController.selected
                           .where((p) => p.position == entry.key)
                           .length;
-                      final isComplete = currentCount >= entry.value;
+                      final requiredCount = entry.value;
+                      final overflowCount = currentCount - requiredCount;
+                      final isOverflow = overflowCount > 0;
+                      final isExact = currentCount == requiredCount;
+                      final rowColor = isOverflow
+                          ? Colors.red
+                          : (isExact ? Colors.green : Colors.grey[600]);
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Row(
                           children: [
                             Icon(
                               _getPositionIconFromMainClass(entry.key),
-                              color: isComplete ? Colors.green : Colors.grey,
+                              color: isOverflow
+                                  ? Colors.red
+                                  : (isExact ? Colors.green : Colors.grey),
                               size: 18,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${entry.key}: $currentCount/${entry.value}',
-                                style: TextStyle(
-                                  color: isComplete
-                                      ? Colors.green
-                                      : Colors.grey[600],
-                                  fontSize: 14,
-                                ),
+                                '${entry.key}: $currentCount/$requiredCount',
+                                style: TextStyle(color: rowColor, fontSize: 14),
                               ),
                             ),
-                            if (isComplete)
+                            if (isOverflow)
+                              const Icon(
+                                Icons.cancel,
+                                color: Colors.red,
+                                size: 16,
+                              )
+                            else if (isExact)
                               Icon(
                                 Icons.check_circle,
                                 color: Colors.green,
@@ -2209,7 +2384,24 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: LinearProgressIndicator(
-                              value: _teamController.formationProgress,
+                              value: (() {
+                                final formation = tempSelectedFormation!;
+                                int totalRequired = 0;
+                                int totalFilled = 0;
+                                for (final entry
+                                    in formation.positions.entries) {
+                                  final currentCount = _teamController.selected
+                                      .where((p) => p.position == entry.key)
+                                      .length;
+                                  totalRequired += entry.value;
+                                  totalFilled += currentCount.clamp(
+                                    0,
+                                    entry.value,
+                                  );
+                                }
+                                if (totalRequired == 0) return 0.0;
+                                return totalFilled / totalRequired;
+                              })(),
                               backgroundColor: Colors.grey[300],
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 AppTheme.primaryColor,
@@ -2220,7 +2412,18 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                         ),
                         const SizedBox(width: 12),
                         Text(
-                          '${(_teamController.formationProgress * 100).toStringAsFixed(0)}%',
+                          '${(() {
+                            final formation = tempSelectedFormation!;
+                            int totalRequired = 0;
+                            int totalFilled = 0;
+                            for (final entry in formation.positions.entries) {
+                              final currentCount = _teamController.selected.where((p) => p.position == entry.key).length;
+                              totalRequired += entry.value;
+                              totalFilled += currentCount.clamp(0, entry.value);
+                            }
+                            final value = totalRequired > 0 ? (totalFilled / totalRequired) : 0.0;
+                            return (value * 100).toStringAsFixed(0);
+                          })()}%',
                           style: TextStyle(
                             color: AppTheme.primaryColor,
                             fontSize: 12,
@@ -2235,21 +2438,56 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  setState(() {
+                    _pendingFormation = null;
+                    _positionOverflow = <String, int>{};
+                    _isConflictEditMode = false;
+                  });
+                  Navigator.of(context).pop();
+                },
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
                 onPressed: () {
+                  if (tempSelectedFormation == null) return;
+                  final overflow = _computePositionOverflow(
+                    tempSelectedFormation!,
+                  );
+
+                  if (overflow.isNotEmpty) {
+                    Navigator.of(context).pop();
+                    _startConflictEditMode(tempSelectedFormation!, overflow);
+                    return;
+                  }
+
                   setState(() {
                     _selectedFormation = tempSelectedFormation;
+                    _pendingFormation = null;
+                    _positionOverflow = <String, int>{};
+                    _isConflictEditMode = false;
+                    _teamController.selectFormation(tempSelectedFormation!);
                   });
                   Navigator.of(context).pop();
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
+                  backgroundColor:
+                      tempSelectedFormation != null &&
+                          _computePositionOverflow(
+                            tempSelectedFormation!,
+                          ).isNotEmpty
+                      ? Colors.red
+                      : AppTheme.primaryColor,
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Apply'),
+                child: Text(
+                  tempSelectedFormation != null &&
+                          _computePositionOverflow(
+                            tempSelectedFormation!,
+                          ).isNotEmpty
+                      ? 'Edit'
+                      : 'Apply',
+                ),
               ),
             ],
           );
@@ -2261,8 +2499,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
 
 class _PlayerCard extends StatelessWidget {
   final PremierLeaguePlayer player;
+  final Future<void> Function()? onPlayerRemoved;
 
-  const _PlayerCard({required this.player});
+  const _PlayerCard({required this.player, this.onPlayerRemoved});
 
   Color _getPositionColorFromPlayerCard(String position) {
     switch (position) {
@@ -2776,6 +3015,9 @@ class _PlayerCard extends StatelessWidget {
                                     await teamController.removePlayer(
                                       player.id,
                                     );
+                                    if (onPlayerRemoved != null) {
+                                      await onPlayerRemoved!();
+                                    }
                                   } else {
                                     await teamController.addPlayer(player);
                                   }
