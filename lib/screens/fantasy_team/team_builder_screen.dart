@@ -826,7 +826,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               children: [
                 Column(
                   children: [
-                    _buildInstructionHeader(),
+                    if (!_isConflictEditMode) _buildInstructionHeader(),
                     _buildSearchAndFilters(),
                     Expanded(child: _buildPlayersList()),
                   ],
@@ -1017,7 +1017,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
             Expanded(
               child: Text(
                 instruction.isNotEmpty
-                    ? 'Remaining: $instruction'
+                    ? instruction
                     : 'Fix position overflow to continue.',
                 style: const TextStyle(
                   color: Colors.red,
