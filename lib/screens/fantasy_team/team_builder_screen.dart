@@ -294,7 +294,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
     for (final position in orderedPositions) {
       final count = overflow[position];
       if (count != null && count > 0) {
-        parts.add('Remove $count $position');
+        parts.add('remove $count ${position.toLowerCase()}');
       }
     }
     if (parts.isEmpty) return '';
@@ -2351,8 +2351,10 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               _getPositionIconFromMainClass(entry.key),
                               color: isOverflow
                                   ? Colors.red
-                                  : (isExact ? Colors.green : Colors.grey),
-                              size: 18,
+                                  : (isExact
+                                      ? Colors.green
+                                      : Colors.orange[800]),
+                              size: 20,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -2362,16 +2364,22 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                               ),
                             ),
                             if (isOverflow)
-                              const Icon(
-                                Icons.cancel,
-                                color: Colors.red,
-                                size: 16,
+                              Icon(
+                                Icons.error_rounded,
+                                color: Colors.red[700],
+                                size: 18,
                               )
                             else if (isExact)
                               Icon(
-                                Icons.check_circle,
+                                Icons.check_circle_rounded,
                                 color: Colors.green,
-                                size: 16,
+                                size: 18,
+                              )
+                            else
+                              Icon(
+                                Icons.hourglass_top_rounded,
+                                color: Colors.orange[700],
+                                size: 18,
                               ),
                           ],
                         ),
@@ -2431,6 +2439,51 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           ),
                         ),
                       ],
+                    ),
+                    Builder(
+                      builder: (_) {
+                        final formation = tempSelectedFormation;
+                        if (formation == null) return const SizedBox.shrink();
+                        final overflow = _computePositionOverflow(formation);
+                        if (overflow.isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.red.shade300),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  color: Colors.red.shade800,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _buildOverflowInstruction(overflow),
+                                    style: TextStyle(
+                                      color: Colors.red.shade900,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ],
