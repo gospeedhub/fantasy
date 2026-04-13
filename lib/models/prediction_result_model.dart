@@ -20,6 +20,11 @@ class PredictionResult {
   moreOptions; // New field for additional prediction options
   final Map<String, dynamic>?
   actualMoreOptions; // New field for actual additional results
+  /// Firestore `predictedTeamId` (season winner).
+  final String? predictedTeamId;
+  /// Firestore `homeTeamId` / `awayTeamId` (weekly match).
+  final String? homeTeamId;
+  final String? awayTeamId;
 
   const PredictionResult({
     required this.id,
@@ -41,6 +46,9 @@ class PredictionResult {
     required this.colorName,
     this.moreOptions,
     this.actualMoreOptions,
+    this.predictedTeamId,
+    this.homeTeamId,
+    this.awayTeamId,
   });
 
   factory PredictionResult.fromFirestore(
@@ -69,7 +77,16 @@ class PredictionResult {
       colorName: data['colorName'] ?? '',
       moreOptions: data['moreOptions'],
       actualMoreOptions: data['actualMoreOptions'],
+      predictedTeamId: _optionalId(data['predictedTeamId']),
+      homeTeamId: _optionalId(data['homeTeamId']),
+      awayTeamId: _optionalId(data['awayTeamId']),
     );
+  }
+
+  static String? _optionalId(dynamic v) {
+    if (v == null) return null;
+    final s = v.toString().trim();
+    return s.isEmpty ? null : s;
   }
 
   static DateTime _parseDateTime(dynamic timestamp) {
@@ -104,6 +121,9 @@ class PredictionResult {
       'colorName': colorName,
       'moreOptions': moreOptions,
       'actualMoreOptions': actualMoreOptions,
+      'predictedTeamId': predictedTeamId,
+      'homeTeamId': homeTeamId,
+      'awayTeamId': awayTeamId,
     };
   }
 
@@ -127,6 +147,9 @@ class PredictionResult {
     String? colorName,
     Map<String, dynamic>? moreOptions,
     Map<String, dynamic>? actualMoreOptions,
+    String? predictedTeamId,
+    String? homeTeamId,
+    String? awayTeamId,
   }) {
     return PredictionResult(
       id: id ?? this.id,
@@ -148,6 +171,9 @@ class PredictionResult {
       colorName: colorName ?? this.colorName,
       moreOptions: moreOptions ?? this.moreOptions,
       actualMoreOptions: actualMoreOptions ?? this.actualMoreOptions,
+      predictedTeamId: predictedTeamId ?? this.predictedTeamId,
+      homeTeamId: homeTeamId ?? this.homeTeamId,
+      awayTeamId: awayTeamId ?? this.awayTeamId,
     );
   }
 }

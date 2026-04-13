@@ -7,6 +7,7 @@ import '../../controllers/prediction_controller.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/home_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/network_config.dart';
 import 'home_widgets.dart';
 import '../../services/toast_service.dart';
 
@@ -397,7 +398,11 @@ class HomeRightSidebar extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildTeamDisplay(context, fixture['homeTeamName'] ?? 'Home'),
+                  _buildTeamDisplay(
+                    context,
+                    fixture['homeTeamName'] ?? 'Home',
+                    logoUrl: fixture['homeTeamLogo']?.toString(),
+                  ),
                   Text(
                     'VS',
                     style: TextStyle(
@@ -406,7 +411,11 @@ class HomeRightSidebar extends StatelessWidget {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  _buildTeamDisplay(context, fixture['awayTeamName'] ?? 'Away'),
+                  _buildTeamDisplay(
+                    context,
+                    fixture['awayTeamName'] ?? 'Away',
+                    logoUrl: fixture['awayTeamLogo']?.toString(),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -433,7 +442,12 @@ class HomeRightSidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildTeamDisplay(BuildContext context, String teamName) {
+  Widget _buildTeamDisplay(
+    BuildContext context,
+    String teamName, {
+    String? logoUrl,
+  }) {
+    final resolved = NetworkConfig.resolveTeamLogoUrl(logoUrl);
     return Column(
       children: [
         Container(
@@ -445,13 +459,29 @@ class HomeRightSidebar extends StatelessWidget {
                 : Colors.grey[200],
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(
-            Icons.sports_soccer,
-            size: 30,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.grey[400]
-                : Colors.grey[600],
-          ),
+          clipBehavior: Clip.antiAlias,
+          child: resolved != null && resolved.isNotEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Image.network(
+                    resolved,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.sports_soccer,
+                      size: 30,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.grey[400]
+                          : Colors.grey[600],
+                    ),
+                  ),
+                )
+              : Icon(
+                  Icons.sports_soccer,
+                  size: 30,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.grey[400]
+                      : Colors.grey[600],
+                ),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -809,7 +839,8 @@ class HomeRightSidebar extends StatelessWidget {
           // Action buttons - full width, vertical list
           Builder(
             builder: (context) {
-              final bool isLargeScreen = MediaQuery.of(context).size.width >= 768;
+              final bool isLargeScreen =
+                  MediaQuery.of(context).size.width >= 768;
               final double actionGap = isLargeScreen ? 12 : 0;
               return Column(
                 children: actions.asMap().entries.map((entry) {
@@ -828,7 +859,8 @@ class HomeRightSidebar extends StatelessWidget {
                       color: _getColorFromString(
                         action['color']?.toString() ?? 'purple',
                       ),
-                      onTap: () => Get.toNamed(action['route']?.toString() ?? '/'),
+                      onTap: () =>
+                          Get.toNamed(action['route']?.toString() ?? '/'),
                     ),
                   );
                 }).toList(),
