@@ -11,7 +11,6 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/landing/landing_page_screen.dart';
 
-
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
 
@@ -102,14 +101,17 @@ class AuthWrapper extends StatelessWidget {
         return loadingScaffold('Setting up your experience...');
       } else {
         // Unauthenticated state - Decide which screen to show
-        
+
         // Priority 1: Deep Link Navigation (only if onboarding is complete)
         final hasCode = deepLinkService.pendingInviteCode.value != null;
-        final onboardingComplete = !appLaunchService.isFirstLaunch.value && 
-                                  appLaunchService.hasCompletedOnboarding.value;
+        final onboardingComplete =
+            !appLaunchService.isFirstLaunch.value &&
+            appLaunchService.hasCompletedOnboarding.value;
 
         if (hasCode && onboardingComplete && !kIsWeb) {
-          print('AuthWrapper: Pending invite code detected and onboarding complete, showing RegisterScreen');
+          print(
+            'AuthWrapper: Pending invite code detected and onboarding complete, showing RegisterScreen',
+          );
           return const RegisterScreen();
         }
 

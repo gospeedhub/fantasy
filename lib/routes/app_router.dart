@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
+import 'tutorial_onboarding_guard.dart';
 import '../screens/splash/splash_screen.dart';
 import '../screens/onboarding/onboarding_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -198,6 +199,7 @@ class AppRoutes {
     GetPage(name: awards, page: () => const AwardsScreen()),
     GetPage(
       name: tutorialOnboarding,
+      middlewares: [TutorialOnboardingGuard()],
       page: () {
         final args = Get.arguments as Map<String, dynamic>?;
         return OnboardingTutorialScreen(
