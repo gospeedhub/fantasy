@@ -146,12 +146,12 @@ class AdminNavigationDrawer extends StatelessWidget {
                   title: 'Leaderboards',
                   index: 3,
                 ),
-                // _buildNavItem(
-                //   context,
-                //   icon: Icons.storage,
-                //   title: 'Data & Endpoints',
-                //   index: 4,
-                // ),
+                _buildNavItem(
+                  context,
+                  icon: Icons.storage,
+                  title: 'Data Management',
+                  index: 4,
+                ),
                 _buildNavItem(
                   context,
                   icon: Icons.api,

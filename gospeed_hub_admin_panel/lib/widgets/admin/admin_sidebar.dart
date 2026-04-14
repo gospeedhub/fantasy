@@ -261,17 +261,17 @@ class AdminSidebar extends StatelessWidget {
     }
 
     // Data Management - requires manage_data permission
-    // if (auth.hasPermission('manage_data') ||
-    //     auth.currentAdmin.value?.role == 'super_admin') {
-    //   navItems.add(
-    //     _buildNavItem(
-    //       context,
-    //       icon: Icons.storage,
-    //       title: 'Data Management',
-    //       index: 4,
-    //     ),
-    //   );
-    // }
+    if (auth.hasPermission('manage_data') ||
+        auth.currentAdmin.value?.role == 'super_admin') {
+      navItems.add(
+        _buildNavItem(
+          context,
+          icon: Icons.storage,
+          title: 'Data Management',
+          index: 4,
+        ),
+      );
+    }
 
     // API Usage - requires view_analytics permission
     if (auth.hasPermission('view_users')) {

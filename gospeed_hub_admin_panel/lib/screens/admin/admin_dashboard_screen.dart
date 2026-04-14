@@ -138,14 +138,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           color: Colors.white,
         ),
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.notifications_outlined),
-          onPressed: () {},
-          tooltip: 'Notifications',
-        ),
-        const SizedBox(width: 8),
-      ],
+      // actions: [
+      //   IconButton(
+      //     icon: const Icon(Icons.notifications_outlined),
+      //     onPressed: () {},
+      //     tooltip: 'Notifications',
+      //   ),
+      //   const SizedBox(width: 8),
+      // ],
     );
   }
 
@@ -177,11 +177,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-            onPressed: () {},
-            tooltip: 'Notifications',
-          ),
+          // IconButton(
+          //   icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+          //   onPressed: () {},
+          //   tooltip: 'Notifications',
+          // ),
         ],
       ),
     );
@@ -309,12 +309,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 title: 'Leaderboards',
                 index: 3,
               ),
-              // _buildMoreOptionItem(
-              //   context,
-              //   icon: Icons.storage,
-              //   title: 'Data & Endpoints',
-              //   index: 4,
-              // ),
+              _buildMoreOptionItem(
+                context,
+                icon: Icons.storage,
+                title: 'Data Management',
+                index: 4,
+              ),
               _buildMoreOptionItem(
                 context,
                 icon: Icons.api,
@@ -404,7 +404,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 3:
         return 'Leaderboards';
       case 4:
-        return 'Data & Endpoints';
+        return 'Data Management';
       case 5:
         return 'API Usage';
       case 6:

@@ -225,6 +225,73 @@ class AdminApiService {
     }
   }
 
+  /// Generic PATCH request
+  Future<Map<String, dynamic>> patch(
+    String endpoint,
+    Map<String, dynamic>? body,
+  ) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http
+          .patch(
+            Uri.parse('$baseUrl$endpoint'),
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
+
+      // Check for successful response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return {'success': true, 'message': 'Updated successfully'};
+        }
+        try {
+          return jsonDecode(response.body) as Map<String, dynamic>;
+        } catch (e) {
+          // If JSON decode fails but status is success, return success
+          return {'success': true, 'message': 'Updated successfully'};
+        }
+      } else {
+        String errorMessage;
+        try {
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to update',
+          );
+        } catch (_) {
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage: 'Failed to update data',
+          );
+        }
+        throw Exception(errorMessage);
+      }
+    } on Exception catch (e) {
+      if (e.toString().contains('timed out') ||
+          e.toString().contains('session has expired') ||
+          e.toString().contains('authenticate')) {
+        rethrow;
+      }
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
+    } catch (e) {
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
+    }
+  }
+
   /// Generic DELETE request
   Future<Map<String, dynamic>> delete(String endpoint) async {
     try {
