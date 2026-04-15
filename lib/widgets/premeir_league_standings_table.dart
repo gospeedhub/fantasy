@@ -354,8 +354,21 @@ class _AnimatedStandingsRowState extends State<AnimatedStandingsRow>
 }
 
 /// Real-time standings table with original design
-class RealTimeStandingsTable extends StatelessWidget {
+class RealTimeStandingsTable extends StatefulWidget {
   const RealTimeStandingsTable({Key? key}) : super(key: key);
+
+  @override
+  State<RealTimeStandingsTable> createState() => _RealTimeStandingsTableState();
+}
+
+class _RealTimeStandingsTableState extends State<RealTimeStandingsTable> {
+  final ScrollController _horizontalScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _horizontalScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -388,9 +401,16 @@ class RealTimeStandingsTable extends StatelessWidget {
             ),
           ],
         ),
-        child: Stack(
-          children: [
-            SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 24.0), // Increased space for scrollbar gap
+          child: Scrollbar(
+            controller: _horizontalScrollController,
+            thumbVisibility: true, 
+            thickness: 6.0, // Thinner for a "faint" look
+            radius: const Radius.circular(10), // Rounded corners
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 16.0), // Extra space between content and thumb
+              controller: _horizontalScrollController,
               scrollDirection: Axis.horizontal,
               child: SizedBox(
                 width: 750, // Fixed width to ensure all columns are visible
@@ -419,7 +439,7 @@ class RealTimeStandingsTable extends StatelessWidget {
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
