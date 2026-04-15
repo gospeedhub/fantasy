@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/formation_model.dart';
 import '../../models/premier_league_player_model.dart';
 import '../../models/team_buildbudget_model.dart'; // For ScoringSystem
@@ -2293,7 +2294,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
               children: [
                 Icon(Icons.sports_soccer, color: AppTheme.accentColor),
                 const SizedBox(width: 8),
-                const Text('Select Formation'),
+                Text(
+                  'Select Formation',
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             content: responsiveDialogContent(
@@ -2312,7 +2319,13 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                     items: _formations.map((formation) {
                       return DropdownMenuItem(
                         value: formation,
-                        child: Text(formation.name),
+                        child: Text(
+                          formation.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
@@ -2325,7 +2338,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   if (tempSelectedFormation != null) ...[
                     Text(
                       'Position Requirements:',
-                      style: TextStyle(
+                      style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.primaryColor,
@@ -2360,7 +2373,11 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                             Expanded(
                               child: Text(
                                 '${entry.key}: $currentCount/$requiredCount',
-                                style: TextStyle(color: rowColor, fontSize: 14),
+                                style: GoogleFonts.poppins(
+                                  color: rowColor,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                             if (isOverflow)
@@ -2432,7 +2449,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                             final value = totalRequired > 0 ? (totalFilled / totalRequired) : 0.0;
                             return (value * 100).toStringAsFixed(0);
                           })()}%',
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             color: AppTheme.primaryColor,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -2471,7 +2488,7 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                                 Expanded(
                                   child: Text(
                                     _buildOverflowInstruction(overflow),
-                                    style: TextStyle(
+                                    style: GoogleFonts.poppins(
                                       color: Colors.red.shade900,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -2499,7 +2516,12 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                   });
                   Navigator.of(context).pop();
                 },
-                child: const Text('Cancel'),
+                child: Text(
+                  'Cancel',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
               ElevatedButton(
                 onPressed: () {
@@ -2540,6 +2562,9 @@ class _TeamBuilderScreenState extends State<TeamBuilderScreen>
                           ).isNotEmpty
                       ? 'Edit'
                       : 'Apply',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
