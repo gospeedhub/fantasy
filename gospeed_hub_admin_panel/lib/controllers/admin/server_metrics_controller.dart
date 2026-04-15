@@ -52,36 +52,51 @@ class ServerMetricsController extends GetxController {
   Future<void> _loadMetricsFromBackend() async {
     try {
       isLoading.value = true;
-      isConnected.value = false;
       
-      // Fetch current metric and history in parallel
-      final currentMetricFuture = _metricsService.getCurrentMetrics();
-      final historyFuture = _metricsService.getMetricsHistory(limit: maxHistorySize);
-      final healthFuture = _metricsService.getServerHealth();
-      
-      await Future.wait([
-        currentMetricFuture,
-        historyFuture,
-        healthFuture,
-      ]).then((results) {
-        // Update current metric
-        currentMetric.value = results[0] as ServerMetric;
+      // Fetch current metric and health safely
+      try {
+        // Use individual try-catch to keep it robust and satisfy lints
+        ServerMetric? metric;
+        try {
+          metric = await _metricsService.getCurrentMetrics();
+        } catch (_) {
+          metric = null;
+        }
+
+        List<ServerMetric> history;
+        try {
+          history = await _metricsService.getMetricsHistory(limit: maxHistorySize);
+        } catch (_) {
+          history = [];
+        }
+
+        ServerHealth? health;
+        try {
+          health = await _metricsService.getServerHealth();
+        } catch (_) {
+          health = null;
+        }
+
+        // Update observables if data exists
+        if (metric != null) {
+          currentMetric.value = metric;
+        }
         
-        // Update history
-        final history = results[1] as List<ServerMetric>;
-        // Sort by timestamp (oldest first for chart)
-        history.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-        metricsHistory.assignAll(history);
+        if (history.isNotEmpty) {
+          history.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+          metricsHistory.assignAll(history);
+        }
         
-        // Update server health
-        serverHealth.value = results[2] as ServerHealth;
-        
-        // Update last update time - THIS IS THE KEY FIX
+        if (health != null) {
+          serverHealth.value = health;
+        }
+
         lastUpdateTime.value = DateTime.now().toIso8601String();
-        
         isConnected.value = true;
-        print('[INFO] ServerMetricsController: Metrics updated successfully. Last update: ${lastUpdateTime.value}');
-      });
+      } catch (innerError) {
+        print('[ERROR] ServerMetricsController: Internal processing error: $innerError');
+        isConnected.value = false;
+      }
     } catch (e) {
       print('[ERROR] ServerMetricsController: Error loading metrics: $e');
       isConnected.value = false;

@@ -103,8 +103,11 @@ class _ActiveSeasonStandingsScreenState extends State<ActiveSeasonStandingsScree
               DataColumn(label: Text('W', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('D', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('L', style: TextStyle(fontWeight: FontWeight.bold))),
+              DataColumn(label: Text('GF', style: TextStyle(fontWeight: FontWeight.bold))),
+              DataColumn(label: Text('GA', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('GD', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Pts', style: TextStyle(fontWeight: FontWeight.bold))),
+              DataColumn(label: Text('Form', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
             ],
             rows: standings.map((s) {
@@ -127,7 +130,9 @@ class _ActiveSeasonStandingsScreenState extends State<ActiveSeasonStandingsScree
                   DataCell(Text(s['won']?.toString() ?? s['wins']?.toString() ?? '0')),
                   DataCell(Text(s['drawn']?.toString() ?? s['draws']?.toString() ?? '0')),
                   DataCell(Text(s['lost']?.toString() ?? s['losses']?.toString() ?? '0')),
-                  DataCell(Text(s['goalDifference']?.toString() ?? '0')),
+                  DataCell(Text(s['goalsFor']?.toString() ?? s['gf']?.toString() ?? '0')),
+                  DataCell(Text(s['goalsAgainst']?.toString() ?? s['ga']?.toString() ?? '0')),
+                  DataCell(Text(s['goalDifference']?.toString() ?? s['gd']?.toString() ?? '0')),
                   DataCell(
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -141,6 +146,7 @@ class _ActiveSeasonStandingsScreenState extends State<ActiveSeasonStandingsScree
                       ),
                     ),
                   ),
+                  DataCell(_buildFormIndicator(s['form']?.toString() ?? '')),
                   DataCell(
                     Row(
                       children: [
@@ -158,6 +164,46 @@ class _ActiveSeasonStandingsScreenState extends State<ActiveSeasonStandingsScree
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildFormIndicator(String form) {
+    if (form.isEmpty) return const Text('-', style: TextStyle(color: Colors.grey));
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: form.split('').map((result) {
+        Color color;
+        switch (result.toUpperCase()) {
+          case 'W':
+            color = Colors.green;
+            break;
+          case 'D':
+            color = Colors.orange;
+            break;
+          case 'L':
+            color = Colors.red;
+            break;
+          default:
+            color = Colors.grey;
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(right: 4),
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Text(
+              result,
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 
@@ -190,17 +236,10 @@ class _ActiveSeasonStandingsScreenState extends State<ActiveSeasonStandingsScree
   void _editStanding(Map<String, dynamic> standing) {
     Get.dialog(
       GenericDocumentEditorDialog(
-        collection: 'standings', // This will be handled by the route in patchDocumentFields
-        documentId: standing['teamId'].toString(),
+        collection: 'standings/2025_26/teams',
+        documentId: standing['teamId']?.toString() ?? standing['id']?.toString() ?? '',
         initialData: standing,
         title: 'Edit Standing: ${standing['teamName']}',
-        onSave: (updates, deletions) async {
-          // The editor uses a relative path internally or we handle it in backernd
-          // For standings, our backend updateStanding(season, teamId, updates) is specific.
-          // But patchDocumentFields in MasterDataService can also handle full paths.
-          // We'll trust the editor's generic path logic if it's set up,
-          // OR we can explicitly call the new method.
-        },
       ),
     );
   }

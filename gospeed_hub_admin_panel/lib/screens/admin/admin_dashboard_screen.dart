@@ -336,7 +336,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               _buildMoreOptionItem(
                 context,
                 icon: Icons.monitor,
-                title: 'Server Metrics',
+                title: 'Platform Health',
                 index: 8,
               ),
               _buildMoreOptionItem(
@@ -412,7 +412,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 7:
         return 'Analytics';
       case 8:
-        return 'Server Metrics';
+        return 'Platform Health';
       case 9:
         return 'Usage Logs';
       case 10:
@@ -693,7 +693,7 @@ class _DashboardContent extends StatelessWidget {
         'color': controller.serverHealthy.value
             ? const Color(0xFF4CAF50)
             : const Color(0xFFE53935),
-        'screenIndex': 8, // Server Metrics screen
+        'screenIndex': 8, // Platform Health screen
       },
     ];
 
@@ -1062,9 +1062,7 @@ class _TopUsersWidgetWrapper extends StatelessWidget {
       final season = controller.topUsersSeason;
 
       // Select the appropriate list based on category
-      final users = <TopUser>[
-        ...(category == 'gameweek' ? gameweek : season),
-      ];
+      final users = <TopUser>[...(category == 'gameweek' ? gameweek : season)];
 
       return TopUsersWidget(
         users: users,

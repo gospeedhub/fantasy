@@ -103,7 +103,20 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
               id: fixture['id'].toString(),
               updates: updates,
             );
-            _loadFixtures(_selectedGameweek);
+            
+            // Update local state silently to avoid full screen reload
+            if (mounted) {
+              setState(() {
+                final index = _fixtures.indexWhere((f) => 
+                  f['id'].toString() == fixture['id'].toString()
+                );
+                if (index != -1) {
+                  // Apply changes to the local map
+                  _fixtures[index] = { ..._fixtures[index], ...updates };
+                }
+              });
+              ToastService.showSuccess('Fixture updated successfully');
+            }
           }
         },
       ),
@@ -304,6 +317,15 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
       'awayTeamLogo': away.logoUrl,
       'venue': details['venue'],
       'referee': details['referee'],
+      // Support nested structure for immediate list display logos
+      'homeTeam': {
+        'name': home.name,
+        'logoUrl': home.logoUrl,
+      },
+      'awayTeam': {
+        'name': away.name,
+        'logoUrl': away.logoUrl,
+      },
       'leagueId': 39,
       'leagueLogoUrl': 'https://media.api-sports.io/football/leagues/39.png',
       'homeTeamScore': 0,
@@ -330,9 +352,20 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
           id: fixtureId,
           updates: finalMatchData,
         );
-        Get.back(); // Close loading
-        _loadFixtures(_selectedGameweek);
-        ToastService.showSuccess('Match created successfully');
+        
+        Get.back(); // Close loading indicator
+        
+        // Update local state silently to avoid full screen reload
+        if (mounted) {
+          setState(() {
+            _fixtures.add(finalMatchData);
+            // Optional: keep list sorted by date if desired
+            _fixtures.sort((a, b) => 
+              DateTime.parse(a['kickoff']).compareTo(DateTime.parse(b['kickoff']))
+            );
+          });
+          ToastService.showSuccess('Match created successfully');
+        }
       } catch (e) {
         Get.back();
         ToastService.showError('Failed to create match: $e');
@@ -482,16 +515,28 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
               
               // Middle Score/Status area
               SizedBox(
-                width: 120,
+                width: 140, // Increased width slightly to accommodate "Upcoming" text
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      status == 'NS' ? 'vs' : '${fixture['homeTeamScore'] ?? 0} - ${fixture['awayTeamScore'] ?? 0}',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    _buildStatusBadge(status),
+                    if (status == 'NS' || status.toLowerCase() == 'upcoming')
+                      Text(
+                        'Upcoming',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey[600],
+                          letterSpacing: 0.5,
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        '${fixture['homeTeamScore'] ?? 0} - ${fixture['awayTeamScore'] ?? 0}',
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildStatusBadge(status),
+                    ],
                     const SizedBox(height: 8),
                     Text(
                       formattedDate,

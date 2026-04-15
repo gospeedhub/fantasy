@@ -310,7 +310,7 @@ class AdminSidebar extends StatelessWidget {
         _buildNavItem(
           context,
           icon: Icons.monitor,
-          title: 'Server Metrics',
+          title: 'Platform Health',
           index: 8,
         ),
       );
