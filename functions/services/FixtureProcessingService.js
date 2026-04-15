@@ -23,8 +23,8 @@ class FixtureProcessingService {
       const teams = await this.unifiedDataService.getTeams();
 
       const processedFixtures = await Promise.all(fixtures.map(async (fixture) => {
-        const homeTeam = teams.find((t) => t.id === fixture.homeTeamId);
-        const awayTeam = teams.find((t) => t.id === fixture.awayTeamId);
+        const homeTeam = teams.find((t) => t.id.toString() === (fixture.homeTeamId || "").toString());
+        const awayTeam = teams.find((t) => t.id.toString() === (fixture.awayTeamId || "").toString());
 
         // Use venue information from database (synced from API-Football)
         const venue = fixture.venue || (fixture.stadium ? fixture.stadium.name : "TBD");
@@ -61,8 +61,8 @@ class FixtureProcessingService {
           },
           lockTime: this.getLockTime(fixture.kickoff),
           matchId: `match_${fixture.id}`,
-          homeTeamName: homeTeam?.name || "Unknown Team",
-          awayTeamName: awayTeam?.name || "Unknown Team",
+          homeTeamName: homeTeam?.name || fixture.homeTeamName || "Unknown Team",
+          awayTeamName: awayTeam?.name || fixture.awayTeamName || "Unknown Team",
           venue: venue,
           predictionEnabled: fixture.predictionEnabled !== false,
           isHidden: fixture.isHidden === true,

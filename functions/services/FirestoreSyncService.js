@@ -58,7 +58,8 @@ class FirestoreSyncService {
           capacity: team.capacity || 0,
           founded: team.founded || 0,
           logoUrl: team.logoUrl || "",
-          crestUrl: team.crestUrl || team.logoUrl || "", // Flutter compatibility - use logoUrl as crestUrl
+          crestUrl: team.crestUrl || team.logoUrl || "",
+          nameLower: (team.name || "").toLowerCase(),
           primaryColor: team.primaryColor || "#1e40af",
           secondaryColor: team.secondaryColor || "#ffffff",
           leaguePosition: team.leaguePosition || 0,
@@ -126,6 +127,7 @@ class FirestoreSyncService {
           marketValue: player.marketValue || 0,
           photoUrl: player.photoUrl || player.imageUrl || "",
           imageUrl: player.imageUrl || player.photoUrl || "",
+          nameLower: (player.name || "").toLowerCase(),
           pointsColor: player.pointsColor || "#008000",
           points: player.points || 0,
           // Flutter compatibility fields

@@ -215,6 +215,7 @@ class PredictionNotificationService {
         let usersQuery = this.db
           .collection("users")
           .where("fcmToken", "!=", null)
+          .orderBy("fcmToken")
           .limit(batchSize);
 
         if (lastDoc) {

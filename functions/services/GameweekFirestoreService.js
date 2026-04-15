@@ -65,6 +65,14 @@ class GameweekFirestoreService {
   async syncMaxResultsWeek(source = "Automated Discovery") {
     try {
       const maxGw = await this.getHighestCompletedGameweek();
+      
+     
+      // This prevents resetting maxResultsWeek to 0 if discovery fails or finds no data.
+      if (maxGw <= 0) {
+        console.log(`[IGNORE] GameweekFirestoreService: Skipping sync to preserve previous value. Discovered: ${maxGw}`);
+        return 0;
+      }
+
       const docRef = this.db.collection(this.collectionName).doc(this.documentId);
       
       await docRef.set({

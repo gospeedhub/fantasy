@@ -1,10 +1,7 @@
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 const appConfig = require("../config/app_config");
-const WeeklyPointsService = require("./WeeklyPointsService");
-const GameweekService = require("./GameweekService");
-const DataChangeListenerService = require("./DataChangeListenerService");
-const RealTimeScoringService = require("./RealTimeScoringService");
+// Services are now lazy-loaded to reduce memory footprint and improve cold start times
 
 const fs = require("fs").promises;
 const path = require("path");
@@ -14,13 +11,12 @@ class AutomationService {
     this.admin = require("firebase-admin");
     const appConfig = require("../config/app_config");
     this.db = this.admin.firestore();
-    this.weeklyPointsService = new WeeklyPointsService();
-    this.gameweekService = new GameweekService();
-    this.dataChangeListener = new DataChangeListenerService();
-    this.realTimeScoring = new RealTimeScoringService();
-
-    const FixtureCompletionService = require("./FixtureCompletionService");
-    this.fixtureCompletionService = new FixtureCompletionService();
+    // Services are now lazy-loaded via getters to improve performance and reliability
+    this._weeklyPointsService = null;
+    this._gameweekService = null;
+    this._dataChangeListener = null;
+    this._realTimeScoring = null;
+    this._fixtureCompletionService = null;
 
     // Enhanced automation capabilities with parallel processing
     this.cache = new Map(); // Simple cache for performance
@@ -64,6 +60,42 @@ class AutomationService {
 
     // Master switch for all intelligent features
     this.intelligentModeEnabled = this.getEnvBoolean("ENABLE_INTELLIGENT_FEATURES", true);
+  }
+
+  // Lazy loading getters for sub-services
+  get weeklyPointsService() {
+    if (!this._weeklyPointsService) {
+      this._weeklyPointsService = new (require("./WeeklyPointsService"))();
+    }
+    return this._weeklyPointsService;
+  }
+
+  get gameweekService() {
+    if (!this._gameweekService) {
+      this._gameweekService = new (require("./GameweekService"))();
+    }
+    return this._gameweekService;
+  }
+
+  get dataChangeListener() {
+    if (!this._dataChangeListener) {
+      this._dataChangeListener = new (require("./DataChangeListenerService"))();
+    }
+    return this._dataChangeListener;
+  }
+
+  get realTimeScoring() {
+    if (!this._realTimeScoring) {
+      this._realTimeScoring = new (require("./RealTimeScoringService"))();
+    }
+    return this._realTimeScoring;
+  }
+
+  get fixtureCompletionService() {
+    if (!this._fixtureCompletionService) {
+      this._fixtureCompletionService = new (require("./FixtureCompletionService"))();
+    }
+    return this._fixtureCompletionService;
   }
 
   /**
