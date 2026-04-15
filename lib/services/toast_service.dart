@@ -137,7 +137,7 @@ class ToastService extends GetxService {
       icon: Icons.check_circle,
       duration: const Duration(milliseconds: 1100),
       borderRadius: 18,
-      maxWidth: 210,
+      maxWidth: 250,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       iconSize: 14,
       fontSize: 12,
