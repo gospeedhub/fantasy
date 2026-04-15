@@ -91,7 +91,24 @@ class ReferralService {
         batch.set(hierarchyRef, {
             [`level${level}`]: FieldValue.arrayUnion(newUserId),
             [`userNames.${newUserId}`]: displayName,
+            // Store who invited this user (direct parent) so UIs don't rely on the users doc later.
+            // This is safe to write into *all* ancestors' hierarchy docs because it is immutable per user.
+            [`invitedBy.${newUserId}`]: referralPath[0] || referrerId,
             totalNetwork: FieldValue.increment(1),
+            updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+
+        // 3b. Scalable network storage: store each referral as its own doc (no 1MiB doc growth)
+        const directInviterId = referralPath[0] || referrerId;
+        const networkEntryRef = hierarchyRef.collection("network").doc(newUserId);
+        batch.set(networkEntryRef, {
+            referredUserId: newUserId,
+            displayName: displayName,
+            invitedBy: directInviterId,
+            level: level, // relative to this ancestor doc
+            season: season || appConfig.getCurrentSeasonString(),
+            gameweek: gameweek || 0,
+            createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
 
@@ -172,6 +189,13 @@ class ReferralService {
       const hierarchyRef = this.db.collection("referralHierarchy").doc(ancestorId);
       batch.set(hierarchyRef, {
         [`userNames.${userId}`]: newDisplayName,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+
+      // Keep scalable network entries in sync too (if present).
+      const networkEntryRef = hierarchyRef.collection("network").doc(userId);
+      batch.set(networkEntryRef, {
+        displayName: newDisplayName,
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
     }

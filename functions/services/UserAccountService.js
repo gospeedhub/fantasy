@@ -257,3 +257,4 @@ class UserAccountService {
 }
 
 module.exports = UserAccountService;
+module.exports.USER_DATA_COLLECTIONS = USER_DATA_COLLECTIONS;

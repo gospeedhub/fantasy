@@ -32,9 +32,8 @@ class ReferralController extends GetxController {
 
   // Network visualization state
   final RxMap<String, UserModel> networkUsers = <String, UserModel>{}.obs;
-  final RxMap<String, String> deletedUsers =
-      <String, String>{}.obs; // UID -> Name
   final RxBool isLoadingNetwork = false.obs;
+  final RxBool useScalableNetwork = true.obs;
   
   // Pagination limits for each level
   final RxInt limitLevel1 = 5.obs;
@@ -233,7 +232,7 @@ class ReferralController extends GetxController {
         _recentReferrals.assignAll(list);
         _updateStats();
         // Proactively fetch network user details as soon as we have stats
-        fetchNetworkUsers();
+      fetchNetworkUsers();
       }, onError: (e) => print('Error in recent referrals stream: $e')),
     );
 
@@ -285,17 +284,18 @@ class ReferralController extends GetxController {
       }
 
       // Transactions
-      List<PointsTransactionModel> recentTransactions = [];
+      List<PointsTransactionModel> recentTransactions =
+          List<PointsTransactionModel>.empty(growable: true);
       if (unifiedData != null) {
         final unifiedTrans = getUnifiedReferralTransactions();
-        recentTransactions = unifiedTrans.map((t) {
+        recentTransactions = unifiedTrans.map<PointsTransactionModel>((t) {
           // Explicitly map 'source' from unified transaction to 'type' for the UI model
           final Map<String, dynamic> map = Map<String, dynamic>.from(t);
           if (map['type'] == null || map['type'].toString().isEmpty) {
             map['type'] = map['source'];
           }
           return PointsTransactionModel.fromMap(map);
-        }).toList();
+        }).toList(growable: false);
       }
 
       // Update the reactive list for UI
@@ -310,17 +310,125 @@ class ReferralController extends GetxController {
         hasReceivedTeamDraftingPoints:
             (userData['hasReceivedTeamDraftingPoints'] as bool?) ?? false,
         network: ReferralNetworkModel(
+          // These are legacy fields. When scalable network is enabled, they will be overwritten
+          // by `refreshScalableNetwork()` before the UI renders.
           level1: _parseList(hierarchyData['level1']),
           level2: _parseList(hierarchyData['level2']),
           level3: _parseList(hierarchyData['level3']),
           userNames: _parseMap(hierarchyData['userNames']),
+          invitedBy: _parseMap(hierarchyData['invitedBy']),
           total: (hierarchyData['totalNetwork'] as int?) ?? 0,
         ),
-        recentReferrals: _recentReferrals,
-        recentTransactions: recentTransactions,
+        recentReferrals: List<ReferralModel>.from(_recentReferrals),
+        recentTransactions: List<PointsTransactionModel>.from(
+          recentTransactions,
+        ),
       );
+
+      // Prefer scalable network storage if enabled.
+      if (useScalableNetwork.value) {
+        refreshScalableNetwork();
+      }
     } catch (e) {
       print('Error updating referral stats: $e');
+    }
+  }
+
+  Future<void> refreshScalableNetwork() async {
+    final me = _authService.currentUser?.uid;
+    final current = stats.value;
+    if (me == null || current == null) return;
+
+    try {
+      // Only show blocking loader if we have no data yet.
+      if (current.network.level1.isEmpty &&
+          current.network.level2.isEmpty &&
+          current.network.level3.isEmpty) {
+        isLoadingNetwork.value = true;
+      }
+
+      final l1Docs = await _referralService.getNetworkEntries(
+        userId: me,
+        level: 1,
+        limit: limitLevel1.value,
+      );
+      final l2Docs = await _referralService.getNetworkEntries(
+        userId: me,
+        level: 2,
+        limit: limitLevel2.value,
+      );
+      final l3Docs = await _referralService.getNetworkEntries(
+        userId: me,
+        level: 3,
+        limit: limitLevel3.value,
+      );
+
+      List<String> idsFrom(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) =>
+          docs.map((d) => (d.data()['referredUserId'] ?? d.id).toString()).toList();
+
+      Map<String, String> namesFrom(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
+        final out = <String, String>{};
+        for (final d in docs) {
+          final data = d.data();
+          final uid = (data['referredUserId'] ?? d.id).toString();
+          final name = (data['displayName'] ?? '').toString().trim();
+          if (name.isNotEmpty) out[uid] = name;
+        }
+        return out;
+      }
+
+      Map<String, String> invitedByFrom(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
+        final out = <String, String>{};
+        for (final d in docs) {
+          final data = d.data();
+          final uid = (data['referredUserId'] ?? d.id).toString();
+          final inviter = (data['invitedBy'] ?? '').toString().trim();
+          if (inviter.isNotEmpty) out[uid] = inviter;
+        }
+        return out;
+      }
+
+      final level1 = idsFrom(l1Docs);
+      final level2 = idsFrom(l2Docs);
+      final level3 = idsFrom(l3Docs);
+
+      final userNames = <String, String>{
+        ...namesFrom(l1Docs),
+        ...namesFrom(l2Docs),
+        ...namesFrom(l3Docs),
+      };
+
+      final invitedBy = <String, String>{
+        ...invitedByFrom(l1Docs),
+        ...invitedByFrom(l2Docs),
+        ...invitedByFrom(l3Docs),
+      };
+
+      stats.value = ReferralStatsModel(
+        totalPoints: current.totalPoints,
+        totalReferrals: current.totalReferrals,
+        inviteCode: current.inviteCode,
+        inviteLink: current.inviteLink,
+        referralLevel: current.referralLevel,
+        hasReceivedTeamDraftingPoints: current.hasReceivedTeamDraftingPoints,
+        network: ReferralNetworkModel(
+          level1: level1,
+          level2: level2,
+          level3: level3,
+          userNames: userNames,
+          invitedBy: invitedBy,
+          total: current.network.total,
+        ),
+        recentReferrals: current.recentReferrals,
+        recentTransactions: current.recentTransactions,
+      );
+
+      // We may still want photos; fetch missing user docs for those UIDs.
+      fetchNetworkUsers();
+    } catch (e) {
+      print('[ERROR] ReferralController: refreshScalableNetwork failed: $e');
+    } finally {
+      isLoadingNetwork.value = false;
     }
   }
 
@@ -618,18 +726,17 @@ class ReferralController extends GetxController {
     if (allUids.isEmpty) return;
 
 
-    // Filter out already fetched users or known deleted users
-    final uidsToFetch = allUids
-        .where(
-          (uid) =>
-              !networkUsers.containsKey(uid) && !deletedUsers.containsKey(uid),
-        )
-        .toList();
+    // We still fetch user docs for optional metadata (e.g. photoURL, referredBy),
+    // but names shown in the UI come from referralHierarchy.userNames.
+    final uidsToFetch = allUids.where((uid) => !networkUsers.containsKey(uid)).toList();
 
     if (uidsToFetch.isEmpty) return;
 
     try {
-      isLoadingNetwork.value = true;
+    
+      if (networkUsers.isEmpty) {
+        isLoadingNetwork.value = true;
+      }
 
       // Batch fetch users (max 30 per query for whereIn)
       const int batchSize =
@@ -657,12 +764,36 @@ class ReferralController extends GetxController {
           foundUids.add(user.uid);
         }
 
-        // Identify missing users (likely deleted)
-        for (final uid in batchUids) {
-          if (!foundUids.contains(uid)) {
-            // Use name from hierarchy if available, else generic
-            final name = network.userNames[uid] ?? 'Deleted Account';
-            deletedUsers[uid] = name;
+        // Backfill hierarchy userNames opportunistically while the user docs still exist,
+        // so names remain available after account deletion.
+        final missingNames = <String, String>{};
+        final missingInvitedBy = <String, String>{};
+        for (final uid in foundUids) {
+          if ((network.userNames[uid] ?? '').trim().isEmpty) {
+            final name = networkUsers[uid]?.displayName;
+            if (name != null && name.trim().isNotEmpty) {
+              missingNames[uid] = name.trim();
+            }
+          }
+
+          if ((network.invitedBy[uid] ?? '').trim().isEmpty) {
+            final inviter = networkUsers[uid]?.referredBy;
+            if (inviter != null && inviter.trim().isNotEmpty) {
+              missingInvitedBy[uid] = inviter.trim();
+            }
+          }
+        }
+
+        if (missingNames.isNotEmpty || missingInvitedBy.isNotEmpty) {
+          final me = _authService.currentUser?.uid;
+          if (me != null) {
+            await FirebaseFirestore.instance.collection('referralHierarchy').doc(me).set(
+              {
+                if (missingNames.isNotEmpty) 'userNames': missingNames,
+                if (missingInvitedBy.isNotEmpty) 'invitedBy': missingInvitedBy,
+              },
+              SetOptions(merge: true),
+            );
           }
         }
       }
@@ -675,28 +806,20 @@ class ReferralController extends GetxController {
 
   /// Get the display name of the person who invited this user
   String? getInviterName(String uid) {
-    final user = networkUsers[uid];
-    if (user == null || user.referredBy == null) return null;
-
-    final referrerId = user.referredBy!;
-
-    // 1. Try to find in fetched network users
-    final referrer = networkUsers[referrerId];
-    if (referrer != null) return referrer.displayName;
-
-    // 2. Try to find in hierarchy cached names
     final statsData = stats.value;
-    if (statsData != null) {
-      final cachedName = statsData.network.userNames[referrerId];
-      if (cachedName != null) return cachedName;
-    }
+    if (statsData == null) return null;
 
-    // 3. Try to find in deleted users
-    if (deletedUsers.containsKey(referrerId)) {
-      return deletedUsers[referrerId];
-    }
+    // Primary source: mapping stored in current user's referralHierarchy doc.
+    final referrerId = statsData.network.invitedBy[uid];
+    if (referrerId == null || referrerId.trim().isEmpty) return null;
 
-    return null;
+    // Resolve name from the same hierarchy doc.
+    final cachedName = statsData.network.userNames[referrerId];
+    if (cachedName != null && cachedName.trim().isNotEmpty) return cachedName;
+
+    // Optional metadata lookup (non-authoritative for names).
+    final referrer = networkUsers[referrerId];
+    return referrer?.displayName;
   }
 
   /// Load more users for a specific level
@@ -712,7 +835,11 @@ class ReferralController extends GetxController {
         limitLevel3.value += 10;
         break;
     }
-    fetchNetworkUsers();
+    if (useScalableNetwork.value) {
+      refreshScalableNetwork();
+    } else {
+      fetchNetworkUsers();
+    }
   }
 
   /// Reset limit for a specific level back to the initial 5
