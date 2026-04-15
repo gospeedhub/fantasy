@@ -25,6 +25,7 @@ const ReferralService = require("./services/ReferralService");
 const RegistrationService = require("./services/RegistrationService");
 const UserPointsService = require("./services/UserPointsService");
 const FCMService = require("./services/FCMService");
+const TelemetryService = require("./services/TelemetryService");
 
 let _referralService = null;
 const getReferralService = () => {
@@ -136,6 +137,16 @@ app.use((req, res, next) => {
 
     console.log(`   Duration: ${Date.now() - new Date(timestamp).getTime()}ms`);
     console.log(`   ${"=".repeat(50)}\n`);
+
+    // Record Telemetry (Sampled internally)
+    TelemetryService.recordMetric({
+      path: url,
+      method: method,
+      duration: Date.now() - new Date(timestamp).getTime(),
+      statusCode: statusCode
+    }).catch(err => {
+      // Non-fatal telemetry error
+    });
 
     originalSend.call(this, data);
   };
@@ -999,6 +1010,8 @@ app.use("/api/admin/users", lazyRoute("./routes/admin-users"));
 
 // Admin Winners Routes
 app.use("/api/admin/winners", lazyRoute("./routes/admin-winners"));
+app.use("/api/admin/master-data", lazyRoute("./routes/admin/master_data_routes"));
+app.use("/api/admin/active-data", lazyRoute("./routes/admin/active_data_routes"));
 app.use("/api/admin/predictions", lazyRoute("./routes/admin-predictions"));
 
 // Intelligent automation features are now integrated into the existing automation routes

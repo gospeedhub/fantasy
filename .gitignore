@@ -202,3 +202,5 @@ deeplinklogs.txt
 functions/debug_*
 functions/test_*
 functions/trigger_*
+functions/firestore.indexesbackup.json
+firestore.indexesbackup.json

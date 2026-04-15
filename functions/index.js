@@ -2,6 +2,7 @@ require("dotenv").config();
 const { setGlobalOptions } = require("firebase-functions");
 const { onCall, HttpsError, onRequest } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onMessagePublished } = require("firebase-functions/v2/pubsub");
 const { onDocumentUpdated, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
@@ -31,6 +32,7 @@ exports.api = onRequest({
 }, app);
 
 // 2. Export standalone onManualCronTrigger for Admin Panel compatibility
+// This is now a "Producer" that sends a message to a reliable background worker
 exports.onManualCronTrigger = onCall({
   memory: "512MiB",
   timeoutSeconds: 540,
@@ -40,15 +42,53 @@ exports.onManualCronTrigger = onCall({
     throw new HttpsError("invalid-argument", "The function must be called with a 'jobId'.");
   }
 
-  const ExecutionBridgeService = require("./services/ExecutionBridgeService");
-  const bridge = ExecutionBridgeService.getInstance();
-  const result = await bridge.execute(jobId, { isManual: true });
+  try {
+    const pubSubService = require("./services/PubSubService");
+    await pubSubService.publishMessage("cron-manual-triggers", { 
+      jobId, 
+      isManual: true,
+      timestamp: Date.now()
+    });
 
-  if (!result.success) {
-    throw new HttpsError("internal", result.errorMessage || "Execution failed");
+    return { 
+      success: true, 
+      message: `Job '${jobId}' has been initiated and is running in the background.` 
+    };
+  } catch (error) {
+    logger.error(`[BRIDGE] Failed to publish manual trigger for ${jobId}:`, error);
+    throw new HttpsError("internal", "Failed to initiate background execution.");
+  }
+});
+
+// 2b. Reliable Background Worker for Manual Triggers
+// This is the "Consumer" that handles the heavy lifting in a safe lifecycle
+exports.onManualCronTriggerWorker = onMessagePublished({
+  topic: "cron-manual-triggers",
+  memory: "1GiB",
+  timeoutSeconds: 540,
+}, async (event) => {
+  const { jobId, isManual } = event.data.message.json;
+  
+  if (!jobId) {
+    logger.error("[WORKER] Received Pub/Sub message without jobId");
+    return;
   }
 
-  return result;
+  logger.info(`[WORKER] Starting reliable background execution for: ${jobId}`);
+  
+  const ExecutionBridgeService = require("./services/ExecutionBridgeService");
+  const bridge = ExecutionBridgeService.getInstance();
+  
+  try {
+    const result = await bridge.execute(jobId, { isManual: !!isManual });
+    if (result.success) {
+      logger.info(`[WORKER] Successfully completed background job: ${jobId}`);
+    } else {
+      logger.error(`[WORKER] Background job ${jobId} failed: ${result.errorMessage}`);
+    }
+  } catch (error) {
+    logger.error(`[WORKER] Fatal error in background job ${jobId}:`, error);
+  }
 });
 
 // 3. Map Scheduled Functions for discovery
@@ -65,6 +105,9 @@ exports.gameweekAutoProcessing = scheduler.gameweekAutoProcessing;
 exports.gameweekFinalization = scheduler.gameweekFinalization;
 exports.sendWeeklySummary = scheduler.sendWeeklySummary;
 exports.aggregateApiUsage = scheduler.aggregateApiUsage;
+exports.liveFixtureHeartbeat = scheduler.liveFixtureHeartbeat;
+exports.dynamicSchedulerWatchdog = scheduler.dynamicSchedulerWatchdog;
+
 
 const OTP_COLLECTION = "emailOtps";
 const PASSWORD_RESET_COLLECTION = "passwordResetOtps";
@@ -1182,457 +1225,12 @@ exports.trackUserDevice = onDocumentCreated("userSessions/{sessionId}", async (e
 });
 
 
+
 // -----------------------------------------------------------------------------
-// SCHEDULED AUTOMATION TASKS (Cron Jobs)
+// END OF MAIN EXPORTS
 // -----------------------------------------------------------------------------
 
-// 1. Daily Gameweek Update
-// Updates gameweek data from FPL API
-exports.scheduledGameweekUpdate = onSchedule({
-  schedule: "0 6 * * *", // Daily at 6:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Daily Gameweek Update (0 6 * * *)");
-    const InternalSchedulerService = require("./services/InternalSchedulerService");
-    const scheduler = new InternalSchedulerService();
-    await scheduler.runDailyGameweekUpdate();
-    logger.info("Completed scheduled task: Daily Gameweek Update");
-  } catch (error) {
-    logger.error("Error in scheduledGameweekUpdate:", error);
-  }
-});
 
-// 2. Weekly Gameweek Scoring & Rankings
-// Processes completed gameweeks
-exports.scheduledGameweekAutoProcessing = onSchedule({
-  schedule: "0 2 * * *", // Daily at 2:00 AM
-  timeZone: "UTC",
-  memory: "512MiB", // May process many users, so higher memory
-  timeoutSeconds: 540, // Max processing time
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Gameweek Auto Processing (0 2 * * *)");
-    const AutomationService = require("./services/AutomationService");
-    const automation = new AutomationService();
-    await automation.runDailyPointsCalculation();
-    logger.info("Completed scheduled task: Gameweek Auto Processing");
-  } catch (error) {
-    logger.error("Error in scheduledGameweekAutoProcessing:", error);
-  }
-});
-
-// 3. Fixture Completion Check
-// Checks and completes finished fixtures
-exports.scheduledFixtureCompletionCheck = onSchedule({
-  schedule: "0 16 * * *", // Daily at 4:00 PM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Fixture Completion Check (0 16 * * *)");
-    const AutomationService = require("./services/AutomationService");
-    const automation = new AutomationService();
-    await automation.runFixtureCompletionCheck();
-    logger.info("Completed scheduled task: Fixture Completion Check");
-  } catch (error) {
-    logger.error("Error in scheduledFixtureCompletionCheck:", error);
-  }
-});
-
-// 4. Draft Reminders & Cleanup
-// Sends push notifications to users with incomplete drafts and cleans old ones
-exports.scheduledDraftReminders = onSchedule({
-  schedule: "0 10 * * *", // Daily at 10:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Draft Reminders (0 10 * * *)");
-    const DraftReminderService = require("./services/DraftReminderService");
-    const draftService = new DraftReminderService();
-    await draftService.checkIncompleteDrafts();
-    logger.info("Completed scheduled task: Draft Reminders");
-  } catch (error) {
-    logger.error("Error in scheduledDraftReminders:", error);
-  }
-});
-
-// Draft Cleanup runs separately
-exports.scheduledDraftCleanup = onSchedule({
-  schedule: "0 2 * * *", // Daily at 2:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Draft Cleanup (0 2 * * *)");
-    const DraftReminderService = require("./services/DraftReminderService");
-    const draftService = new DraftReminderService();
-    await draftService.cleanupOldDrafts();
-    logger.info("Completed scheduled task: Draft Cleanup");
-  } catch (error) {
-    logger.error("Error in scheduledDraftCleanup:", error);
-  }
-});
-
-// 5. Inactivity Reminders & Cleanup
-// Sends reminders to inactive users
-exports.scheduledInactivityReminders = onSchedule({
-  schedule: "0 12 * * *", // Daily at 12:00 PM (noon)
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Inactivity Reminders (0 12 * * *)");
-    const InactivityReminderService = require("./services/InactivityReminderService");
-    const inactivityService = new InactivityReminderService();
-    await inactivityService.checkInactiveUsers();
-    logger.info("Completed scheduled task: Inactivity Reminders");
-  } catch (error) {
-    logger.error("Error in scheduledInactivityReminders:", error);
-  }
-});
-
-exports.scheduledInactivityCleanup = onSchedule({
-  schedule: "0 15 * * *", // Daily at 3:00 PM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Inactivity Data Cleanup (0 15 * * *)");
-    const InactivityReminderService = require("./services/InactivityReminderService");
-    const inactivityService = new InactivityReminderService();
-    await inactivityService.cleanupInactivityData();
-    logger.info("Completed scheduled task: Inactivity Data Cleanup");
-  } catch (error) {
-    logger.error("Error in scheduledInactivityCleanup:", error);
-  }
-});
-
-// 6. Prediction Open Notifications
-// Sends push notifications when predictions window opens
-exports.scheduledPredictionNotifications = onSchedule({
-  schedule: "0 9 * * *", // Daily at 9:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Prediction Open Notifications (0 9 * * *)");
-    const PredictionNotificationService = require("./services/PredictionNotificationService");
-    const predictionService = new PredictionNotificationService();
-    await predictionService.checkAndNotifyPredictionsOpen();
-    logger.info("Completed scheduled task: Prediction Open Notifications");
-  } catch (error) {
-    logger.error("Error in scheduledPredictionNotifications:", error);
-  }
-});
-
-// 7. Data Health Monitoring
-// Monitors data health and auto-fixes issues
-exports.scheduledDataHealthMonitoring = onSchedule({
-  schedule: "0 1 * * *", // Daily at 1:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Data Health Monitoring (0 1 * * *)");
-    const AutomationService = require("./services/AutomationService");
-    const automation = new AutomationService();
-    await automation.runDataHealthMonitoring();
-    logger.info("Completed scheduled task: Data Health Monitoring");
-  } catch (error) {
-    logger.error("Error in scheduledDataHealthMonitoring:", error);
-  }
-});
-
-// 8. Real-time Scoring Check
-// Checks real-time scoring updates (fallback safety net)
-exports.scheduledRealtimeScoringCheck = onSchedule({
-  schedule: "0 14 * * *", // Daily at 2:00 PM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: Real-time Scoring Check (0 14 * * *)");
-    const AutomationService = require("./services/AutomationService");
-    const automation = new AutomationService();
-    await automation.runRealtimeScoringCheck();
-    logger.info("Completed scheduled task: Real-time Scoring Check");
-  } catch (error) {
-    logger.error("Error in scheduledRealtimeScoringCheck:", error);
-  }
-});
-
-// 9. Weekly Summary Email Functions (Existing)
-exports.sendWeeklySummaryEmails = onSchedule({
-  schedule: "0 9 * * 1", // Every Monday at 9 AM
-  timeZone: "Europe/London",
-  memory: "256MiB", // Reduced from 1GiB - IO-bound job doesn't need high memory
-  timeoutSeconds: 300, // Reduced from 540 - 5 minutes sufficient with batching
-}, async (event) => {
-  const emailDataService = new WeeklyEmailDataService();
-  const templateService = new WeeklyEmailTemplateService();
-
-  try {
-    logger.info("Starting weekly summary email process...");
-
-    // Get current gameweek
-    const currentGameweek = await emailDataService.getCurrentGameweek();
-    logger.info(`Processing emails for Gameweek ${currentGameweek}`);
-
-    // Get all users with weekly summary enabled
-    const usersSnapshot = await admin.firestore()
-      .collection("users")
-      .where("emailNotifications.weeklySummary", "==", true)
-      .get();
-
-    logger.info(`Found ${usersSnapshot.size} users to send emails to`);
-
-    let successCount = 0;
-    let errorCount = 0;
-
-    // Process users in batches to avoid timeout
-    const batchSize = 10;
-    const users = usersSnapshot.docs;
-
-    for (let i = 0; i < users.length; i += batchSize) {
-      const batch = users.slice(i, i + batchSize);
-
-      const promises = batch.map(async (userDoc) => {
-        try {
-          const userId = userDoc.id;
-          const userData = userDoc.data();
-
-          // Generate email data for this user
-          const emailData = await emailDataService.generateEmailDataForUser(userId, currentGameweek);
-
-          if (!emailData) {
-            logger.warn(`No email data generated for user ${userId}`);
-            return;
-          }
-
-          // Generate HTML and text versions
-          const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
-          const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-
-          // Send email using existing email service
-          await emailServiceManager.sendWeeklySummary(
-            userData.email,
-            emailData.displayName,
-            htmlContent,
-            textContent,
-            `GoSpeed Hub - Gameweek ${currentGameweek} Summary`,
-          );
-
-          logger.info(`Weekly summary sent to ${userData.email}`);
-          successCount++;
-        } catch (error) {
-          logger.error(`Failed to send email to user ${userDoc.id}:`, error);
-          errorCount++;
-        }
-      });
-
-      // Wait for batch to complete
-      await Promise.allSettled(promises);
-
-      // Small delay between batches to avoid rate limits
-      if (i + batchSize < users.length) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
-    }
-
-    logger.info(`Weekly summary emails completed. Success: ${successCount}, Errors: ${errorCount}`);
-  } catch (error) {
-    logger.error("Error in weekly summary email process:", error);
-    throw error;
-  }
-});
-
-// Manual trigger for testing weekly summary emails
-exports.sendWeeklySummaryEmailsManual = onCall({
-  timeoutSeconds: 300, // 5 minutes timeout
-  memory: "256MiB", // Reduced from 1GiB - IO-bound job doesn't need high memory
-}, async (request) => {
-  // SECURITY: Require super admin authentication to prevent billing attacks
-  const auth = request.auth;
-  if (!auth?.uid) {
-    throw new Error("Unauthenticated");
-  }
-
-  // Require super admin privileges for this sensitive operation
-  await ensureSuperAdmin(auth.uid);
-
-  const { gameweek, userId } = request.data || {};
-
-  try {
-    const emailDataService = new WeeklyEmailDataService();
-    const templateService = new WeeklyEmailTemplateService();
-
-    const targetGameweek = gameweek || await emailDataService.getCurrentGameweek();
-
-    // If userId is provided, send to specific user only
-    if (userId) {
-      const userDoc = await admin.firestore().collection("users").doc(userId).get();
-      if (!userDoc.exists) {
-        throw new Error("User not found");
-      }
-
-      const userData = userDoc.data();
-      const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
-
-      if (!emailData) {
-        throw new Error("No email data generated for user");
-      }
-
-      const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
-      const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-
-      await emailServiceManager.sendWeeklySummary(
-        userData.email,
-        emailData.displayName,
-        htmlContent,
-        textContent,
-        `GoSpeed Hub - Gameweek ${targetGameweek} Summary`,
-      );
-
-      return {
-        success: true,
-        message: `Weekly summary sent to ${userData.email}`,
-        gameweek: targetGameweek,
-      };
-    }
-
-    // Get all users with weekly summary enabled
-    const usersSnapshot = await admin.firestore()
-      .collection("users")
-      .where("emailNotifications.weeklySummary", "==", true)
-      .get();
-
-    let successCount = 0;
-    let errorCount = 0;
-
-    for (const userDoc of usersSnapshot.docs) {
-      try {
-        const userId = userDoc.id;
-        const userData = userDoc.data();
-
-        const emailData = await emailDataService.generateEmailDataForUser(userId, targetGameweek);
-
-        if (!emailData) continue;
-
-        const htmlContent = templateService.generateHTMLTemplate(emailData, emailData.displayName);
-        const textContent = templateService.generateTextVersion(emailData, emailData.displayName);
-
-        await emailServiceManager.sendWeeklySummary(
-          userData.email,
-          emailData.displayName,
-          htmlContent,
-          textContent,
-          `GoSpeed Hub - Gameweek ${targetGameweek} Summary`,
-        );
-
-        successCount++;
-      } catch (error) {
-        logger.error(`Failed to send email to user ${userDoc.id}:`, error);
-        errorCount++;
-      }
-    }
-
-    return {
-      success: true,
-      message: `Weekly summary emails sent. Success: ${successCount}, Errors: ${errorCount}`,
-      gameweek: targetGameweek,
-    };
-  } catch (error) {
-    logger.error("Error in manual weekly summary email:", error);
-    throw error;
-  }
-});
-
-
-// 10. API Usage Aggregation
-// Aggregates API logs into daily summaries and cleans up old logs
-exports.scheduledApiUsageAggregation = onSchedule({
-  schedule: "0 5 * * *", // Daily at 5:00 AM
-  timeZone: "UTC",
-  memory: "256MiB",
-  timeoutSeconds: 300,
-}, async (event) => {
-  try {
-    logger.info("Executing scheduled task: API Usage Aggregation (0 5 * * *)");
-    const ApiUsageAggregationService = require("./services/ApiUsageAggregationService");
-    const aggregationService = new ApiUsageAggregationService();
-    await aggregationService.aggregateDailyUsage();
-    logger.info("Completed scheduled task: API Usage Aggregation");
-  } catch (error) {
-    logger.error("Error in scheduledApiUsageAggregation:", error);
-  }
-});
-
-// 11. Manual Cron Trigger Handler
-// Listen for manual trigger updates in Firestore and execute jobs in the background
-// This prevents HTTP timeouts in the Admin Panel for long-running jobs
-exports.onManualCronTrigger = onDocumentUpdated({
-  document: "cronJobs/{jobId}",
-  memory: "512MiB",
-  timeoutSeconds: 540, // Max timeout for long-running jobs
-}, async (event) => {
-  const newData = event.data.after.data();
-  const oldData = event.data.before.data();
-  const jobId = event.params.jobId;
-
-  // Detect if isRunning was toggled from false to true manually
-  // or if a manualTriggerToken was provided/updated
-  const isManualTrigger = (newData.isRunning === true && oldData.isRunning !== true && newData.lastStatus === "pending");
-
-  if (!isManualTrigger) {
-    return;
-  }
-
-  logger.info(`[MANUAL TRIGGER] Delegating execution to bridge for job: ${jobId}`);
-
-  try {
-    const ExecutionBridgeService = require("./services/ExecutionBridgeService");
-    const bridge = ExecutionBridgeService.getInstance();
-    await bridge.execute(jobId, { isManual: true });
-  } catch (error) {
-    logger.error(`[MANUAL TRIGGER ERROR] Job ${jobId} failed:`, error);
-  }
-  finally {
-    const duration = Date.now() - startTime;
-    // Update Firestore with final status (isRunning = false)
-    await admin.firestore().collection("cronJobs").doc(jobId).update({
-      isRunning: false,
-      lastStatus: success ? "success" : "failed",
-      lastErrorMessage: errorMessage,
-      lastDuration: duration,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-    // Log execution
-    const CronJobRegistrationService = require("./services/CronJobRegistrationService");
-    const cronJobRegistration = new CronJobRegistrationService();
-    await cronJobRegistration.logJobExecution(jobId, success, duration, errorMessage);
-
-    logger.info(`[MANUAL TRIGGER] Background execution completed for ${jobId} in ${duration}ms`);
-  }
-});
-
-exports.api = onRequest({
-  memory: "1GiB",
-  timeoutSeconds: 300,
-  minInstances: 0,
-}, app);
 
 // Temporary cleanup function - Visit /tempCleanup?key=cleanup123 to run
 exports.tempCleanup = onRequest(async (req, res) => {
