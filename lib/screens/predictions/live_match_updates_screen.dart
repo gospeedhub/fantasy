@@ -114,7 +114,8 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     final status = (match['status']?.toString() ?? '').toLowerCase();
     final bool hasMinute = match['minute'] != null;
 
-    final bool isLiveStatus = status == 'live' ||
+    final bool isLiveStatus =
+        status == 'live' ||
         status == 'in_play' ||
         status == '1h' ||
         status == '2h' ||
@@ -128,7 +129,8 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   bool _isMatchStartingSoon(Map<String, dynamic> match) {
     final status = (match['status']?.toString() ?? '').toLowerCase();
     final bool isLive = _isMatchTrulyLive(match);
-    final bool isFinished = status == 'completed' ||
+    final bool isFinished =
+        status == 'completed' ||
         status == 'ft' ||
         status == 'aet' ||
         status == 'pen';
@@ -200,8 +202,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     }
 
     final actualLive = liveMatches.where((m) => _isMatchTrulyLive(m)).toList();
-    final startingSoon =
-        liveMatches.where((m) => _isMatchStartingSoon(m)).toList();
+    final startingSoon = liveMatches
+        .where((m) => _isMatchStartingSoon(m))
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,9 +312,9 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                     icon: const Icon(Icons.arrow_back_ios, size: 16),
                     onPressed: currentWeek > 1
                         ? () => _predictionController.updateMatchResults(
-                              currentWeek - 1,
-                              silent: true,
-                            )
+                            currentWeek - 1,
+                            silent: true,
+                          )
                         : null,
                     color: currentWeek > 1 ? AppTheme.accentColor : Colors.grey,
                   ),
@@ -325,14 +328,16 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.arrow_forward_ios, size: 16),
-                    onPressed: currentWeek <
+                    onPressed:
+                        currentWeek <
                             _predictionController.maxResultsWeekRx.value
                         ? () => _predictionController.updateMatchResults(
-                              currentWeek + 1,
-                              silent: true,
-                            )
+                            currentWeek + 1,
+                            silent: true,
+                          )
                         : null,
-                    color: currentWeek <
+                    color:
+                        currentWeek <
                             _predictionController.maxResultsWeekRx.value
                         ? AppTheme.accentColor
                         : Colors.grey,
@@ -527,7 +532,8 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     final bool hasMinute = match['minute'] != null;
 
     // True Live: Active status AND has a minute count
-    final bool isLive = (status == 'live' ||
+    final bool isLive =
+        (status == 'live' ||
             status == 'in_play' ||
             status == '1h' ||
             status == '2h' ||
@@ -536,7 +542,11 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
         hasMinute;
 
     final bool isHalftime = status == 'halftime' || status == 'ht';
-    final bool isFinished = status == 'completed' || status == 'ft' || status == 'aet' || status == 'pen';
+    final bool isFinished =
+        status == 'completed' ||
+        status == 'ft' ||
+        status == 'aet' ||
+        status == 'pen';
     final bool isStartingSoon = !isLive && !isFinished && !isHalftime;
 
     return Container(

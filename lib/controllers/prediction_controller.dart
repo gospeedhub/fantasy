@@ -148,7 +148,9 @@ class PredictionController extends GetxController {
     // This worker eliminates the race condition between controller init and Firestore data arrival
     ever<int>(maxResultsWeekRx, (maxGW) {
       if (!_hasInitializedResultsRange && maxGW > 0) {
-        debugPrint('[SYNC] PredictionController: Auto-initializing results to week $maxGW');
+        debugPrint(
+          '[SYNC] PredictionController: Auto-initializing results to week $maxGW',
+        );
         selectedResultsWeek.value = maxGW;
         updateMatchResults(maxGW);
         _hasInitializedResultsRange = true;
