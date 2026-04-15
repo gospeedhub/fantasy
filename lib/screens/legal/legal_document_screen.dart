@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../routes/app_router.dart';
 
 class LegalDocumentSection {
   final String title;
@@ -31,6 +32,8 @@ class LegalDocumentScreen extends StatelessWidget {
         showSearch: false,
         showStats: false,
         showProfile: true, // Allow user to access profile/logout from here
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.settings,
       ),
       body: Scrollbar(
         child: SingleChildScrollView(

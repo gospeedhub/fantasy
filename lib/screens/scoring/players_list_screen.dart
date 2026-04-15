@@ -7,6 +7,7 @@ import '../../models/scoring_model.dart';
 import '../../widgets/player_card.dart';
 import '../../utils/responsive.dart';
 import '../../services/api_service.dart';
+import '../../routes/app_router.dart';
 
 class PlayersListScreen extends StatefulWidget {
   const PlayersListScreen({Key? key}) : super(key: key);
@@ -152,6 +153,8 @@ class _PlayersListScreenState extends State<PlayersListScreen> {
       appBar: MainAppBar(
         title: 'Players Points',
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
         actions: [
           // Toggle breakdown button
           IconButton(

@@ -4,6 +4,7 @@ import '../../utils/responsive.dart';
 import 'fantasy_league_rankings_tab.dart';
 import 'premier_league_standings_tab.dart';
 import '../../widgets/main_app_bar.dart';
+import '../../routes/app_router.dart';
 
 class LeaderboardsScreen extends StatefulWidget {
   const LeaderboardsScreen({Key? key}) : super(key: key);
@@ -51,6 +52,8 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: MainAppBar(
         title: 'Leaderboards',
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
         actions: [
           if (_tabController.index == 1)
             IconButton(

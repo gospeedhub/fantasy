@@ -9,6 +9,7 @@ import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../services/smart_invite_service.dart';
 import '../../utils/responsive.dart';
+import '../../routes/app_router.dart';
 
 class InviteScreen extends StatelessWidget {
   const InviteScreen({super.key});
@@ -21,13 +22,23 @@ class InviteScreen extends StatelessWidget {
     } catch (e) {
       print('ReferralController not available: $e');
       return Scaffold(
-        appBar: const MainAppBar(title: 'Invite Friends', showSearch: false),
+        appBar: const MainAppBar(
+          title: 'Invite Friends',
+          showSearch: false,
+          showBackWhenNoStack: true,
+          fallbackBackRoute: AppRoutes.referralStats,
+        ),
         body: const Center(child: Text('Referral system not available')),
       );
     }
 
     return Scaffold(
-      appBar: const MainAppBar(title: 'Invite Friends', showSearch: false),
+      appBar: const MainAppBar(
+        title: 'Invite Friends',
+        showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.referralStats,
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await referralController.loadReferralStats();

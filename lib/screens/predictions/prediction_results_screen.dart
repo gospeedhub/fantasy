@@ -9,6 +9,7 @@ import '../../controllers/prediction_result_controller.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../models/prediction_result_model.dart';
 import '../../utils/network_config.dart';
+import '../../routes/app_router.dart';
 
 class PredictionResultsScreen extends StatefulWidget {
   const PredictionResultsScreen({Key? key}) : super(key: key);
@@ -45,7 +46,12 @@ class _PredictionResultsScreenState extends State<PredictionResultsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Prediction Results', showSearch: false),
+      appBar: const MainAppBar(
+        title: 'Prediction Results',
+        showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.predictionDashboard,
+      ),
       body: Column(
         children: [
           _buildTabSection(),

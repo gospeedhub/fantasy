@@ -8,6 +8,7 @@ import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/network_config.dart';
 import '../../widgets/skeleton_widgets.dart';
+import '../../routes/app_router.dart';
 
 class SeasonWinnerPredictionScreen extends StatefulWidget {
   final bool showAppBar;
@@ -170,7 +171,12 @@ class _SeasonWinnerPredictionScreenState
       return Scaffold(
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: widget.showAppBar
-            ? const MainAppBar(title: 'Season Winner', showSearch: false)
+            ? const MainAppBar(
+                title: 'Season Winner',
+                showSearch: false,
+                showBackWhenNoStack: true,
+                fallbackBackRoute: AppRoutes.predictions,
+              )
             : null,
         body: Stack(
           children: [

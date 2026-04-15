@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../utils/responsive.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../widgets/main_app_bar.dart';
+import '../../routes/app_router.dart';
 import 'weekly_match_prediction_screen.dart';
 import 'season_winner_prediction_screen.dart';
 
@@ -48,7 +49,11 @@ class _PredictionsScreenState extends State<PredictionsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Predictions'),
+      appBar: const MainAppBar(
+        title: 'Predictions',
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
+      ),
       body: Column(
         children: [
           // Custom TabBar with white background (constrained to responsive width)

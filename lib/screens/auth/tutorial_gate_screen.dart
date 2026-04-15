@@ -17,6 +17,7 @@ import '../predictions/youtube_iframe_stub.dart'
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../models/video_model.dart';
 import '../../services/toast_service.dart';
+import '../../routes/app_router.dart';
 
 class TutorialGateScreen extends StatefulWidget {
   final Future<void> Function()? onVideoCompleted;
@@ -447,6 +448,15 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
     });
   }
 
+  void _closeWithFallback({Object? result}) {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Get.back(result: result);
+      return;
+    }
+    Get.offAllNamed(AppRoutes.home);
+  }
+
   Widget _buildVideoPlayer() {
     if (_isUsingUploadedVideo && _videoController != null) {
       return Stack(
@@ -627,6 +637,8 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
           showStats: false,
           showProfile: false,
           showLeading: !widget.preventBackNavigation,
+          showBackWhenNoStack: !widget.preventBackNavigation,
+          fallbackBackRoute: AppRoutes.home,
           actions: [
             // Skip button - always visible
             if (widget.showSkipAction && !_videoWatched)
@@ -779,10 +791,10 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
                                     setState(() {
                                       _isLoading = false;
                                     });
-                                    Get.back();
+                                    _closeWithFallback();
                                   }
                                 } else {
-                                  Get.back(result: true);
+                                  _closeWithFallback(result: true);
                                 }
                               },
                         style: ElevatedButton.styleFrom(

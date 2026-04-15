@@ -5,14 +5,12 @@ import 'package:shimmer/shimmer.dart';
 import 'dart:async';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
-import '../../services/auth_service.dart';
 import '../../services/activity_tracking_service.dart';
 import '../../services/toast_service.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/home_service.dart';
 import '../../controllers/fixtures_controller.dart';
 import '../../utils/network_config.dart';
-import '../premier_league/premier_league_teams_screen.dart';
 // import '../league/epl_team_selection_screen.dart';
 import '../fantasy_team/team_creation_screen.dart';
 import '../fantasy_team/team_builder_screen.dart';
@@ -792,31 +790,10 @@ class HomeScreen extends StatelessWidget {
         ToastService.showInfo('This feature is under development.');
         break;
       case '/premier-league-teams':
-        Get.to(() => const PremierLeagueTeamsScreen());
+        Get.toNamed(AppRoutes.premierLeagueTeams);
         break;
       case '/tutorial/preview':
-        String userName = 'Challenger';
-        try {
-          if (Get.isRegistered<AuthService>()) {
-            final user = Get.find<AuthService>().currentUser;
-            if (user != null &&
-                user.displayName != null &&
-                user.displayName!.isNotEmpty) {
-              userName = user.displayName!;
-            }
-          }
-        } catch (e) {
-          debugPrint('Error getting user name: $e');
-        }
-
-        Get.toNamed(
-          AppRoutes.tutorialPreview,
-          arguments: {
-            'title': 'Welcome $userName!',
-            'description':
-                'Here is your video instruction to help you master using the application.',
-          },
-        );
+        Get.toNamed(AppRoutes.tutorialPreview);
         break;
       default:
         Get.toNamed(route);

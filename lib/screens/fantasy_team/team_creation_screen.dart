@@ -6,6 +6,7 @@ import '../../utils/responsive.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../services/auth_service.dart';
 import '../../controllers/team_controller.dart';
+import '../../routes/app_router.dart';
 import 'team_builder_screen.dart';
 
 class TeamCreationScreen extends StatefulWidget {
@@ -68,6 +69,8 @@ class _TeamCreationScreenState extends State<TeamCreationScreen> {
         title: 'Create Team',
         showLeading: true,
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.teamManagement,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

@@ -9,6 +9,7 @@ import '../../theme/theme.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../utils/network_config.dart';
 import '../../utils/responsive.dart';
+import '../../routes/app_router.dart';
 
 class LiveMatchUpdatesScreen extends StatefulWidget {
   const LiveMatchUpdatesScreen({Key? key}) : super(key: key);
@@ -111,7 +112,12 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
       backgroundColor: isDark
           ? const Color(0xFF0F111A)
           : const Color(0xFFF8F9FE),
-      appBar: const MainAppBar(title: 'Live Updates', showSearch: false),
+      appBar: const MainAppBar(
+        title: 'Live Updates',
+        showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.predictionDashboard,
+      ),
       body: Obx(() {
         final liveMatches = _predictionController.liveMatches;
         final isLoading = _predictionController.isLoading.value;

@@ -9,6 +9,7 @@ import '../../models/points_analysis_model.dart' as analysis;
 import '../../services/points_analysis_service.dart';
 import '../../widgets/points_analysis_widgets.dart';
 import '../../widgets/points_analysis_charts.dart';
+import '../../routes/app_router.dart';
 
 /// Professional Points Analysis Screen
 /// Displays comprehensive user points data with consistent design
@@ -64,7 +65,12 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Points Analysis', showSearch: false),
+      appBar: const MainAppBar(
+        title: 'Points Analysis',
+        showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
+      ),
       body: Obx(() {
         if (_controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());

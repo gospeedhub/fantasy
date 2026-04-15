@@ -24,6 +24,8 @@ class SettingsScreen extends StatelessWidget {
         showSearch: false,
         hideSettingsOption: true,
         useProfileAsBack: useProfileAsBack, // Use back logic if from profile
+        showBackWhenNoStack: true,
+        fallbackBackRoute: useProfileAsBack ? AppRoutes.profile : AppRoutes.home,
       ),
       body: Scrollbar(
         child: SingleChildScrollView(

@@ -24,6 +24,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool hideProfileOption;
   final bool hideSettingsOption;
   final bool useProfileAsBack;
+  final bool showBackWhenNoStack;
+  final String? fallbackBackRoute;
   final PreferredSizeWidget? bottom;
   final Widget? titleWidget;
 
@@ -41,6 +43,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.hideProfileOption = false,
     this.hideSettingsOption = false,
     this.useProfileAsBack = false,
+    this.showBackWhenNoStack = false,
+    this.fallbackBackRoute,
     this.bottom,
     this.titleWidget,
   });
@@ -52,6 +56,11 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
+    final bool canPop = Navigator.of(context).canPop();
+    final bool canUseFallbackBack = showBackWhenNoStack &&
+        fallbackBackRoute != null &&
+        fallbackBackRoute!.isNotEmpty;
+    final bool canShowBackButton = showLeading && (canPop || canUseFallbackBack);
 
     // Use safe lookup for controllers
     final homeController = Get.isRegistered<HomeController>()
@@ -100,9 +109,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                           iconOnly: false,
                         ),
                       )
-                    : (Responsive.isMobile(context) &&
-                          Navigator.of(context).canPop() &&
-                          !showLeading)
+                    : (Responsive.isMobile(context) && canPop && !showLeading)
                     ? null
                     : Padding(
                         padding: const EdgeInsets.only(left: 20.0),
@@ -110,20 +117,26 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            if (showLeading && Navigator.of(context).canPop())
+                            if (canShowBackButton)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6.0),
                                 child: IconButton(
                                   icon: const Icon(Icons.arrow_back),
-                                  onPressed: () => Navigator.of(context).pop(),
+                                  onPressed: () {
+                                    if (Navigator.of(context).canPop()) {
+                                      Navigator.of(context).pop();
+                                      return;
+                                    }
+                                    if (canUseFallbackBack) {
+                                      Get.offAllNamed(fallbackBackRoute!);
+                                    }
+                                  },
                                 ),
                               ),
-                            if (!Responsive.isMobile(context) ||
-                                !Navigator.of(context).canPop())
+                            if (!Responsive.isMobile(context) || !canPop)
                               buildLogo(
                                 context,
-                                iconOnly:
-                                    isMobile && Navigator.of(context).canPop(),
+                                iconOnly: isMobile && canPop,
                               ),
                           ],
                         ),
@@ -133,10 +146,10 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                           ? 220
                           : 280) // Increased from 260
                     : (Responsive.isMobile(context)
-                          ? (Navigator.of(context).canPop()
+                          ? (canPop || canShowBackButton
                                 ? (showLeading ? 100 : 0)
                                 : 80)
-                          : (Navigator.of(context).canPop()
+                          : (canPop || canShowBackButton
                                 ? 350 // Increased from 300 to prevent text overflow
                                 : 280)), // Increased from 240
                 title: isHome

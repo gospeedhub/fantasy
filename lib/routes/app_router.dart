@@ -170,7 +170,13 @@ class AppRoutes {
     GetPage(name: referralStats, page: () => const MainScreen(initialIndex: 2)),
     GetPage(name: referralNetwork, page: () => const NetworkScreen()),
     GetPage(name: playersList, page: () => const PlayersListScreen()),
-    GetPage(name: predictions, page: () => const PredictionsScreen()),
+    GetPage(
+      name: predictions,
+      page: () {
+        final args = Get.arguments as Map<String, dynamic>?;
+        return PredictionsScreen(initialIndex: args?['initialIndex'] ?? 0);
+      },
+    ),
     GetPage(
       name: predictionDashboard,
       page: () => const PredictionDashboardScreen(),

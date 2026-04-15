@@ -4,6 +4,7 @@ import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../routes/app_router.dart';
 
 class ContactSupportScreen extends StatefulWidget {
   const ContactSupportScreen({super.key});
@@ -47,6 +48,8 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
         showSearch: false,
         showStats: false,
         showProfile: true,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.settings,
       ),
       body: Scrollbar(
         child: SingleChildScrollView(

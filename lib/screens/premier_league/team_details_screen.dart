@@ -11,6 +11,7 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../widgets/skeletons/team_details_skeleton.dart';
+import '../../routes/app_router.dart';
 
 class TeamDetailsScreen extends StatefulWidget {
   const TeamDetailsScreen({super.key});
@@ -35,6 +36,15 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
   bool _isSlowConnection = false;
   Timer? _slowConnectionTimer;
   Map<String, dynamic> _dataSourceInfo = {};
+
+  void _navigateBackToTeams() {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Get.back();
+      return;
+    }
+    Get.offAllNamed(AppRoutes.premierLeagueTeams);
+  }
 
   @override
   void initState() {
@@ -85,13 +95,15 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
       if (args is PremierLeagueTeam) {
         _team = args;
         _loadTeamData();
+      } else if (args is Map && args['teamId'] != null) {
+        final teamId = args['teamId'].toString();
+        _team = await _service.getTeamById(teamId);
+        _loadTeamData();
       } else {
-        // Get.snackbar('Error', 'No team data provided');
-        Get.back();
+        _navigateBackToTeams();
       }
     } catch (e) {
-      // Get.snackbar('Error', 'Failed to load team data: $e');
-      Get.back();
+      _navigateBackToTeams();
     }
   }
 
@@ -303,6 +315,8 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
             title: _team?.name,
             showProfile: true,
             showLeading: true,
+              showBackWhenNoStack: true,
+              fallbackBackRoute: AppRoutes.premierLeagueTeams,
           ),
         ),
       ),
@@ -428,7 +442,7 @@ class _TeamDetailsScreenState extends State<TeamDetailsScreen>
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => Get.back(),
+                      onPressed: _navigateBackToTeams,
                     ),
                   ),
                 ),

@@ -126,6 +126,8 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
       appBar: const MainAppBar(
         title: 'Premier League Teams',
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -5,6 +5,7 @@ import '../../controllers/referral_controller.dart';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/main_app_bar.dart';
+import '../../routes/app_router.dart';
 
 class NetworkScreen extends GetView<ReferralController> {
   const NetworkScreen({super.key});
@@ -19,6 +20,8 @@ class NetworkScreen extends GetView<ReferralController> {
         title: 'My Refferals',
         showLeading: true,
         showStats: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.referralStats,
       ),
       body: Obx(() {
         final stats = controller.stats.value;

@@ -12,6 +12,7 @@ import '../../services/toast_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../widgets/skeletons/player_details_skeleton.dart';
+import '../../routes/app_router.dart';
 
 class PlayerDetailsScreen extends StatefulWidget {
   const PlayerDetailsScreen({super.key});
@@ -34,6 +35,15 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
   bool _isSlowConnection = false;
   Timer? _slowConnectionTimer;
   Map<String, dynamic> _dataSourceInfo = {};
+
+  void _navigateBackToTeams() {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Get.back();
+      return;
+    }
+    Get.offAllNamed(AppRoutes.premierLeagueTeams);
+  }
 
   @override
   void initState() {
@@ -88,7 +98,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
       if (args == null) {
         print('PlayerDetailsScreen: Arguments are null');
         ToastService.showError('No player data provided.');
-        Get.back();
+        _navigateBackToTeams();
         return;
       }
 
@@ -106,19 +116,27 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
             print('Team data received for branding: ${_team?.name}');
           }
           _loadPlayerDetails();
+        } else if (args.containsKey('playerId') && args['playerId'] != null) {
+          final playerId = args['playerId'].toString();
+          final player = await _service.getPlayerDetails(playerId);
+          _player = player;
+          if (player.teamId.isNotEmpty && player.teamId != '0') {
+            _team = await _service.getTeamById(player.teamId);
+          }
+          _loadPlayerDetails();
         } else {
           print('Invalid Map arguments: Missing or invalid player');
-          Get.back();
+          _navigateBackToTeams();
         }
       } else {
         print('Invalid arguments type: ${args.runtimeType}');
-        Get.back();
+        _navigateBackToTeams();
       }
     } catch (e) {
       print('Error in _initializePlayer: $e');
       print('Stack trace: ${StackTrace.current}');
       ToastService.showError('Failed to load player data. Please try again.');
-      Get.back();
+      _navigateBackToTeams();
     }
   }
 
@@ -376,7 +394,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                     : 32.0,
               ),
               ElevatedButton(
-                onPressed: () => Get.back(),
+                onPressed: _navigateBackToTeams,
                 child: Text(
                   'Go Back',
                   style: TextStyle(
@@ -422,6 +440,8 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
               title: _player?.name,
               showProfile: true,
               showLeading: true,
+              showBackWhenNoStack: true,
+              fallbackBackRoute: AppRoutes.premierLeagueTeams,
             ),
           ),
         ),
@@ -594,7 +614,7 @@ class _PlayerDetailsScreenState extends State<PlayerDetailsScreen>
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        onPressed: () => Get.back(),
+                        onPressed: _navigateBackToTeams,
                       ),
                     ),
                   ),

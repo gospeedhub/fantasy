@@ -7,6 +7,7 @@ import '../../controllers/weekly_performance_controller.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/skeleton_widgets.dart';
 import '../../utils/responsive.dart';
+import '../../routes/app_router.dart';
 
 class TeamPerformanceScreen extends StatefulWidget {
   const TeamPerformanceScreen({Key? key}) : super(key: key);
@@ -73,6 +74,8 @@ class _TeamPerformanceScreenState extends State<TeamPerformanceScreen>
       appBar: MainAppBar(
         title: 'Team Performance',
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(kToolbarHeight),
           child: Center(

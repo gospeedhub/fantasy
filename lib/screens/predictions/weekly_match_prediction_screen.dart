@@ -10,6 +10,7 @@ import '../../widgets/main_app_bar.dart';
 import '../../theme/theme.dart';
 import '../../widgets/skeleton_widgets.dart';
 import '../../widgets/predictions/prediction_countdown_banner.dart';
+import '../../routes/app_router.dart';
 import 'ad_video_screen.dart';
 
 class WeeklyMatchPredictionScreen extends StatefulWidget {
@@ -400,7 +401,12 @@ class _WeeklyMatchPredictionScreenState
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: widget.showAppBar
-          ? const MainAppBar(title: 'Match Predictions', showSearch: false)
+          ? const MainAppBar(
+              title: 'Match Predictions',
+              showSearch: false,
+              showBackWhenNoStack: true,
+              fallbackBackRoute: AppRoutes.predictions,
+            )
           : null,
       body: Obx(() {
         if (_predictionController.showBootstrapSkeleton) {

@@ -15,6 +15,7 @@ import '../../widgets/point_analysis/weekly_trends_tab.dart';
 import '../../widgets/point_analysis/point_sources_tab.dart';
 import '../../widgets/point_analysis/distribution_tab.dart';
 import '../../widgets/point_analysis/data_sources_tab.dart';
+import '../../routes/app_router.dart';
 
 class TeamStatisticsScreen extends StatefulWidget {
   const TeamStatisticsScreen({super.key});
@@ -43,6 +44,15 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
   List<DataSource> _dataSources = [];
   final ScrollController _scrollController = ScrollController();
   double _appBarOpacity = 0.0;
+
+  void _navigateBackToTeamManagement() {
+    if (!mounted) return;
+    if (Navigator.of(context).canPop()) {
+      Get.back();
+      return;
+    }
+    Get.offAllNamed(AppRoutes.teamManagement);
+  }
 
   @override
   void initState() {
@@ -86,11 +96,11 @@ class _TeamStatisticsScreenState extends State<TeamStatisticsScreen>
         _initializePointAnalysisData();
       } else {
         ToastService.showError('No team data provided.');
-        Get.back();
+        _navigateBackToTeamManagement();
       }
     } catch (e) {
       // ToastService.showError('Failed to load team data. Please try again.');
-      Get.back();
+      _navigateBackToTeamManagement();
     }
   }
 

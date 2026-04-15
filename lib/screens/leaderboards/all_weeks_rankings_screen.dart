@@ -8,6 +8,7 @@ import '../../utils/responsive.dart';
 import '../../controllers/firebase_fantasy_rankings_controller.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/search_modal_widget.dart';
+import '../../routes/app_router.dart';
 
 class AllWeeksRankingsScreen extends StatefulWidget {
   const AllWeeksRankingsScreen({Key? key}) : super(key: key);
@@ -398,6 +399,8 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
         appBar: const MainAppBar(
           title: 'All Weeks Rankings',
           showSearch: false,
+          showBackWhenNoStack: true,
+          fallbackBackRoute: AppRoutes.leaderboards,
         ),
         body: const Center(
           child: CircularProgressIndicator(color: AppTheme.primaryColor),
@@ -410,6 +413,8 @@ class _AllWeeksRankingsScreenState extends State<AllWeeksRankingsScreen> {
       appBar: MainAppBar(
         title: 'All Weeks Rankings',
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.leaderboards,
         actions: [
           IconButton(
             onPressed: showSearchModal,

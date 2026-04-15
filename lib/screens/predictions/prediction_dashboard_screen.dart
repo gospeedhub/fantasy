@@ -7,7 +7,7 @@ import '../../utils/network_config.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../controllers/prediction_dashboard_controller.dart';
 import '../../widgets/skeleton_widgets.dart';
-import 'predictions_screen.dart';
+import '../../routes/app_router.dart';
 import 'prediction_results_screen.dart';
 
 class PredictionDashboardScreen extends StatefulWidget {
@@ -120,6 +120,8 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
       appBar: const MainAppBar(
         title: 'Prediction Dashboard',
         showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
       ),
       body: Obx(() {
         final plTeamCount = _predictionController.teams.length;
@@ -1228,7 +1230,10 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   }
 
   void _navigateToPredictions(int initialIndex) {
-    Get.to(() => PredictionsScreen(initialIndex: initialIndex));
+    Get.toNamed(
+      AppRoutes.predictions,
+      arguments: {'initialIndex': initialIndex},
+    );
   }
 
   void _navigateToPredictionResults() {

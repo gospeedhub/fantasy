@@ -6,6 +6,7 @@ import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
 import '../../services/awards_service.dart';
 import '../../models/award_model.dart';
+import '../../routes/app_router.dart';
 
 /// Fantasy League – Awards screen (Weekly & Season)
 /// - Tab 1 (Weekly): Weekly prize definitions + recent GW winners
@@ -129,7 +130,12 @@ class _AwardsScreenState extends State<AwardsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Fantasy Awards', showSearch: false),
+      appBar: const MainAppBar(
+        title: 'Fantasy Awards',
+        showSearch: false,
+        showBackWhenNoStack: true,
+        fallbackBackRoute: AppRoutes.home,
+      ),
       body: Column(
         children: [
           // TabBar
