@@ -163,6 +163,17 @@ class TransactionItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isZero = points == 0;
+    final Color iconBoxColor = isPositive
+        ? Colors.green[100]!
+        : (isZero ? Colors.blueGrey[50]! : Colors.red[100]!);
+    final Color iconColor = isPositive
+        ? Colors.green[700]!
+        : (isZero ? Colors.blueGrey[400]! : Colors.red[700]!);
+    final IconData iconData = isPositive
+        ? Icons.add
+        : (isZero ? Icons.horizontal_rule : Icons.remove);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -188,12 +199,12 @@ class TransactionItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isPositive ? Colors.green[100] : Colors.red[100],
+              color: iconBoxColor,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
-              isPositive ? Icons.add : Icons.remove,
-              color: isPositive ? Colors.green[700] : Colors.red[700],
+              iconData,
+              color: iconColor,
               size: 16,
             ),
           ),
@@ -222,11 +233,15 @@ class TransactionItem extends StatelessWidget {
             ),
           ),
           Text(
-            '${isPositive ? '+' : ''}$points',
+            '${isPositive ? '+' : (isZero ? '' : '-')}$points',
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: isPositive ? Colors.green[700] : Colors.red[700],
+              color: isPositive
+                  ? Colors.green[700]
+                  : (isZero
+                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      : Colors.red[700]),
             ),
           ),
         ],
