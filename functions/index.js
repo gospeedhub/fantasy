@@ -6,6 +6,7 @@ const { onMessagePublished } = require("firebase-functions/v2/pubsub");
 const { onDocumentUpdated, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 
 
 if (admin.apps.length === 0) {
@@ -303,12 +304,12 @@ exports.verifyEmailOtp = onCall(async (request) => {
       email: email,
       ...(displayName && { displayName }),
       ...(inviteCode && { inviteCode }),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      lastSignIn: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+      lastSignIn: FieldValue.serverTimestamp(),
     };
 
     if (isNewUser) {
-      userData.createdAt = admin.firestore.FieldValue.serverTimestamp();
+      userData.createdAt = FieldValue.serverTimestamp();
       userData.isAgeVerified = true;
       userData.signupMethod = "otp";
       userData.onboardingCompleted = false;
@@ -711,7 +712,7 @@ exports.createAdminInvite = onCall(async (request) => {
 
   const token = randomBytes(24).toString("hex");
   const overrideUrl = String(request.data?.baseUrl || "").trim();
-  const expiresAt = admin.firestore.Timestamp.fromDate(
+  const expiresAt = Timestamp.fromDate(
     new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000),
   );
 
@@ -719,7 +720,7 @@ exports.createAdminInvite = onCall(async (request) => {
     email,
     role,
     used: false,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     expiresAt,
     createdBy: auth.uid,
   });
@@ -866,8 +867,8 @@ exports.createAdminUser = onCall(async (request) => {
       isActive: true,
       mustChangePassword: true, // Force password change on first login
       createdBy: auth.uid,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     };
 
     await db.collection("adminUsers").doc(userRecord.uid).set(adminUserData);
@@ -884,9 +885,9 @@ exports.createAdminUser = onCall(async (request) => {
         isAdmin: true,
         isSuspended: false,
         isBanned: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastLogin: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        lastLogin: FieldValue.serverTimestamp(),
       };
 
       // Use set with merge: true to avoid overwriting existing non-admin data 
@@ -1038,7 +1039,7 @@ exports.updateAdminProfile = onCall(async (request) => {
 
     // Update Firestore if needed
     if (Object.keys(updates).length > 0) {
-      updates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+      updates.updatedAt = FieldValue.serverTimestamp();
       await db.collection("adminUsers").doc(uid).update(updates);
     }
 
@@ -1124,7 +1125,7 @@ exports.updateEmailPreferences = onCall(async (request) => {
     // Update user document with email preferences
     await admin.firestore().collection("users").doc(auth.uid).update({
       emailNotifications: validPreferences,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
 
     logger.info(`Email preferences updated for user ${auth.uid}:`, validPreferences);
@@ -1196,7 +1197,7 @@ exports.trackUserDevice = onDocumentCreated("userSessions/{sessionId}", async (e
 
     // Extract useful device details from session
     const deviceInfo = {
-      lastSeen: admin.firestore.FieldValue.serverTimestamp(),
+      lastSeen: FieldValue.serverTimestamp(),
       deviceName: sessionData.deviceName || null,
       deviceModel: sessionData.deviceModel || null,
       osVersion: sessionData.osVersion || null,
@@ -1208,10 +1209,10 @@ exports.trackUserDevice = onDocumentCreated("userSessions/{sessionId}", async (e
     deviceUpdate[`devices.${normalizedPlatform}`] = deviceInfo;
 
     // Add platform to the array of platforms
-    deviceUpdate.platforms = admin.firestore.FieldValue.arrayUnion(normalizedPlatform);
+    deviceUpdate.platforms = FieldValue.arrayUnion(normalizedPlatform);
 
     // Update main timestamps
-    deviceUpdate.lastUpdated = admin.firestore.FieldValue.serverTimestamp();
+    deviceUpdate.lastUpdated = FieldValue.serverTimestamp();
     deviceUpdate.userId = userId; // Ensure userId is set on new docs
 
     // Perform the update (merge: true is implied by dot notation for nested fields in update,
