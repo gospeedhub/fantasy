@@ -317,44 +317,44 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.red.withOpacity(0.3)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'This action will:',
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '• Refund all drafting points for selected players',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
-                  ),
-                  Text(
-                    '• Permanently delete your team from Firebase',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
-                  ),
-                  Text(
-                    '• Remove all player selections and statistics',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
-                  ),
-                  Text(
-                    '• Clear your team formation and settings',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
-                  ),
-                ],
-              ),
+              // child: Column(
+              //   crossAxisAlignment: CrossAxisAlignment.start,
+              //   children: [
+              //     Text(
+              //       'This action will:',
+              //       style: GoogleFonts.poppins(
+              //         fontSize: 14,
+              //         fontWeight: FontWeight.bold,
+              //         color: Colors.red,
+              //       ),
+              //     ),
+              //     const SizedBox(height: 4),
+              //     Text(
+              //       '• Refund all drafting points for selected players',
+              //       style: Theme.of(
+              //         context,
+              //       ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
+              //     ),
+              //     Text(
+              //       '• Permanently delete your team from Firebase',
+              //       style: Theme.of(
+              //         context,
+              //       ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
+              //     ),
+              //     Text(
+              //       '• Remove all player selections and statistics',
+              //       style: Theme.of(
+              //         context,
+              //       ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
+              //     ),
+              //     Text(
+              //       '• Clear your team formation and settings',
+              //       style: Theme.of(
+              //         context,
+              //       ).textTheme.bodySmall?.copyWith(color: Colors.red[700]),
+              //     ),
+              //   ],
+              // ),
             ),
             const SizedBox(height: 12),
             Text(

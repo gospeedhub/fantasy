@@ -284,8 +284,7 @@ class ReferralController extends GetxController {
       }
 
       // Transactions
-      List<PointsTransactionModel> recentTransactions =
-          List<PointsTransactionModel>.empty(growable: true);
+      List<PointsTransactionModel> recentTransactions = [];
       if (unifiedData != null) {
         final unifiedTrans = getUnifiedReferralTransactions();
         recentTransactions = unifiedTrans.map<PointsTransactionModel>((t) {
@@ -295,7 +294,7 @@ class ReferralController extends GetxController {
             map['type'] = map['source'];
           }
           return PointsTransactionModel.fromMap(map);
-        }).toList(growable: false);
+        }).toList().cast<PointsTransactionModel>();
       }
 
       // Update the reactive list for UI

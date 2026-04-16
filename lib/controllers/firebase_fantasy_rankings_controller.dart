@@ -153,7 +153,7 @@ class FirebaseFantasyRankingsController extends GetxController {
   final RxInt _totalUpdates = 0.obs;
   final RxInt _currentGameweek = 1.obs;
 
-  final RxString _currentSeason = '2025/26'.obs;
+  final RxString _currentSeason = ''.obs;
   final RxList<int> _availableGameweeks = <int>[].obs;
 
   // Stream subscriptions
@@ -341,70 +341,42 @@ class FirebaseFantasyRankingsController extends GetxController {
   /// Load current gameweek from Firestore (updated daily by cron job)
   Future<void> loadCurrentGameweek() async {
     try {
-      debugPrint(
-        '[INFO] FirebaseFantasyRankingsController: Loading current gameweek...',
-      );
+      final GameweekFirestoreService gService = Get.find<GameweekFirestoreService>();
+      
+      debugPrint('[INFO] FirebaseRankings: Syncing metadata...');
 
-      // Try GameweekFirestoreService first (most reliable)
-      try {
-        final gameweekService = Get.find<GameweekFirestoreService>();
-        final firestoreGameweek = await gameweekService.loadCurrentGameweek();
-
-        if (firestoreGameweek > 0) {
-          _currentGameweek.value = firestoreGameweek;
-          _currentSeason.value = gameweekService.currentSeason;
-          debugPrint(
-            '[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from Firestore: $firestoreGameweek',
-          );
-          return;
-        }
-      } catch (e) {
-        debugPrint(
-          '[WARNING] FirebaseFantasyRankingsController: GameweekFirestoreService failed: $e',
-        );
-      }
-
-      // Fallback: Discover available gameweeks and use the latest one
-      await discoverAvailableGameweeks();
-
-      if (_availableGameweeks.isNotEmpty) {
-        final latestGameweek = _availableGameweeks.last;
-        _currentGameweek.value = latestGameweek;
-        _currentSeason.value = '2025/26'; // Use the season we have data for
-        debugPrint(
-          '[SUCCESS] FirebaseFantasyRankingsController: Using latest available gameweek: $latestGameweek',
-        );
+      // 1. Unified service sync
+      final int gw = await gService.loadCurrentGameweek();
+      if (gw > 0) {
+        _currentGameweek.value = gw;
+        _currentSeason.value = gService.currentSeason;
+        debugPrint('[SUCCESS] FirebaseRankings: Linked to Unified Service (GW: $gw)');
         return;
       }
 
-      // Fallback: Try internal API
-      try {
-        final response = await _apiService.get('/api/weekly/current-gameweek');
-        if (response.success == true) {
-          final newGameweek = response.data['current'] ?? 1;
-          _currentGameweek.value = newGameweek;
-          debugPrint(
-            '[SUCCESS] FirebaseFantasyRankingsController: Current gameweek loaded from internal API: $newGameweek',
-          );
-          return;
-        }
-      } catch (e) {
-        debugPrint(
-          '[INFO] FirebaseFantasyRankingsController: Internal API failed: $e',
-        );
+      // 2. Discover from store
+      await discoverAvailableGameweeks();
+      if (_availableGameweeks.isNotEmpty) {
+        _currentGameweek.value = _availableGameweeks.last;
+        _currentSeason.value = gService.currentSeason;
+        debugPrint('[SUCCESS] FirebaseRankings: Linked via Discovery (GW: ${_currentGameweek.value})');
+        return;
       }
 
-      // Ultimate fallback: safe default
-      _currentGameweek.value = 7; // Safe fallback for current season
-      _currentSeason.value = '2025/26'; // Updated to current season
-      debugPrint(
-        '[WARNING] FirebaseFantasyRankingsController: Using safe fallback gameweek: ${_currentGameweek.value}',
-      );
+      // 3. API Fallback
+      final response = await _apiService.get('/api/weekly/current-gameweek');
+      if (response.success == true) {
+        _currentGameweek.value = response.data['current'] ?? 1;
+        debugPrint('[SUCCESS] FirebaseRankings: Linked via API (GW: ${_currentGameweek.value})');
+        return;
+      }
+
+      // 4. Default
+      _currentGameweek.value = 1;
+      debugPrint('[WARNING] FirebaseRankings: Using default GW 1');
     } catch (e) {
-      debugPrint(
-        '[ERROR] FirebaseFantasyRankingsController: Failed to load current gameweek - $e',
-      );
-      _currentGameweek.value = 1; // Fallback to week 1
+      debugPrint('[ERROR] FirebaseRankings: Metadata sync failed: $e');
+      _currentGameweek.value = 1;
     }
   }
 
