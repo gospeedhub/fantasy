@@ -468,93 +468,72 @@ class TeamStatisticsService {
     try {
       console.log(`[TEAM MANAGEMENT] Storing comprehensive data for user: ${userId}`);
 
-      // Create comprehensive team management document
+      // 1. Fetch existing data to preserve personal totals
+      const existingDoc = await this.db.collection("teamManagementStats").doc(userId).get();
+      const existingData = existingDoc.exists ? existingDoc.data() : {};
+      const existingPlayersMap = new Map();
+      
+      if (existingDoc.exists && Array.isArray(existingData.playersData)) {
+        existingData.playersData.forEach(p => {
+          existingPlayersMap.set(p.playerId, p.totalPoints || 0);
+        });
+      }
+
+      // 2. Map players with PERSONAL totals (preserve what they earned for this user)
+      const personalPlayersData = playerDetails.map(player => ({
+        ...player,
+        // If the player was already in the squad, keep their personal total. Otherwise, start at 0.
+        totalPoints: existingPlayersMap.get(player.playerId) || 0,
+        fantasyPoints: existingPlayersMap.get(player.playerId) || 0,
+        gameweekPoints: 0 // Will be updated by the scoring job
+      }));
+
+      // 3. Calculate Personal Team Total (Sum of weekly scores)
+      const weeklyScores = Array.isArray(existingData.weeklyScores) ? existingData.weeklyScores : [];
+      const personalTotalScore = weeklyScores.reduce((sum, entry) => sum + Number(entry.points || 0), 0);
+
       const teamManagementData = {
         userId: userId,
         teamName: teamData.teamName || "My Team",
         managerName: teamData.managerName || "Unknown Manager",
         season: season,
+        safeSeason: season.replace(/\//g, "-"),
 
-        // Team composition
         formation: teamData.formation || null,
         captain: teamData.captain || null,
         viceCaptain: teamData.viceCaptain || null,
         selectedPlayers: teamData.selectedPlayers || [],
         substitutes: teamData.substitutes || [],
 
-        // Budget information
         totalTeamValue: teamData.totalTeamValue || 0,
         remainingBudget: teamData.remainingBudget || 0,
         totalCost: teamData.totalTeamValue || 0,
 
-        // Player data with comprehensive information
-        playersData: playerDetails,
+        playersData: personalPlayersData,
 
-        // Enhanced team statistics
         teamStatistics: {
-          // Basic stats
-          totalFantasyPoints: statistics.totalFantasyPoints || 0,
-          totalScore: statistics.totalScore || 0,
-          averagePoints: statistics.averagePoints || 0,
-          averageScore: statistics.averageScore || 0,
-          totalPlayers: statistics.totalPlayers || 0,
-          playerCount: statistics.playerCount || 0,
-
-          // Position distribution
-          positionCount: statistics.positionCount || {},
-          positionScores: statistics.positionScores || {},
-          positionAverages: statistics.positionAverages || {},
-
-          // Player counts
-          selectedPlayersCount: statistics.selectedPlayersCount || 0,
-          substitutesCount: statistics.substitutesCount || 0,
-
-          // Top performers
-          topPerformers: statistics.topPerformers || [],
-
-          // Additional metrics
-          totalGoals: statistics.totalGoals || 0,
-          totalAssists: statistics.totalAssists || 0,
-          totalCleanSheets: statistics.totalCleanSheets || 0,
-          totalSaves: statistics.totalSaves || 0,
-          totalYellowCards: statistics.totalYellowCards || 0,
-          totalRedCards: statistics.totalRedCards || 0,
-
-          // Performance metrics
-          budgetEfficiency: this.calculateBudgetEfficiency(statistics.totalFantasyPoints, teamData.totalTeamValue),
-          formationBalance: this.calculateFormationBalance(statistics.positionCount),
-          teamStrength: this.calculateTeamStrength(playerDetails),
-          teamPotential: this.calculateTeamPotential(playerDetails),
-
-          // Computed timestamp
+          ...statistics,
+          totalFantasyPoints: personalTotalScore,
+          totalScore: personalTotalScore,
           computedAt: FieldValue.serverTimestamp(),
         },
 
-        // Season performance tracking
         seasonStats: {
-          totalFantasyPoints: statistics.totalFantasyPoints || 0,
-          averagePointsPerWeek: 0, // Will be updated when weekly scores are available
-          bestWeekScore: 0,
-          worstWeekScore: 0,
-          totalWeeks: 0,
-          consistency: 0,
+          totalFantasyPoints: personalTotalScore,
+          totalWeeks: weeklyScores.length,
+          averagePointsPerWeek: weeklyScores.length > 0 ? personalTotalScore / weeklyScores.length : 0
         },
 
-        // Weekly scores tracking
-        weeklyScores: [],
-        weeksPlayed: 0,
+        weeklyScores: weeklyScores,
+        weeksPlayed: weeklyScores.length,
 
-        // Metadata
         isComplete: teamData.selectedPlayers?.length >= 11,
-        createdAt: teamData.lastUpdatedAt || FieldValue.serverTimestamp(),
+        createdAt: existingData.createdAt || teamData.lastUpdatedAt || FieldValue.serverTimestamp(),
         lastUpdatedAt: FieldValue.serverTimestamp(),
-        lastStatisticsUpdate: FieldValue.serverTimestamp(),
       };
 
-      // Store in new teamManagementStats collection
       await this.db.collection("teamManagementStats").doc(userId).set(teamManagementData, { merge: true });
-
-      console.log(`[SUCCESS] Team management data stored for user: ${userId}`);
+      console.log(`[SUCCESS] Personal team management data stored for user: ${userId} (Total: ${personalTotalScore})`);
     } catch (error) {
       console.error(`[ERROR] Error storing team management data for user ${userId}:`, error);
       throw error;
@@ -578,155 +557,150 @@ class TeamStatisticsService {
       const safeSeason = season.replace(/\//g, "-");
       const historyDocId = `${userId}_${gameweek}_${safeSeason}`;
 
-      const [liveDoc, teamDoc] = await Promise.all([
+      // 1. Fetch current live data and previous history (for idempotency)
+      const [liveDoc, teamDoc, historySnapshot] = await Promise.all([
         this.db.collection("teamManagementStats").doc(userId).get(),
         this.db.collection("userTeams").doc(userId).get(),
+        this.db.collection("teamManagementStatsHistory").doc(historyDocId).get(),
       ]);
 
+      if (!teamDoc.exists) {
+        console.warn(`[WARNING] Cannot sync team stats for ${userId}: userTeam doc missing.`);
+        return null;
+      }
+
       const liveData = liveDoc.exists ? liveDoc.data() : {};
-      const teamData = teamDoc.exists ? teamDoc.data() : {};
-      const creationGameweek =
-        liveData.creationGameweek ||
-        teamData.creationGameweek ||
-        gameweek;
+      const teamData = teamDoc.data();
+      const prevHistoryData = historySnapshot.exists ? historySnapshot.data() : null;
 
-      const liveTeamStatistics = liveData.teamStatistics || {};
-      const liveSeasonStats = liveData.seasonStats || {};
-      const liveWeeklyScores = Array.isArray(liveData.weeklyScores)
-        ? [...liveData.weeklyScores]
-        : [];
+      // 2. Identify points for this week and calculate delta (Idempotency)
+      const currentWeeklyPoints = Number(weeklyData.totalPoints ?? weeklyData.totalScore ?? 0);
+      const prevWeeklyPoints = prevHistoryData ? Number(prevHistoryData.totalScore || 0) : 0;
+      const pointsDelta = currentWeeklyPoints - prevWeeklyPoints;
 
-      const weeklyPoints = Number(
-        weeklyData.totalPoints ?? weeklyData.totalScore ?? 0,
-      );
-      const weeklyRank = Number(weeklyData.rank ?? weeklyData.currentRank ?? 0);
-      const teamSize = Number(
-        liveTeamStatistics.totalPlayers ||
-          liveTeamStatistics.playerCount ||
-          teamData.selectedPlayers?.length ||
-          0,
-      );
-      const averageScore = teamSize > 0 ? weeklyPoints / teamSize : weeklyPoints;
+      // 3. Update Player Statistics (Personal Running Totals)
+      const playerPointsMap = options.playerPointsMap || new Map();
+      const selectedPlayers = teamData.selectedPlayers || [];
+      const substitutes = teamData.substitutes || [];
+      const allPlayerIds = [...selectedPlayers, ...substitutes];
 
+      // Fetch global seasonal stats as base reference info (names, positions, matches)
+      const seasonalPlayerStats = await this.getPlayerStatisticsBatch(allPlayerIds);
+
+      // Map previously stored personal totals for comparison
+      const prevPersonalTotalsMap = new Map();
+      if (liveData.playersData) {
+        liveData.playersData.forEach(p => prevPersonalTotalsMap.set(p.playerId, p.totalPoints || 0));
+      }
+
+      // Map points recorded for this week specifically in the PREVIOUS history snapshot
+      const prevWeekPlayerPointsMap = new Map();
+      if (prevHistoryData && prevHistoryData.playersData) {
+        prevHistoryData.playersData.forEach(p => prevWeekPlayerPointsMap.set(p.playerId, p.gameweekPoints || 0));
+      }
+
+      // Construct Personal Data for LIVE and HISTORY
+      const livePlayersData = [];
+      const historicalPlayersData = [];
+
+      seasonalPlayerStats.forEach(player => {
+        const currentPointsThisWeek = playerPointsMap.get(player.playerId) || 0;
+        const previousPointsThisWeek = prevWeekPlayerPointsMap.get(player.playerId) || 0;
+        const playerDelta = currentPointsThisWeek - previousPointsThisWeek;
+
+        const currentPersonalTotal = (prevPersonalTotalsMap.get(player.playerId) || 0) + playerDelta;
+
+        // For Live view: Personal Total
+        livePlayersData.push({
+          ...player,
+          totalPoints: currentPersonalTotal, // Personal total
+          fantasyPoints: currentPersonalTotal,
+          gameweekPoints: currentPointsThisWeek // Current GW points
+        });
+
+        // For History view: Just this week's points
+        historicalPlayersData.push({
+          ...player,
+          totalPoints: currentPointsThisWeek,
+          fantasyPoints: currentPointsThisWeek,
+          gameweekPoints: currentPointsThisWeek
+        });
+      });
+
+      // 4. Update Weekly Scores Array (Idempotency)
+      const liveWeeklyScores = Array.isArray(liveData.weeklyScores) ? [...liveData.weeklyScores] : [];
       const weeklyScoreEntry = {
         gameweek,
-        points: weeklyPoints,
-        rank: weeklyRank,
-        captainPoints: weeklyData.captainPoints ?? null,
-        benchPoints: weeklyData.benchPoints ?? null,
+        points: currentWeeklyPoints,
+        rank: Number(weeklyData.rank ?? weeklyData.currentRank ?? 0),
         updatedAt: Date.now(),
-        source: options.source || weeklyData.source || "weekly_calculation",
+        source: options.source || weeklyData.source || "sync",
       };
 
-      const existingIndex = liveWeeklyScores.findIndex(
-        (entry) => Number(entry.gameweek) === gameweek,
-      );
-
+      const existingIndex = liveWeeklyScores.findIndex((entry) => Number(entry.gameweek) === gameweek);
       if (existingIndex >= 0) {
-        liveWeeklyScores[existingIndex] = {
-          ...liveWeeklyScores[existingIndex],
-          ...weeklyScoreEntry,
-        };
+        liveWeeklyScores[existingIndex] = { ...liveWeeklyScores[existingIndex], ...weeklyScoreEntry };
       } else {
         liveWeeklyScores.push(weeklyScoreEntry);
       }
-
       liveWeeklyScores.sort((a, b) => Number(a.gameweek) - Number(b.gameweek));
 
-      const weeklyScoresToStore = liveWeeklyScores.filter(
-        (entry) => Number(entry.gameweek) <= gameweek,
-      );
+      // 5. Finalize Snapshot Data
+      const totalPersonalSeasonPoints = liveWeeklyScores.reduce((sum, entry) => sum + Number(entry.points || 0), 0);
 
-      const cumulativePoints = options.cumulativePoints ??
-        weeklyScoresToStore.reduce((sum, entry) => sum + Number(entry.points || 0), 0);
-
-      const snapshot = {
+      const baseUpdate = {
         userId,
-        teamName: liveData.teamName || teamData.teamName || "My Team",
-        managerName: liveData.managerName || teamData.managerName || "",
+        teamName: teamData.teamName || liveData.teamName || "My Team",
+        managerName: teamData.managerName || liveData.managerName || "",
         season,
         safeSeason,
         gameweek,
-        creationGameweek,
-        source: options.source || weeklyData.source || "weekly_calculation",
-        snapshotType: "teamManagementHistory",
-
-        formation: liveData.formation || teamData.formation || null,
-        captain: liveData.captain || teamData.captain || null,
-        viceCaptain: liveData.viceCaptain || teamData.viceCaptain || null,
-        selectedPlayers: liveData.selectedPlayers || teamData.selectedPlayers || [],
-        substitutes: liveData.substitutes || teamData.substitutes || [],
-
-        totalTeamValue: liveData.totalTeamValue || teamData.totalTeamValue || 0,
-        remainingBudget: liveData.remainingBudget || teamData.remainingBudget || 0,
-        totalCost: liveData.totalCost || teamData.totalTeamValue || 0,
-
-        playersData: liveData.playersData || [],
-        teamInfo: liveData.teamInfo || {},
-        processingStatus: {
-          ...(liveData.processingStatus || {}),
-          teamScoresCalculated: true,
-          standingsUpdated: true,
-          statisticsComputed: true,
-        },
-
-        teamStatistics: {
-          ...(liveTeamStatistics || {}),
-          totalFantasyPoints: weeklyPoints,
-          totalScore: weeklyPoints,
-          averagePoints: averageScore,
-          averageScore,
-          totalPlayers: teamSize,
-          playerCount: teamSize,
-          currentGameweek: gameweek,
-          currentGameweekPoints: weeklyPoints,
-          currentGameweekRank: weeklyRank,
-          computedAt: FieldValue.serverTimestamp(),
-        },
-
-        seasonStats: {
-          ...(liveSeasonStats || {}),
-          totalFantasyPoints: cumulativePoints,
-          averagePointsPerWeek:
-            weeklyScoresToStore.length > 0 ? cumulativePoints / weeklyScoresToStore.length : weeklyPoints,
-          totalWeeks: weeklyScoresToStore.length,
-        },
-
-        weeklyScores: weeklyScoresToStore,
-        weeksPlayed: weeklyScoresToStore.length,
+        formation: teamData.formation || liveData.formation || null,
+        captain: teamData.captain || liveData.captain || null,
+        substitutes,
+        selectedPlayers,
         lastUpdatedAt: FieldValue.serverTimestamp(),
-        lastStatisticsUpdate: FieldValue.serverTimestamp(),
-        historyUpdatedAt: FieldValue.serverTimestamp(),
-        finalised: !!options.finalised,
-        rank: weeklyRank,
-        gameweekPoints: weeklyPoints,
       };
 
-      await this.db.collection("teamManagementStats").doc(userId).set(
-        {
-          ...snapshot,
-          currentGameweek: gameweek,
-          currentGameweekPoints: weeklyPoints,
-          lastUpdatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
+      const liveDocUpdate = {
+        ...baseUpdate,
+        playersData: livePlayersData,
+        totalScore: totalPersonalSeasonPoints,
+        totalFantasyPoints: totalPersonalSeasonPoints,
+        currentGameweekPoints: currentWeeklyPoints,
+        weeklyScores: liveWeeklyScores,
+        weeksPlayed: liveWeeklyScores.length,
+        teamStatistics: {
+          totalScore: totalPersonalSeasonPoints,
+          totalFantasyPoints: totalPersonalSeasonPoints,
+          currentGameweekPoints: currentWeeklyPoints,
+          playerCount: allPlayerIds.length
+        }
+      };
 
-      await this.db.collection("teamManagementStatsHistory").doc(historyDocId).set(
-        snapshot,
-        { merge: true },
-      );
+      const historyDocUpdate = {
+        ...baseUpdate,
+        snapshotType: "teamManagementHistory",
+        playersData: historicalPlayersData,
+        totalScore: currentWeeklyPoints,
+        totalFantasyPoints: currentWeeklyPoints,
+        teamStatistics: {
+          totalScore: currentWeeklyPoints,
+          currentGameweekPoints: currentWeeklyPoints,
+          averagePoints: allPlayerIds.length > 0 ? currentWeeklyPoints / allPlayerIds.length : 0
+        }
+      };
 
-      console.log(
-        `[SUCCESS] Upserted team management history for user ${userId} GW${gameweek}`,
-      );
+      // 6. Write to Firestore
+      await Promise.all([
+        this.db.collection("teamManagementStats").doc(userId).set(liveDocUpdate, { merge: true }),
+        this.db.collection("teamManagementStatsHistory").doc(historyDocId).set(historyDocUpdate, { merge: true }),
+      ]);
 
-      return snapshot;
+      console.log(`[SYNC] Idempotent personal total update for ${userId} GW${gameweek}. Delta applied: ${pointsDelta}. New Total: ${totalPersonalSeasonPoints}`);
+      return liveDocUpdate;
     } catch (error) {
-      console.error(
-        `[ERROR] Error upserting team management history for user ${userId}:`,
-        error,
-      );
+      console.error(`[ERROR] Failed upsertTeamManagementHistorySnapshot for ${userId}:`, error);
       throw error;
     }
   }

@@ -12,11 +12,9 @@ class UnifiedPointsService extends GetxService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  UnifiedPointsService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  UnifiedPointsService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Observables
   final Rx<UnifiedUserPoints?> currentUserPoints = Rx<UnifiedUserPoints?>(null);
@@ -66,7 +64,7 @@ class UnifiedPointsService extends GetxService {
     // Setup global listeners (Gameweek Config)
     _setupGameweekListener();
 
-    // CRITICAL: Fetch gameweek config directly on init to avoid "Week 1" delay
+    //  Fetch gameweek config directly on init to avoid "Week 1" delay
     fetchGameweekConfigDirectly();
 
     // Set up listeners based on auth state
@@ -358,7 +356,6 @@ class UnifiedPointsService extends GetxService {
     _transactionsStream = null;
   }
 
-
   /// Clear all data
   void clearData() {
     _cleanupUserListeners();
@@ -383,7 +380,7 @@ class UnifiedPointsService extends GetxService {
 
     debugPrint('[INFO] UnifiedPointsService: Manual refresh requested');
 
-    // CRITICAL: Fetch freshest gameweek config on pull-to-refresh
+    //  Fetch freshest gameweek config on pull-to-refresh
     await fetchGameweekConfigDirectly();
 
     // If streams are active, we might not need to do anything for points/seasonal.

@@ -55,7 +55,7 @@ class TeamScoreService {
       // 4. Store team score
       await this.storeTeamScore(userId, gameweek, season, teamScore);
 
-      // CRITICAL FIX: Update UserPoints collection to sync with team score changes
+      //  Update UserPoints collection to sync with team score changes
       try {
         const UserPointsService = require('./UserPointsService');
         const userPointsService = new UserPointsService();
@@ -681,7 +681,7 @@ class TeamScoreService {
         totalYellowCards: teamScore.totalYellowCards || 0
       });
 
-      // CRITICAL FIX: Update UserPoints collection to sync with team score changes
+      //  Update UserPoints collection to sync with team score changes
       try {
         const UserPointsService = require('./UserPointsService');
         const userPointsService = new UserPointsService();

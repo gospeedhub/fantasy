@@ -594,6 +594,18 @@ class WeeklyPointsService {
       let successCount = 0;
       let errorCount = 0;
 
+      // Get all player results for this gameweek to build a points map for the history snapshots
+      const playerPointsSnapshot = await this.db.collection("weekly_player_points")
+        .where("gameweek", "==", parseInt(gameweek))
+        .where("season", "==", season.replace(/\//g, "-"))
+        .get();
+
+      const playerPointsMap = new Map();
+      playerPointsSnapshot.forEach(doc => {
+        const data = doc.data();
+        playerPointsMap.set(data.playerId || data.id, data.pointsTotal || 0);
+      });
+
       // Process each user team in parallel
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
@@ -610,7 +622,7 @@ class WeeklyPointsService {
             // Save weekly performance
             await this.saveWeeklyPerformance(userPerformance.data);
 
-            // CRITICAL FIX: Update UserPoints collection to sync with weekly performance
+            //  Update UserPoints collection to sync with weekly performance
             try {
               await userPointsService.updateUserPoints(userTeam.userId, "teamPerformance", userPerformance.data.totalPoints, {
                 gameweek: gameweek,
@@ -630,6 +642,7 @@ class WeeklyPointsService {
                 userPerformance.data,
                 season,
                 {
+                  playerPointsMap,
                   source: "weekly_points_calculation",
                   finalised: false,
                 },
@@ -1770,7 +1783,7 @@ class WeeklyPointsService {
         ruleset = await this.scoringEngine.getActiveRuleset(season);
         this.rulesetCache.set(season, ruleset);
       }
-      
+
       const { pointsTotal, breakdown } = this.scoringEngine.scorePlayer(stats, position, ruleset);
 
       return {

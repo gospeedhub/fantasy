@@ -63,7 +63,7 @@ RewriteRule ^(.*)$ - [L]
 # ============================================
 # Admin Panel Routes - Serve from /admin subdirectory
 # ============================================
-# CRITICAL: These rules must come BEFORE any Passenger processing
+#  These rules must come BEFORE any Passenger processing
 # If PassengerBaseURI is "/", Passenger will try to handle /admin
 # Solution: Change PassengerBaseURI to "/api" in cPanel Node.js settings
 

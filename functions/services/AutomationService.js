@@ -645,13 +645,18 @@ class AutomationService {
           totalUsers: result.totalUsers,
         });
 
-        // CRITICAL: Recalculate seasonal rankings nightly
-        // Since we disabled real-time global re-ranking on team updates for performance,
-        // we MUST ensure rankings are updated here
+       
+        //update seasonal ranks
         console.log("[RANKING] Starting nightly seasonal ranking recalculation...");
         try {
           await this.realTimeScoring.calculateSeasonalRankings(appConfig.getCurrentSeasonString());
           console.log("[SUCCESS] Nightly seasonal ranking recalculation completed");
+
+        
+          //push the calculated ranks back into the individual userPoints documents
+          console.log("[RANKING] Syncing seasonal ranks to userPoints collection...");
+          await this.realTimeScoring.updateSeasonalRankingsInUserPoints(appConfig.getCurrentSeasonString());
+          console.log("[SUCCESS] UserPoints seasonal ranks synced");
 
           // Also recalculate prediction rankings
           console.log("[RANKING] Starting nightly prediction ranking recalculation...");
@@ -664,7 +669,7 @@ class AutomationService {
           // Don't fail the whole job, just log parsing error
         }
 
-        // CRITICAL: Process queued team deletions (Soft Delete Cleanup)
+        // Process queued team deletions (Soft Delete Cleanup)
         // This physically removes teams that were "soft deleted" during the day
         console.log("[CLEANUP] Starting nightly cleanup of deleted teams...");
         try {
@@ -674,7 +679,7 @@ class AutomationService {
           console.error("[ERROR] Nightly deleted team cleanup failed:", cleanupError);
         }
 
-        // NEW: Global Ranking Sanitation (Delete ghost users)
+        // Global Ranking Sanitation (Delete ghost users)
         console.log("[CLEANUP] Starting global ranking sanitation...");
         try {
           await this.runGlobalRankingSanitation();
@@ -1719,7 +1724,8 @@ class AutomationService {
       "gameweekRankings", // Step 2: Create standings from player points
       "user_season_totals", // Step 3: Update season totals
       "teamScores", // Step 4: Update team scores
-      "seasonalRankings", // Step 5: Calculate seasonal rankings
+      "teamManagementStats", // Step 5: Sync Team Management Snapshots (UI)
+      "seasonalRankings", // Step 6: Calculate seasonal rankings
       // Note: userWeeklyPerformance is deprecated and skipped
     ];
 
@@ -1814,8 +1820,9 @@ class AutomationService {
           break;
 
         case "gameweekRankings":
-          // Create standings directly from weekly_player_points
+          // Step 2: Create standings and calculate rankings
           result = await this.weeklyPointsService.calculateRealWeeklyStandings(gameweek, season);
+          await this.processGameweekRankings(gameweek, season);
           break;
 
         case "seasonalRankings":
@@ -1827,9 +1834,8 @@ class AutomationService {
           result = await this.processUnifiedPointsUpdate(gameweek, season);
           break;
 
-        case "gameweekRankings":
-          // Calculate and store gameweek-specific rankings
-          result = await this.processGameweekRankings(gameweek, season);
+        case "teamManagementStats":
+          result = await this.triggerTeamManagementSync(gameweek, season);
           break;
 
         default:
@@ -1845,6 +1851,79 @@ class AutomationService {
         success: false,
         error: error.message,
       };
+    }
+  }
+
+  /**
+   * Trigger Team Management Synchronization for all users
+   */
+  async triggerTeamManagementSync(gameweek, season = appConfig.getCurrentSeasonString()) {
+    try {
+      console.log(`[SYNC] Triggering Team Management Sync for Gameweek ${gameweek}`);
+      
+      const TeamStatisticsService = require("./TeamStatisticsService");
+      const teamStatsService = new TeamStatisticsService();
+      
+      const safeSeason = season.replace(/\//g, "-");
+
+      // 1. Get all players and their points for this gameweek to build the map
+      const playerPointsSnapshot = await this.db.collection("weekly_player_points")
+        .where("gameweek", "==", parseInt(gameweek))
+        .where("season", "==", safeSeason)
+        .get();
+
+      const playerPointsMap = new Map();
+      playerPointsSnapshot.forEach(doc => {
+        const data = doc.data();
+        playerPointsMap.set(data.playerId || data.id, data.pointsTotal || 0);
+      });
+
+      // 2. Get all users who have a team
+      const userTeamsSnapshot = await this.db.collection("userTeams").get();
+      const users = userTeamsSnapshot.docs.map(doc => doc.id);
+
+      console.log(`[SYNC] Syncing ${users.length} users with ${playerPointsMap.size} player point entries`);
+
+      let processed = 0;
+      let errors = 0;
+
+      // 3. Process in batches for scalability
+      const batchSize = 25;
+      for (let i = 0; i < users.length; i += batchSize) {
+        const batch = users.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (userId) => {
+          try {
+            // Get the user's weekly performance snapshot to pass to the upsert
+            const perfDoc = await this.db.collection("userWeeklyPerformance")
+              .doc(`${userId}_${gameweek}_${safeSeason}`)
+              .get();
+            
+            const weeklyData = perfDoc.exists ? perfDoc.data() : { gameweek, totalPoints: 0 };
+
+            await teamStatsService.upsertTeamManagementHistorySnapshot(
+              userId,
+              weeklyData,
+              season,
+              { 
+                playerPointsMap,
+                source: "automation_sync"
+              }
+            );
+            processed++;
+          } catch (error) {
+            console.error(`[ERROR] Sync failed for user ${userId}:`, error);
+            errors++;
+          }
+        }));
+      }
+
+      return {
+        success: true,
+        message: `Team Management Sync completed: ${processed} processed, ${errors} errors`,
+      };
+    } catch (error) {
+      console.error("[ERROR] Error in triggerTeamManagementSync:", error);
+      throw error;
     }
   }
 

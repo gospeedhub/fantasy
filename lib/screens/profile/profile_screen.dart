@@ -53,7 +53,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final controller = Get.find<ProfileController>();
 
-      // CRITICAL: Wait for WeeklyPerformanceController to load gameweek data first
+      //  Wait for WeeklyPerformanceController to load gameweek data first
       // This is required for "Games Played" to have correct value (not zero)
       int gameweekValue = 0;
       try {
@@ -1016,10 +1016,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _addPassword(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => const _AddPasswordDialog(),
-    );
+    showDialog(context: context, builder: (ctx) => const _AddPasswordDialog());
   }
 
   void _confirmDeleteAccount(BuildContext context, AuthService authService) {
@@ -1038,7 +1035,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               insetPadding: isMobile
                   ? const EdgeInsets.symmetric(horizontal: 24, vertical: 24)
                   : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               title: Row(
                 children: [
                   Icon(
@@ -1072,7 +1071,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text('cancel'.tr, style: const TextStyle(fontSize: 16)),
+                  child: Text(
+                    'cancel'.tr,
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -1759,8 +1761,7 @@ class _AddPasswordDialogState extends State<_AddPasswordDialog> {
                   }
                   if (newP != confirm) {
                     setState(
-                      () => _confirmPasswordError =
-                          'passwords_do_not_match'.tr,
+                      () => _confirmPasswordError = 'passwords_do_not_match'.tr,
                     );
                     return;
                   }

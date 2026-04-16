@@ -307,7 +307,7 @@ class FirebaseFantasyRankingsController extends GetxController {
         '[INFO] FirebaseFantasyRankingsController: Setting up real-time listeners initialization sequence...',
       );
 
-      // CRITICAL: Load metadata first and WAIT for it on mobile to ensure we have the correct gameweek
+      //  Load metadata first and WAIT for it on mobile to ensure we have the correct gameweek
       // before setting up the listeners.
       await Future.wait([
         loadCurrentGameweek(),
@@ -341,8 +341,9 @@ class FirebaseFantasyRankingsController extends GetxController {
   /// Load current gameweek from Firestore (updated daily by cron job)
   Future<void> loadCurrentGameweek() async {
     try {
-      final GameweekFirestoreService gService = Get.find<GameweekFirestoreService>();
-      
+      final GameweekFirestoreService gService =
+          Get.find<GameweekFirestoreService>();
+
       debugPrint('[INFO] FirebaseRankings: Syncing metadata...');
 
       // 1. Unified service sync
@@ -350,7 +351,9 @@ class FirebaseFantasyRankingsController extends GetxController {
       if (gw > 0) {
         _currentGameweek.value = gw;
         _currentSeason.value = gService.currentSeason;
-        debugPrint('[SUCCESS] FirebaseRankings: Linked to Unified Service (GW: $gw)');
+        debugPrint(
+          '[SUCCESS] FirebaseRankings: Linked to Unified Service (GW: $gw)',
+        );
         return;
       }
 
@@ -359,7 +362,9 @@ class FirebaseFantasyRankingsController extends GetxController {
       if (_availableGameweeks.isNotEmpty) {
         _currentGameweek.value = _availableGameweeks.last;
         _currentSeason.value = gService.currentSeason;
-        debugPrint('[SUCCESS] FirebaseRankings: Linked via Discovery (GW: ${_currentGameweek.value})');
+        debugPrint(
+          '[SUCCESS] FirebaseRankings: Linked via Discovery (GW: ${_currentGameweek.value})',
+        );
         return;
       }
 
@@ -367,7 +372,9 @@ class FirebaseFantasyRankingsController extends GetxController {
       final response = await _apiService.get('/api/weekly/current-gameweek');
       if (response.success == true) {
         _currentGameweek.value = response.data['current'] ?? 1;
-        debugPrint('[SUCCESS] FirebaseRankings: Linked via API (GW: ${_currentGameweek.value})');
+        debugPrint(
+          '[SUCCESS] FirebaseRankings: Linked via API (GW: ${_currentGameweek.value})',
+        );
         return;
       }
 

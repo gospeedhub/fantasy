@@ -625,7 +625,7 @@ class RealTimeScoringService {
       console.log('[CALCULATE] Calculating seasonal rankings after team creation...');
       await this.calculateSeasonalRankings(season);
       
-      // CRITICAL FIX: Only recalculate rankings for completed gameweeks
+      //  Only recalculate rankings for completed gameweeks
       // Recalculate gameweek rankings only for completed gameweeks from creation onward
       console.log('[RANKING] Recalculating gameweek rankings for completed gameweeks...');
       for (let gameweek = creationGameweek; gameweek <= currentGameweek; gameweek++) {
@@ -1350,7 +1350,7 @@ class RealTimeScoringService {
       console.log('[CALCULATE] Calculating seasonal rankings after team deletion...');
       await this.calculateSeasonalRankings(season);
 
-      // CRITICAL FIX: Recalculate gameweek rankings and update userPoints collection rankings after team deletion
+      //  Recalculate gameweek rankings and update userPoints collection rankings after team deletion
       // OPTIMIZATION: Only recalculate from creationGameweek onwards
       const creationGameweek = teamData.creationGameweek || 1;
       console.log(`[RANKING] Recalculating gameweek rankings from GW${creationGameweek} to GW${currentGameweek}...`);

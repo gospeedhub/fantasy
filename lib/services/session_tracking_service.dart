@@ -97,7 +97,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
       return;
     }
 
-    // CRITICAL: Validate user has email before tracking session
+    //  Validate user has email before tracking session
     // This prevents creating ghost/unnamed users from incomplete registrations or stale sessions
     if (user.email == null || user.email!.isEmpty) {
       debugPrint(
@@ -120,7 +120,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
     _isStarting.value = true;
 
     try {
-      // CRITICAL: Verify user document exists in Firestore before updating
+      //  Verify user document exists in Firestore before updating
       // User documents should only be created during proper registration/signup flows
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();
@@ -588,7 +588,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
 
       await sessionRef.update(updates);
 
-      // CRITICAL: Verify user document exists before updating
+      //  Verify user document exists before updating
       // This prevents errors and ensures we only update valid users
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();
@@ -676,7 +676,7 @@ class SessionTrackingService extends GetxService with WidgetsBindingObserver {
         'endReason': reason,
       });
 
-      // CRITICAL: Verify user document exists before updating
+      //  Verify user document exists before updating
       // This prevents errors and ensures we only update valid users
       final userDocRef = _firestore.collection('users').doc(user.uid);
       final userDoc = await userDocRef.get();

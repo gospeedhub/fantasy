@@ -273,7 +273,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       print(
         '[INFO] HomeController: Waiting for authentication before reinitializing...',
       );
-      // Redundant listener removed - AuthService handles global reinitialization 
+      // Redundant listener removed - AuthService handles global reinitialization
       // via StateClearService for all registered controllers.
       /*
       _authSubscription = authService.user.listen((user) {
@@ -856,7 +856,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       isPointsLoading.value = true;
       isTeamLoading.value = true;
 
-      // CRITICAL FIX: Load team state synchronously before showing UI
+      //  Load team state synchronously before showing UI
       await _loadTeamStateSynchronously();
 
       // Start background refresh for remaining data

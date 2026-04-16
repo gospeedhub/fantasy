@@ -1037,7 +1037,7 @@ const getPremierLeagueService = () => {
 };
 
 // Start automation services
-// CRITICAL: We only start background services (listeners/schedulers) if NOT in a Cloud Functions environment.
+//  We only start background services (listeners/schedulers) if NOT in a Cloud Functions environment.
 // During 'firebase deploy', the CLI loads this file to analyze functions, which can trigger side effects.
 // We check for common Cloud Functions environment variables to detect this.
 const isCloudFunction = process.env.FUNCTIONS_EMULATOR ||
@@ -1061,7 +1061,7 @@ if (!isCloudFunction && process.env.NODE_ENV !== "test") {
   console.log("[AUTOMATION SERVICE] Skipping automation service start in Cloud Functions environment or analysis mode");
 }
 
-// CRITICAL FIX: UserPoints synchronization is now handled by DataChangeListenerService
+//  UserPoints synchronization is now handled by DataChangeListenerService
 // The existing DataChangeListenerService has been enhanced with UserPoints triggers
 
 // Premier League API endpoints initialization happens lazily in request handlers

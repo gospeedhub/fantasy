@@ -415,7 +415,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           teamController.currentSavedTeam.value = null;
           teamController.currentDraftTeam.value = null;
 
-          // CRITICAL: Also clear any draft team data from storage to prevent restoration
+          //  Also clear any draft team data from storage to prevent restoration
           await teamController.clearDraftTeamState();
 
           print(
@@ -425,7 +425,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
           print('[WARNING] Could not clear TeamController state: $e');
         }
 
-        // CRITICAL: Refresh home controller to immediately show "no team" state
+        //  Refresh home controller to immediately show "no team" state
         try {
           final homeController = Get.find<HomeController>();
           homeController.refreshTeamConfig();
@@ -628,9 +628,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   }
                   return const SizedBox.shrink();
                 }),
-                // Team Score Card (only show if there's a saved team) - Use TeamController as source of truth
+                // Team Score Card (only show if there's a saved team) - Use both controllers for stability
                 Obx(() {
-                  if (_teamController.hasTeam.value) {
+                  if (_teamManagementController.hasTeam.value ||
+                      _teamController.hasTeam.value) {
                     return Column(
                       children: [
                         _buildTeamScoreCard(),
@@ -649,9 +650,10 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
                   }
                   return const SizedBox.shrink();
                 }),
-                // No Team State (when there's no team and no draft) - Use TeamController as source of truth
+                // No Team State (when there's no team and no draft) - Use both controllers for stability
                 Obx(() {
-                  if (!_teamController.hasTeam.value &&
+                  if (!_teamManagementController.hasTeam.value &&
+                      !_teamController.hasTeam.value &&
                       !_teamController.hasDraftTeam.value) {
                     return _buildNoTeamOverviewState();
                   }
@@ -1136,7 +1138,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen>
         teamController.currentSavedTeam.value = null;
         teamController.currentDraftTeam.value = null;
 
-        // CRITICAL: Also clear any draft team data from storage to prevent restoration
+        //  Also clear any draft team data from storage to prevent restoration
         await teamController.clearDraftTeamState();
 
         print(
