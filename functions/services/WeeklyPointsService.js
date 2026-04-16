@@ -1117,10 +1117,10 @@ class WeeklyPointsService {
         standings.push({
           userId: data.userId,
           teamName: data.teamName || " ",
-          points: data.totalPoints,
+          points: data.totalPoints || 0,
           rank: rank,
-          captainPoints: data.captainPoints,
-          benchPoints: data.benchPoints,
+          captainPoints: data.captainPoints || 0,
+          benchPoints: data.benchPoints || 0,
         });
         rank++;
       });
@@ -1904,14 +1904,14 @@ class WeeklyPointsService {
       snapshot.forEach((doc) => {
         const data = doc.data();
         gameweekHistory.push({
-          gameweek: data.gameweek,
-          points: data.totalPoints,
-          rank: data.rank,
-          captainPoints: data.captainPoints,
-          benchPoints: data.benchPoints,
+          gameweek: data.gameweek || 0,
+          points: data.totalPoints || 0,
+          rank: data.rank || 0,
+          captainPoints: data.captainPoints || 0,
+          benchPoints: data.benchPoints || 0,
         });
 
-        totalPoints += data.totalPoints;
+        totalPoints += data.totalPoints || 0;
 
         if (data.totalPoints > bestGameweek.points) {
           bestGameweek = { gameweek: data.gameweek, points: data.totalPoints };

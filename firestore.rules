@@ -51,6 +51,12 @@ service cloud.firestore {
     match /referralHierarchy/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow write: if false; // Only backend can update hierarchy
+
+      // Scalable network subcollection
+      match /network/{docId} {
+        allow read, list: if request.auth != null && request.auth.uid == userId;
+        allow write: if false; // Only backend can update network entries
+      }
     }
     
     // Points transactions - users can read their own transactions

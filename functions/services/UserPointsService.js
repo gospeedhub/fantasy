@@ -1244,6 +1244,7 @@ class UserPointsService {
 
   /**
    * Get team performance points for a specific gameweek
+   */
   async getTeamPerformancePointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
