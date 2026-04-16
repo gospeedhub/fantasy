@@ -264,15 +264,15 @@ class PointsAnalysisService extends GetxService {
     if (performance.length >= 2) {
       final points = performance.map((w) => w.points).toList();
       final avg = points.reduce((a, b) => a + b) / points.length;
-      final variance =
-          points.map((p) => (p - avg) * (p - avg)).reduce((a, b) => a + b) /
-          points.length;
-
+      final avgOfSquares =
+          points.map((p) => p * p).reduce((a, b) => a + b) / points.length;
+      final variance = avgOfSquares - (avg * avg); 
+     
       String consistencyValue = 'Steady';
       String consistencyDesc = 'Your weekly performance is consistent';
       if (variance > 400) {
         // arbitrary threshold for high volatility
-        consistencyValue = 'Volatile';
+        consistencyValue = 'Streaky';
         consistencyDesc = 'Your score varies significantly between weeks';
       } else if (variance < 100) {
         consistencyValue = 'Highly Consistent';
@@ -293,7 +293,8 @@ class PointsAnalysisService extends GetxService {
     // 3. Ranking Trend Insight
     if (performance.length >= 2) {
       final lastWeekRank = performance[performance.length - 2].rank;
-      final thisWeekRank = currentRank;
+      final thisWeekRank = performance[performance.length - 1].rank;
+
 
       if (lastWeekRank > 0 && thisWeekRank > 0) {
         String trendValue = 'Stable';
@@ -310,7 +311,7 @@ class PointsAnalysisService extends GetxService {
         } else if (thisWeekRank > lastWeekRank) {
           trendValue = 'Declining';
           trendDesc =
-              'Your rank has slipped by ${thisWeekRank - lastWeekRank} positions';
+              'Your rank has slipped by ${thisWeekRank - lastWeekRank} positions compared to last week';
           icon = 'chart_line_down';
           color = 'red';
         }
