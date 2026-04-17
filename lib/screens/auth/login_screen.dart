@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'dart:async';
@@ -6,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/otp_countdown_timer.dart';
@@ -772,14 +774,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(
-                                    _authInlineError!,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.error,
+                                  child: RichText(
+                                    text: TextSpan(
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
+                                      ),
+                                      children: [
+                                        ..._buildSupportInlineSpans(
+                                          context,
+                                          _authInlineError!,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -947,6 +956,44 @@ class _LoginScreenState extends State<LoginScreen> {
         _authInlineError = blockedMessage;
       });
     }
+  }
+
+  Future<void> _openSupportEmail() async {
+    final emailUri = Uri(
+      scheme: 'mailto',
+      path: 'support@gospeedhub.com',
+      query: 'subject=Account Access Support',
+    );
+    final launched = await launchUrl(emailUri);
+    if (!launched) {
+      ToastService.showError('Could not open email app.');
+    }
+  }
+
+  List<InlineSpan> _buildSupportInlineSpans(BuildContext context, String message) {
+    const supportEmail = 'support@gospeedhub.com';
+    final index = message.indexOf(supportEmail);
+    if (index < 0) {
+      return [TextSpan(text: message)];
+    }
+
+    final before = message.substring(0, index);
+    final after = message.substring(index + supportEmail.length);
+
+    return [
+      TextSpan(text: before),
+      TextSpan(
+        text: supportEmail,
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.error,
+          decoration: TextDecoration.underline,
+        ),
+        recognizer: TapGestureRecognizer()..onTap = _openSupportEmail,
+      ),
+      TextSpan(text: after),
+    ];
   }
 
   Future<void> _handleEmailSignIn() async {
@@ -1353,9 +1400,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (e.code == 'account-banned' || e.code == 'account-suspended') {
         if (!mounted) return;
         setState(() {
-          _authInlineError =
-              e.message ??
-              'Your account is restricted. Contact support at support@gospeedhub.com for help.';
+          _authInlineError = e.message ??
+              (e.code == 'account-banned'
+                  ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact support@gospeedhub.com"
+                  : 'Your account is temporarily suspended. If you have questions, feel free to contact support@gospeedhub.com');
         });
       } else {
         ToastService.showError('Sign in failed. Please try again.');
