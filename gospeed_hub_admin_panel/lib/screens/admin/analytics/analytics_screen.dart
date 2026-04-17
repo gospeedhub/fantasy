@@ -784,6 +784,9 @@ class AnalyticsScreen extends StatelessWidget {
       } else if (groupBy == 'month') {
         key =
             '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}';
+      } else if (groupBy == 'hour') {
+        key =
+            '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}-${bucket.periodStart.day.toString().padLeft(2, '0')}-${bucket.periodStart.hour.toString().padLeft(2, '0')}';
       } else {
         key = bucket.periodStart.toIso8601String();
       }
@@ -793,18 +796,18 @@ class AnalyticsScreen extends StatelessWidget {
     // Generate all periods in the range (inclusive of both start and end dates)
     // Always sample by day for smooth curves, regardless of groupBy
     final List<SessionAnalyticsBucket> filledBuckets = [];
-    // Use exact start date (normalized to start of day)
-    DateTime current = DateTime(
-      rangeStart.year,
-      rangeStart.month,
-      rangeStart.day,
-    );
-    // Use exact end date (normalized to start of day, then add 1 day to make it inclusive)
-    final end = DateTime(
-      rangeEnd.year,
-      rangeEnd.month,
-      rangeEnd.day,
-    ).add(const Duration(days: 1));
+    final isHourly = groupBy == 'hour';
+
+    // Use exact start date (normalized to hour/day as appropriate)
+    DateTime current = isHourly
+        ? DateTime(rangeStart.year, rangeStart.month, rangeStart.day, rangeStart.hour)
+        : DateTime(rangeStart.year, rangeStart.month, rangeStart.day);
+
+    // Use exact end date
+    // For daily/etc, add 1 day to make inclusive. For hourly, add 1 hour to ensure current hour is included.
+    final end = isHourly
+        ? DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day, rangeEnd.hour).add(const Duration(hours: 1))
+        : DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day).add(const Duration(days: 1));
 
     // For monthly grouping, interpolate between months for smooth curves
     if (groupBy == 'month') {
@@ -948,6 +951,9 @@ class AnalyticsScreen extends StatelessWidget {
           );
           key =
               '${weekStart.year}-${weekStart.month.toString().padLeft(2, '0')}-${weekStart.day.toString().padLeft(2, '0')}';
+        } else if (groupBy == 'hour') {
+          key =
+              '${current.year}-${current.month.toString().padLeft(2, '0')}-${current.day.toString().padLeft(2, '0')}-${current.hour.toString().padLeft(2, '0')}';
         } else {
           key = current.toIso8601String();
         }
@@ -979,8 +985,8 @@ class AnalyticsScreen extends StatelessWidget {
           );
         }
 
-        // Always move to next day for smooth daily sampling
-        current = current.add(const Duration(days: 1));
+        // Move to next period
+        current = current.add(isHourly ? const Duration(hours: 1) : const Duration(days: 1));
       }
     }
 
@@ -2056,11 +2062,6 @@ class _SessionTile extends StatelessWidget {
                             'Started: ${DateFormat.yMMMd().add_jm().format(session.startedAt!)}',
                       ),
                     _buildInfoChip(
-                      icon: Icons.timer,
-                      label:
-                          'Duration: ${_formatDuration(session.durationSeconds)}',
-                    ),
-                    _buildInfoChip(
                       icon: Icons.touch_app,
                       label: 'Activity: ${session.totalActions}',
                     ),
@@ -2108,18 +2109,6 @@ class _SessionTile extends StatelessWidget {
     );
   }
 
-  String _formatDuration(int seconds) {
-    final duration = Duration(seconds: seconds);
-    if (duration.inHours >= 1) {
-      final minutes = duration.inMinutes.remainder(60);
-      return '${duration.inHours}h ${minutes}m';
-    }
-    if (duration.inMinutes >= 1) {
-      final mins = duration.inMinutes;
-      return '${mins}m';
-    }
-    return '${seconds}s';
-  }
 }
 
 class _EmptyStateCard extends StatelessWidget {

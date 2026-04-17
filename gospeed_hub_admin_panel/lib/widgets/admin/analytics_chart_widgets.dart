@@ -115,6 +115,8 @@ String formatChartDate(DateTime date, String groupBy) {
       return DateFormat.MMM().format(date);
     case 'week':
       return DateFormat('MMM d').format(date);
+    case 'hour':
+      return DateFormat('h a').format(date); 
     default: // 'day'
       return DateFormat('MMM d').format(date);
   }
@@ -150,6 +152,10 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
       // Use month key for matching
       key =
           '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}';
+    } else if (groupBy == 'hour') {
+      // Use hour key for matching
+      key =
+          '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}-${bucket.periodStart.day.toString().padLeft(2, '0')}-${bucket.periodStart.hour.toString().padLeft(2, '0')}';
     } else {
       key = bucket.periodStart.toIso8601String();
     }
@@ -159,19 +165,18 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
   // Generate all periods in the range (inclusive of both start and end dates)
   // Always sample by day for smooth curves, regardless of groupBy
   final List<SessionAnalyticsBucket> filledBuckets = [];
-  // Use exact start date (normalized to start of day)
-  DateTime current = DateTime(
-    rangeStart.year,
-    rangeStart.month,
-    rangeStart.day,
-  );
-  // Use exact end date (normalized to start of day, then add 1 day to make it inclusive)
-  // This ensures we include the full end date even if it's at 23:59:59
-  final end = DateTime(
-    rangeEnd.year,
-    rangeEnd.month,
-    rangeEnd.day,
-  ).add(const Duration(days: 1));
+  final isHourly = groupBy == 'hour';
+
+  // Use exact start date (normalized to hour/day as appropriate)
+  DateTime current = isHourly
+      ? DateTime(rangeStart.year, rangeStart.month, rangeStart.day, rangeStart.hour)
+      : DateTime(rangeStart.year, rangeStart.month, rangeStart.day);
+
+  // Use exact end date
+  // For daily/etc, add 1 day to make inclusive. For hourly, add 1 hour to ensure current hour is included.
+  final end = isHourly
+      ? DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day, rangeEnd.hour).add(const Duration(hours: 1))
+      : DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day).add(const Duration(days: 1));
 
   // For monthly grouping, interpolate between months for smooth curves
   if (groupBy == 'month') {
@@ -304,6 +309,9 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
         final weekStart = current.subtract(Duration(days: current.weekday - 1));
         key =
             '${weekStart.year}-${weekStart.month.toString().padLeft(2, '0')}-${weekStart.day.toString().padLeft(2, '0')}';
+      } else if (groupBy == 'hour') {
+        key =
+            '${current.year}-${current.month.toString().padLeft(2, '0')}-${current.day.toString().padLeft(2, '0')}-${current.hour.toString().padLeft(2, '0')}';
       } else {
         key = current.toIso8601String();
       }
@@ -335,8 +343,8 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
         );
       }
 
-      // Always move to next day for smooth daily sampling
-      current = current.add(const Duration(days: 1));
+      // Move to next period
+      current = current.add(isHourly ? const Duration(hours: 1) : const Duration(days: 1));
     }
   }
 
@@ -374,11 +382,11 @@ SessionAnalyticsBucket _createInterpolatedBucket(
 String formatChartDateWithDay(DateTime date, String groupBy) {
   switch (groupBy) {
     case 'month':
-      return DateFormat('MMM d').format(date); // "Dec 1" for better visibility
+      return DateFormat('MMM d').format(date); // "Dec 1"
     case 'week':
       return DateFormat('E d').format(date); // "Mon 1"
-    case 'hourly':
-      return DateFormat('MMM d HH:mm').format(date); // "Dec 1 14:00"
+    case 'hour':
+      return DateFormat('h a').format(date); // "2 PM"
     default: // 'day'
       return DateFormat('MMM d').format(date); // "Dec 1"
   }
