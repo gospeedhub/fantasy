@@ -68,9 +68,12 @@ class UsageLogsService extends GetxService {
           ...data,
         });
       }).toList();
-      
-      final lastDocId = logs.isNotEmpty ? logs.last.logId : null;
-      
+
+      // Must use Firestore document id for startAfterDocument — client-written
+      // `logId` field can differ from doc.id (see main app usage_logging_service).
+      final lastDocId =
+          snapshot.docs.isNotEmpty ? snapshot.docs.last.id : null;
+
       return {
         'logs': logs,
         'hasMore': logs.length == pageSize,

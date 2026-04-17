@@ -152,6 +152,7 @@ class AdminAuthService extends GetxController {
       try {
         await _usageLogging?.logAction(
           'login_success',
+          screen: 'admin_login',
           metadata: {'method': 'google'},
         );
       } catch (e) {
@@ -378,6 +379,7 @@ class AdminAuthService extends GetxController {
       try {
         await _usageLogging?.logAction(
           'login_success',
+          screen: 'admin_login',
           metadata: {'method': 'email'},
         );
       } catch (e) {
