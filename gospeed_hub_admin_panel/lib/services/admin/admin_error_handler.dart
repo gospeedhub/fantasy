@@ -35,9 +35,26 @@ class AdminErrorHandler {
     if (error is FirebaseFunctionsException) {
       return _getFirebaseFunctionsErrorMessage(error);
     }
+    // Get raw error string for keyword matching
+    final errorString = error.toString().toLowerCase();
+
+    // Handle authentication errors (High Priority)
+    if (errorString.contains('user not authenticated') ||
+        errorString.contains('unauthorized') ||
+        errorString.contains('401') ||
+        errorString.contains('expired')) {
+      return 'Your session has expired. Please log in again.';
+    }
+
+    // Handle permission errors
+    if (errorString.contains('permission') ||
+        errorString.contains('403') ||
+        errorString.contains('access denied') ||
+        errorString.contains('forbidden')) {
+      return 'You don\'t have permission to perform this action. Please contact a super admin.';
+    }
 
     // Handle network errors
-    final errorString = error.toString().toLowerCase();
     if (errorString.contains('network') || 
         errorString.contains('connection') ||
         errorString.contains('socketexception') ||
@@ -48,21 +65,6 @@ class AdminErrorHandler {
     // Handle timeout errors
     if (errorString.contains('timeout') || errorString.contains('timed out')) {
       return 'Request took too long. Please try again.';
-    }
-
-    // Handle authentication errors
-    if (errorString.contains('user not authenticated') ||
-        errorString.contains('unauthorized') ||
-        errorString.contains('401')) {
-      return 'Your session has expired. Please log in again.';
-    }
-
-    // Handle permission errors
-    if (errorString.contains('permission') ||
-        errorString.contains('403') ||
-        errorString.contains('access denied') ||
-        errorString.contains('forbidden')) {
-      return 'You don\'t have permission to perform this action. Please contact a super admin.';
     }
 
     // Handle Firebase Functions internal errors
@@ -86,10 +88,10 @@ class AdminErrorHandler {
           : 'The requested item could not be found.';
     }
 
-    // Handle validation errors
-    if (errorString.contains('invalid') ||
-        errorString.contains('validation') ||
-        errorString.contains('format')) {
+    // Handle validation errors (Low Priority)
+    if (errorString.contains('validation') ||
+        errorString.contains('format') ||
+        (errorString.contains('invalid') && !errorString.contains('token') && !errorString.contains('session'))) {
       return 'Invalid data provided. Please check your input and try again.';
     }
 

@@ -15,16 +15,14 @@ class ToastService {
     );
   }
 
-  /// Show an error toast — stays on screen until the user taps ✕
+  /// Show an error toast message — auto-dismisses after 5 s
   static void showError(String message) {
     _showFadeToast(
       message: message,
       backgroundColor: Colors.red.shade700,
       icon: Icons.error_outline,
-      duration: const Duration(
-        seconds: 6,
-      ), // used only as fade-out delay fallback
-      dismissible: true,
+      duration: const Duration(seconds: 5),
+      dismissible: false,
     );
   }
 

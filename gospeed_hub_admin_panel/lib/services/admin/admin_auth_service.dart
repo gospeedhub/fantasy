@@ -160,8 +160,14 @@ class AdminAuthService extends GetxController {
 
       return true;
     } catch (e) {
-      print('Google Sign-In Error: $e');
-      ToastService.showError('Failed to sign in with Google: $e');
+      
+      final error = e as FirebaseException;
+      if (error.code == 'popup-closed-by-user') {
+        ToastService.showError('Failed to sign in with Google, popup closed by user');
+      } else {
+        print('Google Sign-In Error: $e');
+        ToastService.showError('Failed to sign in with Google');
+      }
       return false;
     } finally {
       _isLoading.value = false;
@@ -176,6 +182,7 @@ class AdminAuthService extends GetxController {
   final RxString _adminDocumentId = ''.obs;
   final RxBool _isLoggingOut = false.obs;
   final RxBool _isInitialized = false.obs;
+  final RxBool isEnrollmentInProgress = false.obs;
 
   Rx<AdminUser?> get currentAdmin => _currentAdmin;
   RxBool get isAdmin => _isAdmin;
@@ -339,10 +346,12 @@ class AdminAuthService extends GetxController {
           }
         } else {
           _isAdmin.value = false;
+          _handleStaleSession(user);
         }
       } else {
         _isAdmin.value = false;
         _adminDocumentId.value = '';
+        _handleStaleSession(user);
       }
     } catch (e) {
       _isAdmin.value = false;
@@ -351,6 +360,37 @@ class AdminAuthService extends GetxController {
     } finally {
       _isLoading.value = false;
     }
+  }
+
+  /// Invalidate stale admin session
+  void _handleStaleSession(User user) {
+    if (isEnrollmentInProgress.value) return;
+
+    print('[ADMIN AUTH] Stale session detected for ${user.email}. Logging out.');
+    logout();
+    
+    // Notify screen through Toast
+    ToastService.showError('Your admin session is no longer valid. Please sign in again.');
+  }
+
+  /// Refresh admin status
+  Future<bool> refreshAdminStatus({int maxRetries = 3}) async {
+    int attempt = 0;
+    while (attempt < maxRetries) {
+      print('[ADMIN AUTH] Refreshing admin status (Attempt ${attempt + 1}/$maxRetries)...');
+      await _checkAdminStatus();
+      if (_isAdmin.value) {
+        print('[ADMIN AUTH] Admin status confirmed after $attempt retries');
+        return true;
+      }
+      attempt++;
+      if (attempt < maxRetries) {
+        // Wait between attempts
+        await Future.delayed(Duration(milliseconds: 500 * attempt));
+      }
+    }
+    print('[ADMIN AUTH] Failed to confirm admin status after $maxRetries attempts');
+    return false;
   }
 
   /// Login as admin
@@ -426,6 +466,38 @@ class AdminAuthService extends GetxController {
     Future.delayed(const Duration(seconds: 2), () {
       _isLoggingOut.value = false;
     });
+  }
+
+  /// Link existing account with a password
+  /// Used for Google-authenticated users who want to add a password login
+  Future<bool> linkAccountWithPassword(String email, String password) async {
+    try {
+      _isLoading.value = true;
+      final user = _auth.currentUser;
+      
+      if (user == null) {
+        throw FirebaseAuthException(
+          code: 'no-current-user',
+          message: 'No user is currently signed in.',
+        );
+      }
+
+      final AuthCredential credential = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
+
+      await user.linkWithCredential(credential);
+      return true;
+    } on FirebaseAuthException catch (e) {
+      print('AdminAuthService: Error linking account: ${e.code}');
+      rethrow;
+    } catch (e) {
+      print('AdminAuthService: Unexpected error linking account: $e');
+      rethrow;
+    } finally {
+      _isLoading.value = false;
+    }
   }
 
   /// Check if admin has specific permission

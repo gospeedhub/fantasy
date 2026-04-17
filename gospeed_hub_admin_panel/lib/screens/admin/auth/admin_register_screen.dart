@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../services/admin/admin_invite_service.dart';
+import '../../../services/admin/admin_auth_service.dart';
 import '../../../services/toast_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/responsive.dart';
@@ -30,6 +32,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
   final _displayNameController = TextEditingController();
   final _roleController = TextEditingController();
   final AdminInviteService _inviteService = Get.find<AdminInviteService>();
+  final AdminAuthService _authService = Get.find<AdminAuthService>();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
     hostedDomain: '',
@@ -183,12 +186,14 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Set enrollment flag to prevent auto-logout during registration
+    _authService.isEnrollmentInProgress.value = true;
+
     if (!_isInviteValid || _inviteToken == null) {
       ToastService.showError('This registration link is no longer valid.');
-      return;
-    }
-
-    if (!_formKey.currentState!.validate()) {
+      _authService.isEnrollmentInProgress.value = false;
       return;
     }
 
@@ -317,8 +322,9 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
                 if (signInError.code == 'wrong-password' ||
                     signInError.code == 'invalid-credential') {
                   // Could be wrong password OR Google-only account (no password provider)
-                  errorMessage +=
-                      'If you created your account with Google, please use "Sign in with Google" below. Otherwise, please use the correct password for your account.';
+                  // Show the linking dialog to professionaly handle Google-only accounts
+                  _showLinkingDialog(email, password);
+                  return; // Stop execution, dialog will take over
                 } else if (signInError.code == 'user-disabled') {
                   errorMessage +=
                       'This account has been disabled. Please contact support.';
@@ -382,13 +388,15 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
           '[ADMIN REGISTER] ${isExistingUser ? 'Updated' : 'Created'} adminUsers document: $userId with role: $role',
         );
 
-        // Also create/update a basic document in the 'users' collection 
+        // Also create/update a basic document in the 'users' collection
         // to ensure unified user counting and search works at scale.
         try {
           final userData = <String, dynamic>{
             'uid': userId,
             'email': email.toLowerCase(),
-            'displayName': displayName.isNotEmpty ? displayName : (auth.currentUser?.displayName ?? ''),
+            'displayName': displayName.isNotEmpty
+                ? displayName
+                : (auth.currentUser?.displayName ?? ''),
             'userType': 'admin',
             'isAdmin': true,
             'updatedAt': FieldValue.serverTimestamp(),
@@ -398,10 +406,17 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
             userData['isSuspended'] = false;
             userData['isBanned'] = false;
           }
-          await firestore.collection('users').doc(userId).set(userData, SetOptions(merge: true));
-          print('[ADMIN REGISTER] Unified user document created/updated in users collection for $userId');
+          await firestore
+              .collection('users')
+              .doc(userId)
+              .set(userData, SetOptions(merge: true));
+          print(
+            '[ADMIN REGISTER] Unified user document created/updated in users collection for $userId',
+          );
         } catch (e) {
-          print('[ADMIN REGISTER] WARNING: Failed to create unified user document: $e');
+          print(
+            '[ADMIN REGISTER] WARNING: Failed to create unified user document: $e',
+          );
         }
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
@@ -442,10 +457,11 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
               ? 'Your account has been elevated to admin role'
               : 'Admin account created successfully',
         );
-        // Navigate to admin login/dashboard
-        // Since the user is already signed in to Firebase, we can go straight to dashboard
-        // if the AdminAuthService is initialized and has detected the new admin role.
-        // Navigate to admin login/dashboard
+
+        // Refresh admin authentication state
+        await _authService.refreshAdminStatus();
+        
+        // Navigate to dashboard
         Get.offAllNamed(AppRoutes.adminDashboard);
       }
     } on FirebaseAuthException catch (e) {
@@ -573,6 +589,8 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
           _isLoading = false;
         });
       }
+      // Reset enrollment flag
+      _authService.isEnrollmentInProgress.value = false;
     }
   }
 
@@ -582,6 +600,9 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
       return;
     }
 
+    // Set enrollment flag
+    _authService.isEnrollmentInProgress.value = true;
+    
     setState(() {
       _isGoogleSignInLoading = true;
     });
@@ -705,12 +726,14 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
           '[ADMIN REGISTER] ${isExistingAdmin ? 'Updated' : 'Created'} adminUsers document via Google: $email ($userId)',
         );
 
-        // Also create/update a basic document in the 'users' collection 
+        // Also create/update a basic document in the 'users' collection
         try {
           final userData = <String, dynamic>{
             'uid': userId,
             'email': email,
-            'displayName': displayName.isNotEmpty ? displayName : (user.displayName ?? ''),
+            'displayName': displayName.isNotEmpty
+                ? displayName
+                : (user.displayName ?? ''),
             'userType': 'admin',
             'isAdmin': true,
             'updatedAt': FieldValue.serverTimestamp(),
@@ -720,10 +743,17 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
             userData['isSuspended'] = false;
             userData['isBanned'] = false;
           }
-          await firestore.collection('users').doc(userId).set(userData, SetOptions(merge: true));
-          print('[ADMIN REGISTER] Unified user document created/updated via Google in users collection for $userId');
+          await firestore
+              .collection('users')
+              .doc(userId)
+              .set(userData, SetOptions(merge: true));
+          print(
+            '[ADMIN REGISTER] Unified user document created/updated via Google in users collection for $userId',
+          );
         } catch (e) {
-          print('[ADMIN REGISTER] WARNING: Failed to create unified user document via Google: $e');
+          print(
+            '[ADMIN REGISTER] WARNING: Failed to create unified user document via Google: $e',
+          );
         }
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
@@ -746,11 +776,10 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
       }
 
       if (mounted) {
-        ToastService.showSuccess(
-          isExistingAdmin
-              ? 'Your account has been elevated to admin role'
-              : 'Admin account created successfully',
-        );
+        // Refresh admin authentication state
+        await _authService.refreshAdminStatus();
+        
+        // Navigate to dashboard
         Get.offAllNamed(AppRoutes.adminDashboard);
       }
     } catch (e) {
@@ -777,6 +806,255 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
           _isGoogleSignInLoading = false;
         });
       }
+      // Reset enrollment flag
+      _authService.isEnrollmentInProgress.value = false;
+    }
+  }
+
+  Future<void> _showLinkingDialog(String email, String password) async {
+    return Get.dialog(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 8,
+        backgroundColor: Colors.white,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Top Icon
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.account_circle_outlined,
+                    color: Colors.blue,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Title
+                const Text(
+                  'Account Already Exists',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1E293B),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+
+                // Content
+                RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF64748B),
+                      height: 1.5,
+                    ),
+                    children: [
+                      const TextSpan(text: 'An account with '),
+                      TextSpan(
+                        text: email,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      const TextSpan(
+                        text:
+                            ' already exists and was likely created via Google. Choose how you would like to proceed:',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Actions
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Primary Option: Link
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Get.back();
+                        _handleLinking(email, password, shouldLink: true);
+                      },
+                      icon: SvgPicture.asset(
+                        'lib/assets/svgs/google.svg',
+                        height: 18,
+                        width: 18,
+                      ),
+                      label: const Text('Link and Set Password'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E293B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: Colors.grey[300])),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            'OR',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: Colors.grey[300])),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Secondary Option: Just Google
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Get.back();
+                        _handleLinking(email, password, shouldLink: false);
+                      },
+                      icon: SvgPicture.asset(
+                        'lib/assets/svgs/google.svg',
+                        height: 18,
+                        width: 18,
+                      ),
+                      label: const Text('Continue with Google'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1E293B),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    TextButton(
+                      onPressed: () => Get.back(),
+                      child: const Text('Maybe Later'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF64748B),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      barrierDismissible: true,
+    );
+  }
+
+  Future<void> _handleLinking(
+    String email,
+    String password, {
+    required bool shouldLink,
+  }) async {
+    // Set enrollment flag
+    _authService.isEnrollmentInProgress.value = true;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 1. Authenticate with Google first
+      User? user;
+      if (kIsWeb) {
+        final googleProvider = GoogleAuthProvider();
+        googleProvider.addScope('email');
+        googleProvider.addScope('profile');
+        final UserCredential userCredential = await FirebaseAuth.instance
+            .signInWithPopup(googleProvider);
+        user = userCredential.user;
+      } else {
+        final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+        if (googleUser == null) {
+          setState(() => _isLoading = false);
+          return;
+        }
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        final userCredential = await FirebaseAuth.instance.signInWithCredential(
+          credential,
+        );
+        user = userCredential.user;
+      }
+
+      if (user == null) {
+        throw Exception('Google authentication failed.');
+      }
+
+      // 2. Link the password if requested
+      if (shouldLink) {
+        try {
+          // Check if password provider is already linked
+          final isPasswordLinked = user.providerData.any(
+            (p) => p.providerId == 'password',
+          );
+
+          if (isPasswordLinked) {
+            await user.updatePassword(password);
+            print('[ADMIN REGISTER] Updated existing password provider');
+          } else {
+            await _authService.linkAccountWithPassword(email, password);
+            print('[ADMIN REGISTER] Linked new password provider');
+          }
+          ToastService.showSuccess('Password linked successfully');
+        } catch (linkError) {
+          print('[ADMIN REGISTER] Non-fatal linking error: $linkError');
+
+          String warningMsg = 'Signed in with Google.';
+          if (linkError is FirebaseAuthException &&
+              linkError.code == 'email-already-in-use') {
+            warningMsg +=
+                ' Note: This account already has a different login method. Continuing with Google instead.';
+          }
+          ToastService.showInfo(warningMsg);
+        }
+      } else {
+        ToastService.showInfo('Signed in with Google account');
+      }
+
+      // 3. Proceed with admin registration
+      await _handleRegister();
+    } catch (e) {
+      print('[ADMIN REGISTER] Error during authentication flow: $e');
+      ToastService.showError('Failed to complete registration: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+      // Reset enrollment flag
+      _authService.isEnrollmentInProgress.value = false;
     }
   }
 
@@ -1036,7 +1314,11 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.account_circle, size: 20),
+                          : SvgPicture.asset(
+                              'lib/assets/svgs/google.svg',
+                              width: 20,
+                              height: 20,
+                            ),
                       label: Text(
                         _isGoogleSignInLoading
                             ? 'Signing in...'
@@ -1079,7 +1361,7 @@ class _AdminRegisterScreenState extends State<AdminRegisterScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Create Account with Email & Password'),
+                          : const Text('Sign Up'),
                     ),
                   ),
                   const SizedBox(height: 16),

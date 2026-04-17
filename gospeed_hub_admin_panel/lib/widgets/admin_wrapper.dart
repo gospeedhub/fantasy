@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import '../services/admin/admin_auth_service.dart';
 import '../services/admin/admin_services_init.dart';
@@ -30,18 +31,38 @@ class _AdminWrapperState extends State<AdminWrapper> {
     }
 
     ever(_adminAuthService.isInitialized, _onAuthResolved);
+    
+    // Explicitly listen to admin status changes to trigger redirects
+    ever(_adminAuthService.isAdmin, (_) => _onAuthResolved(_adminAuthService.isInitialized.value));
+    ever(_adminAuthService.isLoggingOut, (_) => _onAuthResolved(_adminAuthService.isInitialized.value));
+    
+    // Explicitly check current state in case it's already initialized
+    // (Common during registration transitions)
+    if (_adminAuthService.isInitialized.value) {
+      _onAuthResolved(true);
+    }
   }
 
   void _onAuthResolved(bool initialized) {
     if (!initialized) return;
+    
+    // Check if we are in registration mode
+    final isEnrolling = _adminAuthService.isEnrollmentInProgress.value;
+    
+    if (isEnrolling) {
+      // During registration, wait for the process to complete
+      return;
+    }
+    
     if (!_adminAuthService.isAdmin.value) {
-      final loggingOut = _adminAuthService.isLoggingOut.value;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Get.offAllNamed(AppRoutes.adminLogin);
-        if (!loggingOut) {
-          ToastService.showError(
-            'You do not have admin privileges. Please login as admin.',
-          );
+        // Only redirect if we are not already on the login page
+        if (Get.currentRoute != AppRoutes.adminLogin) {
+          // Show unified toast for all session ends
+          ToastService.showError('Your session has expired. Please log in again.');
+          
+          // Force navigate to login
+          Get.offAllNamed(AppRoutes.adminLogin);
         }
       });
     }

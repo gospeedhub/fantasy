@@ -1,8 +1,10 @@
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:convert';
+import 'package:get/get.dart';
 import '../../utils/network_config.dart';
 import 'admin_error_handler.dart';
+import 'admin_auth_service.dart';
 
 /// Service for handling all admin API calls
 /// Separates data layer from UI and business logic
@@ -52,6 +54,14 @@ class AdminApiService {
           throw Exception('Invalid response format from server.');
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         // Try to parse error message from response
         String errorMessage;
         try {
@@ -123,6 +133,14 @@ class AdminApiService {
           };
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
@@ -190,6 +208,14 @@ class AdminApiService {
           return {'success': true, 'message': 'Updated successfully'};
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
@@ -257,6 +283,14 @@ class AdminApiService {
           return {'success': true, 'message': 'Updated successfully'};
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
@@ -317,6 +351,14 @@ class AdminApiService {
           return {'success': true, 'message': 'Deleted successfully'};
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
