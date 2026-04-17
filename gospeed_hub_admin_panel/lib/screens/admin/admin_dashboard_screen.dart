@@ -335,7 +335,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               _buildMoreOptionItem(
                 context,
-                icon: Icons.monitor,
+                icon: Icons.health_and_safety_rounded,
                 title: 'Platform Health',
                 index: 8,
               ),

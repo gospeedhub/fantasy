@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import '../../../theme/theme.dart';
 import '../../../services/admin/admin_auth_service.dart';
 import '../../../services/toast_service.dart';
@@ -18,6 +20,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   final _displayNameController = TextEditingController();
   bool _isEditing = false;
   bool _isLoading = false;
+  bool _isUploading = false;
 
   @override
   void initState() {
@@ -42,6 +45,49 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     if (success) {
       setState(() => _isEditing = false);
       ToastService.showSuccess('Profile updated successfully.');
+    }
+  }
+
+  Future<void> _handlePickImage() async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 75,
+      );
+
+      if (image == null) return;
+
+      setState(() => _isUploading = true);
+
+      final authService = Get.find<AdminAuthService>();
+      final uid = authService.currentAdmin.value!.userId;
+
+      // Upload to Firebase Storage
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images')
+          .child('$uid.jpg');
+
+      final uploadTask = await storageRef.putData(
+        await image.readAsBytes(),
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      final downloadURL = await uploadTask.ref.getDownloadURL();
+
+      // Update Profile
+      final success = await authService.updateProfile(photoURL: downloadURL);
+
+      if (success) {
+        ToastService.showSuccess('Profile image updated successfully.');
+      }
+    } catch (e) {
+      print('Error picking/uploading image: $e');
+      ToastService.showError('Failed to update profile image.');
+    } finally {
+      setState(() => _isUploading = false);
     }
   }
 
@@ -150,20 +196,71 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                           // Header Section
                           Row(
                             children: [
+                          Stack(
+                            children: [
                               CircleAvatar(
                                 radius: 40,
                                 backgroundColor: AppTheme.accentColor
                                     .withValues(alpha: 0.1),
-                                child: Text(
-                                  (admin.displayName ?? admin.email)[0]
-                                      .toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.accentColor,
+                                backgroundImage: admin.photoURL != null &&
+                                        admin.photoURL!.isNotEmpty
+                                    ? NetworkImage(admin.photoURL!)
+                                    : null,
+                                child: _isUploading
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : (admin.photoURL == null ||
+                                            admin.photoURL!.isEmpty
+                                        ? Text(
+                                            _getInitials(admin.displayName ??
+                                                admin.email),
+                                            style: TextStyle(
+                                              fontSize: 32,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppTheme.accentColor,
+                                            ),
+                                          )
+                                        : null),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  child: GestureDetector(
+                                    onTap: _isUploading ? null : _handlePickImage,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.grey[200]!,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black12,
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        Icons.camera_alt,
+                                        size: 16,
+                                        color: AppTheme.accentColor,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
+                            ],
+                          ),
                               const SizedBox(width: 24),
                               Expanded(
                                 child: Column(
@@ -282,11 +379,6 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                     ),
                                   ),
                                   title: const Text('Password'),
-                                  subtitle: Text(
-                                    admin.updatedAt != null
-                                        ? 'Last changed: ${admin.updatedAt!.day}/${admin.updatedAt!.month}/${admin.updatedAt!.year}'
-                                        : 'Last changed: Never',
-                                  ),
                                   trailing: TextButton(
                                     onPressed: () =>
                                         _showChangePasswordDialog(context),
@@ -374,5 +466,14 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         ),
       ],
     );
+  }
+
+  String _getInitials(String? name) {
+    if (name == null || name.isEmpty) return 'A';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length > 1) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 }

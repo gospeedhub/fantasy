@@ -70,10 +70,13 @@ class AdminSidebar extends StatelessWidget {
                               ? NetworkImage(admin!.photoURL!)
                               : null,
                           child: admin?.photoURL == null
-                              ? Icon(
-                                  Icons.person,
-                                  color: AppTheme.accentColor,
-                                  size: 20,
+                              ? Text(
+                                  _getInitials(admin?.displayName),
+                                  style: TextStyle(
+                                    color: AppTheme.accentColor,
+                                    fontSize: isExpanded ? 16 : 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 )
                               : null,
                         ),
@@ -100,10 +103,13 @@ class AdminSidebar extends StatelessWidget {
                             ? NetworkImage(admin!.photoURL!)
                             : null,
                         child: admin?.photoURL == null
-                            ? Icon(
-                                Icons.person,
-                                color: AppTheme.accentColor,
-                                size: 20,
+                            ? Text(
+                                _getInitials(admin?.displayName),
+                                style: const TextStyle(
+                                  color: AppTheme.accentColor,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               )
                             : null,
                       ),
@@ -178,7 +184,14 @@ class AdminSidebar extends StatelessWidget {
                         ? NetworkImage(admin!.photoURL!)
                         : null,
                     child: admin?.photoURL == null
-                        ? const Icon(Icons.person, color: AppTheme.accentColor)
+                        ? Text(
+                            _getInitials(admin?.displayName),
+                            style: const TextStyle(
+                              color: AppTheme.accentColor,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
                         : null,
                   ),
                   const SizedBox(height: 12),
@@ -309,7 +322,7 @@ class AdminSidebar extends StatelessWidget {
       navItems.add(
         _buildNavItem(
           context,
-          icon: Icons.monitor,
+          icon: Icons.health_and_safety_rounded,
           title: 'Platform Health',
           index: 8,
         ),
@@ -420,6 +433,14 @@ class AdminSidebar extends StatelessWidget {
       isLoading: isLoading,
       onTap: isLoading ? null : () => onItemSelected(index),
     );
+  }
+  String _getInitials(String? name) {
+    if (name == null || name.isEmpty) return 'A';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length > 1) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 }
 
