@@ -123,6 +123,45 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
     );
   }
 
+  void _handleDeleteFixture(Map<String, dynamic> fixture) async {
+    final fixtureId = fixture['id'].toString();
+    final confirmed = await _confirmAction(
+      'Delete Fixture',
+      'Are you sure you want to delete fixture $fixtureId (${fixture['homeTeamName']} vs ${fixture['awayTeamName']})? This action cannot be undone and may affect active user predictions.'
+    );
+
+    if (confirmed) {
+      if (_fixtureSchemaPath == null) {
+        await _loadSchemaPath();
+      }
+
+      Get.dialog(
+        const Center(child: CircularProgressIndicator()),
+        barrierDismissible: false,
+        barrierColor: Colors.black12,
+      );
+
+      try {
+        await _masterService.deleteDocument(
+          collection: _fixtureSchemaPath!,
+          id: fixtureId,
+        );
+
+        Get.back(); // Close loading
+
+        if (mounted) {
+          setState(() {
+            _fixtures.removeWhere((f) => f['id'].toString() == fixtureId);
+          });
+          ToastService.showSuccess('Fixture deleted successfully');
+        }
+      } catch (e) {
+        Get.back(); // Close loading
+        ToastService.showError('Failed to delete fixture: $e');
+      }
+    }
+  }
+
   Future<Map<String, PremierLeagueTeam>?> _showTeamSelectionDialog() async {
     Get.dialog(
       const Center(child: CircularProgressIndicator()),
@@ -559,13 +598,18 @@ class _ActiveSeasonFixturesScreenState extends State<ActiveSeasonFixturesScreen>
               const VerticalDivider(width: 32),
               
               // Actions
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
                     onPressed: () => _openEditDialog(fixture),
-                    icon: const Icon(Icons.edit_note, color: Colors.blueGrey),
+                    icon: const Icon(Icons.edit_note, color: Colors.blueGrey, size: 26),
                     tooltip: 'Edit Fixture Details',
+                  ),
+                  IconButton(
+                    onPressed: () => _handleDeleteFixture(fixture),
+                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+                    tooltip: 'Delete Fixture',
                   ),
                 ],
               ),

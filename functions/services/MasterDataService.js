@@ -405,6 +405,16 @@ class MasterDataService {
   }
 
   /**
+   * Generic Document Delete
+   */
+  async deleteDocument(path, id) {
+    console.log(`[MASTER-DATA] Deleting document: ${path}/${id}`);
+    const docRef = this.db.collection(path).doc(id.toString());
+    await docRef.delete();
+    return { success: true };
+  }
+
+  /**
    * Sync and Seed players for an active season team.
    * Fetches current squad from API and populates 'players' collection.
    */

@@ -114,6 +114,15 @@ class MasterDataService {
       },
     );
   }
+
+  /// Delete a generic document
+  Future<Map<String, dynamic>> deleteDocument({
+    required String collection,
+    required String id,
+  }) async {
+    return await _apiService.delete('/api/admin/active-data/$collection/$id/generic');
+  }
+
   /// Get fixtures for a specific gameweek
   Future<List<Map<String, dynamic>>> getFixturesByGameweek(int week) async {
     final response = await _apiService.get('/api/admin/active-data/fixtures/gameweek/$week');

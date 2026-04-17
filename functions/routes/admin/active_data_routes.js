@@ -217,4 +217,20 @@ router.patch("/:collection(*)/:id/generic", authenticateUser, requireAdmin, asyn
   }
 });
 
+/**
+ * @route DELETE /api/admin/active-data/:collection/:id/generic
+ * @desc Generic document deletion route
+ * @access Private (Admin)
+ */
+router.delete("/:collection(*)/:id/generic", authenticateUser, requireAdmin, async (req, res) => {
+  try {
+    const { collection, id } = req.params;
+    const result = await MasterDataService.deleteDocument(collection, id);
+    res.json(result);
+  } catch (error) {
+    console.error("[ACTIVE-DATA] Generic delete failed:", error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

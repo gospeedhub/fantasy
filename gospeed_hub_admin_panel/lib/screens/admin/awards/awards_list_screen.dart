@@ -50,7 +50,9 @@ class _AwardsListScreenState extends State<AwardsListScreen>
               // Tab bar with filters on the same row
               Container(
                 color: Colors.white,
-                padding: Responsive.responsivePadding(context),
+                padding: Responsive.isMobile(context)
+                    ? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0)
+                    : Responsive.responsivePadding(context),
                 child: Row(
                   children: [
                     // Tabs
@@ -449,7 +451,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     );
 
     String selectedCategory = existingAward?.category ?? 'weekly';
-    String selectedIconCode = _getIconName(existingAward?.iconCode ?? 0xe227);
+    String selectedIconCode = existingAward?.iconCodeString ?? 'emoji_events';
     int? selectedPosition = existingAward?.position;
     // Use constant color - AppTheme.accentColor for all awards
     final constantColorHex =
@@ -475,6 +477,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const SizedBox(height: 12),
                     // Category
                     DropdownButtonFormField<String>(
                       value: selectedCategory,
@@ -755,64 +758,25 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                       style: const TextStyle(color: Colors.black87),
                       dropdownColor: Colors.white,
                       icon: Icon(Icons.arrow_drop_down, color: Colors.black87),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'emoji_events',
-                          child: Text(
-                            'Trophy',
-                            style: TextStyle(color: Colors.black87),
+                      items: _availableIcons.entries.map((entry) {
+                        return DropdownMenuItem<String>(
+                          value: entry.key,
+                          child: Row(
+                            children: [
+                              Icon(
+                                entry.value,
+                                size: 20,
+                                color: Colors.blue[700],
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _getDisplayIconName(entry.key),
+                                style: const TextStyle(color: Colors.black87),
+                              ),
+                            ],
                           ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'star',
-                          child: Text(
-                            'Star',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'trending_up',
-                          child: Text(
-                            'Trending Up',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'shield',
-                          child: Text(
-                            'Shield',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'swap_horiz',
-                          child: Text(
-                            'Swap',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'star_border',
-                          child: Text(
-                            'Star Border',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'new_releases',
-                          child: Text(
-                            'New Releases',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'calendar_today',
-                          child: Text(
-                            'Calendar',
-                            style: TextStyle(color: Colors.black87),
-                          ),
-                        ),
-                      ],
+                        );
+                      }).toList(),
                       onChanged: (value) {
                         setState(() => selectedIconCode = value!);
                       },
@@ -847,7 +811,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                       'award_${DateTime.now().millisecondsSinceEpoch}',
                   title: titleController.text.trim(),
                   subtitle: subtitleController.text.trim(),
-                  iconCode: _getIconCode(selectedIconCode),
+                  iconCode: selectedIconCode,
                   colorHex: constantColorHex, // Use constant color
                   prize: prizeController.text.trim(),
                   rules: rules,
@@ -883,34 +847,26 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     );
   }
 
-  /// Helper method to convert icon name to icon code
-  int _getIconCode(String iconName) {
-    const iconMap = {
-      'emoji_events': 0xe227,
-      'star': 0xe838,
-      'trending_up': 0xe8e5,
-      'shield': 0xe9e0,
-      'swap_horiz': 0xe8d4,
-      'star_border': 0xe83a,
-      'new_releases': 0xe031,
-      'calendar_today': 0xe935,
-    };
-    return iconMap[iconName] ?? 0xe227; // Default to emoji_events
-  }
+  /// Map of available icons for awards
+  static const Map<String, IconData> _availableIcons = {
+    'emoji_events': Icons.emoji_events,
+    'star': Icons.star,
+    'shield': Icons.shield,
+  };
 
-  /// Helper method to convert icon code to icon name
-  String _getIconName(int iconCode) {
-    const iconMap = {
-      0xe227: 'emoji_events',
-      0xe838: 'star',
-      0xe8e5: 'trending_up',
-      0xe9e0: 'shield',
-      0xe8d4: 'swap_horiz',
-      0xe83a: 'star_border',
-      0xe031: 'new_releases',
-      0xe935: 'calendar_today',
-    };
-    return iconMap[iconCode] ?? 'emoji_events'; // Default to emoji_events
+
+  /// Helper method to get display name for an icon key
+  String _getDisplayIconName(String iconKey) {
+    switch (iconKey) {
+      case 'emoji_events':
+        return 'Trophy';
+      case 'star':
+        return 'Star';
+      case 'shield':
+        return 'Shield';
+      default:
+        return 'Award';
+    }
   }
 
   /// Helper method to format position label (1st, 2nd, 3rd, etc.)
