@@ -56,6 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _emailError;
   String? _passwordError;
   String? _otpError;
+  String? _authInlineError;
 
   @override
   void initState() {
@@ -276,6 +277,47 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.all(5.0),
                     child: Column(
                       children: [
+                        if (_authInlineError != null) ...[
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.error.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.error.withOpacity(0.35),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _authInlineError!,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         CustomTextField(
                           key: const Key('login_email_field'),
                           controller: emailController,
@@ -284,8 +326,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           keyboardType: TextInputType.emailAddress,
                           errorText: _emailError,
                           onChanged: (_) {
-                            if (_emailError != null)
-                              setState(() => _emailError = null);
+                            if (_emailError != null ||
+                                _authInlineError != null) {
+                              setState(() {
+                                _emailError = null;
+                                _authInlineError = null;
+                              });
+                            }
                           },
                         ),
                         const SizedBox(height: 16),
@@ -299,8 +346,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.visiblePassword,
                             errorText: _passwordError,
                             onChanged: (_) {
-                              if (_passwordError != null)
-                                setState(() => _passwordError = null);
+                              if (_passwordError != null ||
+                                  _authInlineError != null) {
+                                setState(() {
+                                  _passwordError = null;
+                                  _authInlineError = null;
+                                });
+                              }
                             },
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -383,8 +435,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                       maxLength: 6,
                                       errorText: _otpError,
                                       onChanged: (_) {
-                                        if (_otpError != null)
-                                          setState(() => _otpError = null);
+                                        if (_otpError != null ||
+                                            _authInlineError != null) {
+                                          setState(() {
+                                            _otpError = null;
+                                            _authInlineError = null;
+                                          });
+                                        }
                                       },
                                       inputFormatters: [
                                         FilteringTextInputFormatter.digitsOnly,
@@ -396,8 +453,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: (_isLoading || !_canResend)
                                         ? null
                                         : () async {
-                                            if (_isLoading || !_canResend)
+                                            if (_isLoading || !_canResend) {
                                               return;
+                                            }
 
                                             // Validate email first
                                             if (emailController.text
@@ -879,6 +937,15 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _applyBlockedInlineErrorIfPresent() {
+    final blockedMessage = _authService.blockedAccountMessage.value;
+    if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
+      setState(() {
+        _authInlineError = blockedMessage;
+      });
+    }
+  }
+
   Future<void> _handleEmailSignIn() async {
     bool hasError = false;
 
@@ -886,6 +953,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _emailError = null;
       _passwordError = null;
+      _authInlineError = null;
     });
 
     if (emailController.text.trim().isEmpty) {
@@ -915,6 +983,8 @@ class _LoginScreenState extends State<LoginScreen> {
       // Clear pending invite code upon successful login
       if (result != null) {
         Get.find<DeepLinkService>().consumePendingInviteCode();
+      } else {
+        _applyBlockedInlineErrorIfPresent();
       }
       print('LoginScreen: Current route: ${Get.currentRoute}'); // Debug print
 
@@ -1001,6 +1071,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // Set loading state to show spinner on Google button
     setState(() {
       _isGoogleSignInLoading = true;
+      _authInlineError = null;
     });
 
     try {
@@ -1092,9 +1163,11 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } else {
         // Sign-in cancelled or failed
+        _applyBlockedInlineErrorIfPresent();
       }
     } catch (e) {
       print('Google Sign-in error: $e');
+      _applyBlockedInlineErrorIfPresent();
     } finally {
       // Reset loading state
       if (mounted) {
@@ -1115,6 +1188,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _emailError = null;
       _otpError = null;
+      _authInlineError = null;
     });
 
     // Enhanced validation
@@ -1258,9 +1332,26 @@ class _LoginScreenState extends State<LoginScreen> {
         print(
           'LoginScreen: OTP sign in failed - no result returned',
         ); // Debug print
-        ToastService.showError(
-          'Sign in failed. Please check your code and try again.',
-        );
+        final blockedMessage = _authService.blockedAccountMessage.value;
+        if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
+          setState(() {
+            _authInlineError = blockedMessage;
+          });
+        } else {
+          ToastService.showError(
+            'Sign in failed. Please check your code and try again.',
+          );
+        }
+      }
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        setState(() {
+          _authInlineError =
+              e.message ??
+              'Your account is restricted. Contact support at support@gospeedhub.com for help.';
+        });
+      } else {
+        ToastService.showError('Sign in failed. Please try again.');
       }
     } on FirebaseFunctionsException catch (e) {
       print('LoginScreen: Firestore/Function error: ${e.code} - ${e.message}');

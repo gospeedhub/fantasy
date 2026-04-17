@@ -19,6 +19,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
   String? _selectedUserId;
   bool _selectedUserIsAdmin = false;
   Map<String, dynamic>? _selectedUserData;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -26,9 +27,16 @@ class _UsersListScreenState extends State<UsersListScreen> {
     // Ensure controller loads data on init
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final controller = Get.find<UsersManagementController>();
+      _searchController.text = controller.searchQuery.value;
       controller.loadUsers();
       controller.loadUserCounts();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _selectUser(Map<String, dynamic> user) {
@@ -436,6 +444,15 @@ class _UsersListScreenState extends State<UsersListScreen> {
     BuildContext context,
     UsersManagementController controller,
   ) {
+    if (_searchController.text != controller.searchQuery.value) {
+      _searchController.value = TextEditingValue(
+        text: controller.searchQuery.value,
+        selection: TextSelection.collapsed(
+          offset: controller.searchQuery.value.length,
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -449,6 +466,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
         ),
         const SizedBox(height: 8),
         TextField(
+          controller: _searchController,
           style: const TextStyle(color: Colors.black87, fontSize: 14),
           decoration: InputDecoration(
             hintText: 'Search by name or email',
@@ -458,8 +476,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 ? IconButton(
                     icon: const Icon(Icons.clear),
                     onPressed: () {
-                      controller.searchQuery.value = '';
-                      controller.loadUsers();
+                      _searchController.clear();
+                      controller.search('');
                     },
                   )
                 : null,

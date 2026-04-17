@@ -131,6 +131,8 @@ class AuthService extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
+  final RxnString _blockedAccountMessage = RxnString();
+  final RxnString _blockedAccountCode = RxnString();
   String? _lastProcessedUid;
 
   /// Snapshot-driven gate for referral profile + mandatory app tutorial.
@@ -144,6 +146,8 @@ class AuthService extends GetxController {
   RxBool get isLoading => _isLoading;
   RxString get inviteLink => _inviteLink;
   RxBool get isLoggingOut => _isLoggingOut;
+  RxnString get blockedAccountMessage => _blockedAccountMessage;
+  RxnString get blockedAccountCode => _blockedAccountCode;
 
   ToastService get _toast => _toastService;
   StateClearService get _stateClear => _stateClearService;
@@ -179,6 +183,71 @@ class AuthService extends GetxController {
     } catch (e) {
       print('[WARNING] AuthService: Unable to end session tracking: $e');
     }
+  }
+
+  void _clearBlockedAccountState() {
+    _blockedAccountMessage.value = null;
+    _blockedAccountCode.value = null;
+  }
+
+  DateTime? _parseSuspendedUntil(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    if (value is String) {
+      try {
+        return DateTime.parse(value);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  String _formatDateShort(DateTime date) {
+    final local = date.toLocal();
+    final mm = local.month.toString().padLeft(2, '0');
+    final dd = local.day.toString().padLeft(2, '0');
+    return '${local.year}-$mm-$dd';
+  }
+
+  Future<void> _enforceUserAccountAccessAfterSignIn(User? user) async {
+    if (user == null) return;
+
+    final userDoc = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
+
+    if (!userDoc.exists || userDoc.data() == null) return;
+
+    final data = userDoc.data()!;
+    final isBanned = data['isBanned'] == true;
+    final isSuspended = data['isSuspended'] == true;
+    final suspendedUntil = _parseSuspendedUntil(data['suspendedUntil']);
+    final now = DateTime.now();
+    final isActiveSuspension =
+        isSuspended && (suspendedUntil == null || suspendedUntil.isAfter(now));
+
+    if (!isBanned && !isActiveSuspension) return;
+
+    final supportMessage = 'Contact support at support@gospeedhub.com for help.';
+    final message = isBanned
+        ? 'Your account has been banned. $supportMessage'
+        : (suspendedUntil != null
+              ? 'Your account has been suspended until ${_formatDateShort(suspendedUntil)}. $supportMessage'
+              : 'Your account has been suspended. $supportMessage');
+    final code = isBanned ? 'account-banned' : 'account-suspended';
+
+    _blockedAccountCode.value = code;
+    _blockedAccountMessage.value = message;
+
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+    await _auth.signOut();
+
+    throw FirebaseAuthException(code: code, message: message);
   }
 
   @override
@@ -446,6 +515,8 @@ class AuthService extends GetxController {
     String? referralCode,
     required bool isSignUp, // New parameter to distinguish sign-up vs sign-in
   }) async {
+    _clearBlockedAccountState();
+
     // Input validation
     if (email.trim().isEmpty) {
       throw FirebaseFunctionsException(
@@ -489,6 +560,7 @@ class AuthService extends GetxController {
       });
       final customToken = (result.data as Map)['customToken'] as String;
       final cred = await _auth.signInWithCustomToken(customToken);
+      await _enforceUserAccountAccessAfterSignIn(cred.user);
       if (displayName != null && displayName.isNotEmpty) {
         await cred.user?.updateDisplayName(displayName);
       }
@@ -618,6 +690,8 @@ class AuthService extends GetxController {
     required String email,
     required String password,
   }) async {
+    _clearBlockedAccountState();
+
     try {
       _isLoading.value = true;
       print(
@@ -628,6 +702,7 @@ class AuthService extends GetxController {
         email: email,
         password: password,
       );
+      await _enforceUserAccountAccessAfterSignIn(credential.user);
 
       print(
         'AuthService: Sign in successful - user: ${credential.user?.email}',
@@ -655,6 +730,10 @@ class AuthService extends GetxController {
 
       return credential;
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        return null;
+      }
+
       String message = 'Invalid email or password.';
 
       switch (e.code) {
@@ -703,6 +782,8 @@ class AuthService extends GetxController {
 
   // Google Sign In with enhanced logic
   Future<UserCredential?> signInWithGoogle() async {
+    _clearBlockedAccountState();
+
     try {
       print('[INFO] [Google Sign-In] Starting Google Sign-In process...');
       _isLoading.value = true;
@@ -719,6 +800,7 @@ class AuthService extends GetxController {
         googleProvider.setCustomParameters({'prompt': 'select_account'});
 
         final result = await _auth.signInWithPopup(googleProvider);
+        await _enforceUserAccountAccessAfterSignIn(result.user);
 
         final totalTime = stopwatch.elapsedMilliseconds;
         print(
@@ -804,6 +886,7 @@ class AuthService extends GetxController {
       stopwatch.reset();
 
       final result = await _auth.signInWithCredential(credential);
+      await _enforceUserAccountAccessAfterSignIn(result.user);
       final step4Time = stopwatch.elapsedMilliseconds;
       print('[TIMING] [Google Sign-In] Step 4 completed in ${step4Time}ms');
 
@@ -842,6 +925,10 @@ class AuthService extends GetxController {
 
       return result;
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        return null;
+      }
+
       String message = 'An error occurred during Google sign in';
       if (e.code.isNotEmpty) {
         message = '$message (${e.code})';
@@ -931,6 +1018,7 @@ class AuthService extends GetxController {
   // Sign Out with immediate UI feedback
   Future<void> signOut({bool navigate = true}) async {
     try {
+      _clearBlockedAccountState();
       print(
         '[INFO] AuthService: Starting optimized sign out process (testMode: ${Get.testMode})...',
       );

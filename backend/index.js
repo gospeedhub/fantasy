@@ -236,6 +236,48 @@ app.get('/firebase-status', (req, res) => {
   });
 });
 
+const SUPPORT_EMAIL = 'support@gospeedhub.com';
+
+const resolveSuspendedUntil = (value) => {
+  if (!value) return null;
+  if (typeof value.toDate === 'function') return value.toDate();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const getAccountRestriction = async (uid) => {
+  const userDoc = await db.collection('users').doc(uid).get();
+  if (!userDoc.exists) return null;
+
+  const data = userDoc.data() || {};
+  const isBanned = data.isBanned === true;
+  const isSuspended = data.isSuspended === true;
+  const suspendedUntil = resolveSuspendedUntil(data.suspendedUntil);
+  const now = new Date();
+  const isActiveSuspension = isSuspended && (!suspendedUntil || suspendedUntil > now);
+
+  if (isBanned) {
+    return {
+      code: 'ACCOUNT_BANNED',
+      error: `Your account has been banned. Contact support at ${SUPPORT_EMAIL} for help.`,
+      supportEmail: SUPPORT_EMAIL,
+    };
+  }
+
+  if (isActiveSuspension) {
+    return {
+      code: 'ACCOUNT_SUSPENDED',
+      error: suspendedUntil
+        ? `Your account has been suspended until ${suspendedUntil.toISOString()}. Contact support at ${SUPPORT_EMAIL} for help.`
+        : `Your account has been suspended. Contact support at ${SUPPORT_EMAIL} for help.`,
+      supportEmail: SUPPORT_EMAIL,
+      suspendedUntil: suspendedUntil ? suspendedUntil.toISOString() : null,
+    };
+  }
+
+  return null;
+};
+
 // Authentication middleware
 const authenticateUser = async (req, res, next) => {
   try {
@@ -246,6 +288,10 @@ const authenticateUser = async (req, res, next) => {
 
     const token = authHeader.split('Bearer ')[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
+    const restriction = await getAccountRestriction(decodedToken.uid);
+    if (restriction) {
+      return res.status(403).json(restriction);
+    }
     req.user = decodedToken;
     next();
   } catch (error) {
