@@ -703,7 +703,9 @@ class TeamManagementController extends GetxController {
           _currentUserId!,
         );
       } catch (e) {
-        print('[WARNING] Failed to fetch team-management history weeks from API: $e');
+        print(
+          '[WARNING] Failed to fetch team-management history weeks from API: $e',
+        );
       }
 
       history = history.toSet().toList();
@@ -741,12 +743,12 @@ class TeamManagementController extends GetxController {
     print('[DEBUG] Switching to Gameweek $gameweek');
     selectedGameweek.value = gameweek;
 
-    if (gameweek == 0 || gameweek == currentGameweek.value) {
-      // Switch back to live listener
+    if (gameweek == 0) {
+      // Switch back to live listener for TOTAL SEASON view
       await _setupFirestoreListeners();
       await refreshTeamData();
     } else {
-      // Load historical snapshot
+      // Load specific weekly snapshot
       _teamManagementStatsStream?.cancel();
       await _loadHistoricalData(gameweek);
     }

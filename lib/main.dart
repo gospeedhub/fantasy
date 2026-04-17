@@ -596,10 +596,7 @@ class AppTranslations extends Translations {
       'profile_delete_account_warning': 'This action cannot be undone',
       'profile_delete_account_title': 'Delete Account',
       'profile_delete_account_message':
-          'Are you sure you want to permanently delete your account? This action cannot be undone.',
-      'profile_delete_account_data_warning': 'This will permanently delete:',
-      'profile_delete_account_data_list':
-          '• Your profile and personal information\n• All your fantasy teams\n• All your league memberships\n• All your referral data and points\n• All your predictions\n• All your account history',
+          'Are you sure you want to permanently delete your account? All your data will be permanently deleted and this action cannot be undone.',
       'profile_delete_account_confirm': 'Delete Account',
     },
     // Non-English locales removed per request for now

@@ -524,7 +524,7 @@ class AutomationService {
           totalUsers: result.totalUsers
         });
 
-        // CRITICAL: Recalculate seasonal rankings nightly
+        //  Recalculate seasonal rankings nightly
         // Since we disabled real-time global re-ranking on team updates for performance,
         // we MUST ensure rankings are updated here
         console.log('[RANKING] Starting nightly seasonal ranking recalculation...');
@@ -543,7 +543,7 @@ class AutomationService {
           // Don't fail the whole job, just log parsing error
         }
 
-        // CRITICAL: Process queued team deletions (Soft Delete Cleanup)
+        //  Process queued team deletions (Soft Delete Cleanup)
         // This physically removes teams that were "soft deleted" during the day
         console.log('[CLEANUP] Starting nightly cleanup of deleted teams...');
         try {

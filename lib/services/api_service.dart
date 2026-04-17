@@ -679,6 +679,20 @@ class ApiService {
     return [];
   }
 
+  /// Get match results for a specific week
+  Future<List<Map<String, dynamic>>> getMatchResults(int week) async {
+    final data = await _get(
+      '$_predictionBaseUrl/match-results',
+      queryParams: {'week': week.toString()},
+      requiresAuth: true,
+    );
+
+    if (data['success'] == true && data['data'] != null) {
+      return List<Map<String, dynamic>>.from(data['data']);
+    }
+    return [];
+  }
+
   /// Get upcoming fixtures for home screen display
   Future<List<Map<String, dynamic>>> getUpcomingFixtures({
     int? limit,

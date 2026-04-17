@@ -9,15 +9,20 @@ class Award {
   final String description;
   final String category;
   final String type; // 'achievement', 'milestone', 'special'
-  final Map<String, dynamic> criteria;
-  final String? imageUrl;
+  final String iconCodeString; // Material icon code name (e.g., 'emoji_events')
+  final String colorHexString; // Hex color string (e.g., '#FFD700')
+  final String prize;
+  final List<String> rules;
+  final String? notes;
+  final int? position; // Rank position
   final int displayOrder;
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? updatedBy;
+  final String? imageUrl;
+  final Map<String, dynamic> criteria; // Kept for extension, but primary fields are now at root
 
-  // Additional properties for compatibility with controller and screen
   // id is an alias for awardId
   String get id => awardId;
 
@@ -27,105 +32,19 @@ class Award {
   // subtitle is an alias for description
   String get subtitle => description;
 
-  // position can be extracted from criteria
-  int? get position {
-    if (criteria.containsKey('position')) {
-      return criteria['position'] as int?;
-    }
-    return null;
-  }
+  // iconCode returns int for backward compatibility with systems expecting a hex code
+  int get iconCode => _iconNameToHex(iconCodeString);
 
-  // prize can be extracted from criteria
-  String get prize {
-    return criteria['prize'] as String? ?? '';
-  }
+  // icon returns IconData from iconCodeString
+  IconData get icon => _getIconFromCode(iconCodeString);
 
-  // rules can be extracted from criteria
-  List<String> get rules {
-    final rulesData = criteria['rules'];
-    if (rulesData is List) {
-      return rulesData.map((e) => e.toString()).toList();
-    }
-    return [];
-  }
+  // colorHex is an alias for colorHexString
+  String get colorHex => colorHexString;
 
-  // notes can be extracted from criteria
-  String? get notes {
-    return criteria['notes'] as String?;
-  }
-
-  // iconCode can be extracted from criteria - handles both string and int
-  // Returns int for IconData compatibility
-  int get iconCode {
-    final iconCodeValue = criteria['iconCode'];
-    if (iconCodeValue is int) {
-      return iconCodeValue;
-    }
-    if (iconCodeValue is String) {
-      // Convert icon name to icon code
-      return _iconNameToCode(iconCodeValue);
-    }
-    return 0xe227; // Default to emoji_events icon code
-  }
-
-  // Returns iconCode as string (for screen compatibility)
-  String get iconCodeString {
-    final iconCodeValue = criteria['iconCode'];
-    if (iconCodeValue is String) {
-      return iconCodeValue;
-    }
-    if (iconCodeValue is int) {
-      // Convert icon code to icon name
-      return _iconCodeToName(iconCodeValue);
-    }
-    return 'emoji_events'; // Default
-  }
-
-  // Helper to convert icon name to icon code
-  static int _iconNameToCode(String iconName) {
-    const iconMap = {
-      'emoji_events': 0xe227,
-      'star': 0xe838,
-      'trending_up': 0xe8e5,
-      'shield': 0xe9e0,
-      'swap_horiz': 0xe8d4,
-      'star_border': 0xe83a,
-      'new_releases': 0xe031,
-      'calendar_today': 0xe935,
-    };
-    return iconMap[iconName] ?? 0xe227; // Default to emoji_events
-  }
-
-  // Helper to convert icon code to icon name
-  static String _iconCodeToName(int iconCode) {
-    const iconMap = {
-      0xe227: 'emoji_events',
-      0xe838: 'star',
-      0xe8e5: 'trending_up',
-      0xe9e0: 'shield',
-      0xe8d4: 'swap_horiz',
-      0xe83a: 'star_border',
-      0xe031: 'new_releases',
-      0xe935: 'calendar_today',
-    };
-    return iconMap[iconCode] ?? 'emoji_events'; // Default
-  }
-
-  // icon returns IconData from iconCode
-  IconData get icon {
-    return IconData(iconCode, fontFamily: 'MaterialIcons');
-  }
-
-  // colorHex can be extracted from criteria
-  String get colorHex {
-    return criteria['colorHex'] as String? ??
-        '#134D85'; // Default to accent color
-  }
-
-  // color returns Color from colorHex
+  // color returns Color from colorHexString
   Color get color {
     try {
-      return Color(int.parse(colorHex.replaceFirst('#', '0xFF')));
+      return Color(int.parse(colorHexString.replaceFirst('#', '0xFF')));
     } catch (e) {
       return const Color(0xFF134D85); // Default accent color
     }
@@ -137,69 +56,88 @@ class Award {
     required this.description,
     required this.category,
     required this.type,
-    required this.criteria,
-    this.imageUrl,
+    required this.iconCodeString,
+    required this.colorHexString,
+    required this.prize,
+    required this.rules,
+    this.notes,
+    this.position,
     required this.displayOrder,
     required this.isActive,
     required this.createdAt,
     required this.updatedAt,
     this.updatedBy,
-  });
+    this.imageUrl,
+    Map<String, dynamic>? criteria,
+  }) : criteria = criteria ?? {};
 
   factory Award.fromJson(Map<String, dynamic> json) {
+    // Determine the source of fields (root level or criteria map)
+    final criteria = json['criteria'] as Map<String, dynamic>? ?? {};
+    
+    // Get fields with root-level priority
+    final awardId = json['awardId'] as String? ?? json['id'] as String? ?? '';
+    final name = json['name'] as String? ?? json['title'] as String? ?? '';
+    final description = json['description'] as String? ?? json['subtitle'] as String? ?? '';
+    final category = json['category'] as String? ?? 'weekly';
+    final type = json['type'] as String? ?? 'achievement';
+    
+    // Icon mapping logic
+    final rawIcon = json['iconCode'] ?? criteria['iconCode'] ?? 'emoji_events';
+    final iconCodeStr = rawIcon is int ? _iconHexToName(rawIcon) : rawIcon.toString();
+    
+    final colorStr = json['colorHex'] as String? ?? criteria['colorHex'] as String? ?? '#134D85';
+    final prize = json['prize'] as String? ?? criteria['prize'] as String? ?? '';
+    
+    final rulesRaw = json['rules'] ?? criteria['rules'];
+    final rules = rulesRaw is List ? rulesRaw.map((e) => e.toString()).toList() : <String>[];
+    
+    final notes = json['notes'] as String? ?? criteria['notes'] as String?;
+    final position = json['position'] as int? ?? criteria['position'] as int?;
+    
     return Award(
-      awardId: json['awardId'] as String? ?? json['id'] as String? ?? '',
-      name: json['name'] as String? ?? json['title'] as String? ?? '',
-      description:
-          json['description'] as String? ?? json['subtitle'] as String? ?? '',
-      category: json['category'] as String? ?? 'weekly',
-      type: json['type'] as String? ?? 'achievement',
-      criteria:
-          json['criteria'] as Map<String, dynamic>? ??
-          {
-            'position': json['position'] as int?,
-            'prize': json['prize'] as String? ?? '',
-            'rules': json['rules'] as List<dynamic>? ?? [],
-            'notes': json['notes'] as String?,
-            'iconCode': json['iconCode'], // Keep as-is (can be int or string)
-            'colorHex': json['colorHex'] as String? ?? '#134D85',
-          },
-      imageUrl: json['imageUrl'] as String?,
+      awardId: awardId,
+      name: name,
+      description: description,
+      category: category,
+      type: type,
+      iconCodeString: iconCodeStr,
+      colorHexString: colorStr,
+      prize: prize,
+      rules: rules,
+      notes: notes,
+      position: position,
       displayOrder: json['displayOrder'] as int? ?? 0,
       isActive: json['isActive'] as bool? ?? true,
       createdAt: _parseDateTime(json['createdAt']),
       updatedAt: _parseDateTime(json['updatedAt']),
       updatedBy: json['updatedBy'] as String?,
+      imageUrl: json['imageUrl'] as String?,
+      criteria: criteria,
     );
   }
 
-  // Helper to parse DateTime from various formats (Firestore Timestamp, ISO string, or DateTime)
-  static DateTime _parseDateTime(dynamic dateValue) {
-    if (dateValue == null) return DateTime.now();
-
-    // If it's already a DateTime, return it
-    if (dateValue is DateTime) return dateValue;
-
-    // If it's a Firestore Timestamp, convert it
-    if (dateValue.toString().contains('Timestamp')) {
-      try {
-        return (dateValue as dynamic).toDate() as DateTime;
-      } catch (e) {
-        // Fall through to string parsing
-      }
-    }
-
-    // If it's a string (ISO format), parse it
-    if (dateValue is String) {
-      try {
-        return DateTime.parse(dateValue);
-      } catch (e) {
-        return DateTime.now();
-      }
-    }
-
-    // Default fallback
-    return DateTime.now();
+  Map<String, dynamic> toJson() {
+    return {
+      'awardId': awardId,
+      'name': name,
+      'description': description,
+      'category': category,
+      'type': type,
+      'iconCode': iconCodeString,
+      'colorHex': colorHexString,
+      'prize': prize,
+      'rules': rules,
+      'notes': notes,
+      'position': position,
+      'displayOrder': displayOrder,
+      'isActive': isActive,
+      'createdAt': createdAt,
+      'updatedAt': updatedAt,
+      'updatedBy': updatedBy,
+      'imageUrl': imageUrl,
+      'criteria': criteria, // Sync criteria for redundancy if needed
+    };
   }
 
   // Factory constructor for creating Award from screen's format
@@ -207,7 +145,7 @@ class Award {
     required String id,
     required String title,
     required String subtitle,
-    required int iconCode,
+    required String iconCode,
     required String colorHex,
     required String prize,
     required List<String> rules,
@@ -225,38 +163,27 @@ class Award {
       description: subtitle,
       category: category,
       type: 'achievement',
-      criteria: {
-        'position': position,
-        'prize': prize,
-        'rules': rules,
-        'notes': notes,
-        'iconCode': iconCode,
-        'colorHex': colorHex,
-      },
-      imageUrl: null,
+      iconCodeString: iconCode,
+      colorHexString: colorHex,
+      prize: prize,
+      rules: rules,
+      notes: notes,
+      position: position,
       displayOrder: displayOrder,
       isActive: isActive,
       createdAt: createdAt ?? DateTime.now(),
       updatedAt: updatedAt,
       updatedBy: null,
+      imageUrl: null,
+      criteria: {
+        'iconCode': iconCode,
+        'colorHex': colorHex,
+        'prize': prize,
+        'rules': rules,
+        'notes': notes,
+        'position': position,
+      },
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'awardId': awardId,
-      'name': name,
-      'description': description,
-      'category': category,
-      'type': type,
-      'criteria': criteria,
-      'imageUrl': imageUrl,
-      'displayOrder': displayOrder,
-      'isActive': isActive,
-      'createdAt': createdAt,
-      'updatedAt': updatedAt,
-      'updatedBy': updatedBy,
-    };
   }
 
   Award copyWith({
@@ -265,13 +192,19 @@ class Award {
     String? description,
     String? category,
     String? type,
-    Map<String, dynamic>? criteria,
-    String? imageUrl,
+    String? iconCodeString,
+    String? colorHexString,
+    String? prize,
+    List<String>? rules,
+    String? notes,
+    int? position,
     int? displayOrder,
     bool? isActive,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? updatedBy,
+    String? imageUrl,
+    Map<String, dynamic>? criteria,
   }) {
     return Award(
       awardId: awardId ?? this.awardId,
@@ -279,14 +212,75 @@ class Award {
       description: description ?? this.description,
       category: category ?? this.category,
       type: type ?? this.type,
-      criteria: criteria ?? this.criteria,
-      imageUrl: imageUrl ?? this.imageUrl,
+      iconCodeString: iconCodeString ?? this.iconCodeString,
+      colorHexString: colorHexString ?? this.colorHexString,
+      prize: prize ?? this.prize,
+      rules: rules ?? this.rules,
+      notes: notes ?? this.notes,
+      position: position ?? this.position,
       displayOrder: displayOrder ?? this.displayOrder,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       updatedBy: updatedBy ?? this.updatedBy,
+      imageUrl: imageUrl ?? this.imageUrl,
+      criteria: criteria ?? this.criteria,
     );
+  }
+
+  // Helper to parse DateTime
+  static DateTime _parseDateTime(dynamic dateValue) {
+    if (dateValue == null) return DateTime.now();
+    if (dateValue is DateTime) return dateValue;
+    if (dateValue.toString().contains('Timestamp')) {
+      try {
+        return (dateValue as dynamic).toDate() as DateTime;
+      } catch (e) {}
+    }
+    if (dateValue is String) {
+      try {
+        return DateTime.parse(dateValue);
+      } catch (e) {
+        return DateTime.now();
+      }
+    }
+    return DateTime.now();
+  }
+
+  // Authoritative icon mapping (matches User Portal)
+  static IconData _getIconFromCode(String code) {
+    switch (code) {
+      case 'emoji_events':
+        return Icons.emoji_events;
+      case 'star':
+        return Icons.star;
+      case 'shield':
+        return Icons.shield;
+      case 'trophy': // Aliases
+      case 'medal':
+      case 'award':
+        return Icons.emoji_events;
+      default:
+        return Icons.emoji_events;
+    }
+  }
+
+  static int _iconNameToHex(String name) {
+    switch (name) {
+      case 'emoji_events': return 0xe227;
+      case 'star': return 0xe838;
+      case 'shield': return 0xe9e0;
+      default: return 0xe227;
+    }
+  }
+
+  static String _iconHexToName(int hex) {
+    switch (hex) {
+      case 0xe227: return 'emoji_events';
+      case 0xe838: return 'star';
+      case 0xe9e0: return 'shield';
+      default: return 'emoji_events';
+    }
   }
 }
 
@@ -309,13 +303,24 @@ class UserAward {
 
   factory UserAward.fromJson(Map<String, dynamic> json) {
     return UserAward(
-      assignmentId: json['assignmentId'] as String,
-      userId: json['userId'] as String,
-      awardId: json['awardId'] as String,
-      awardedAt: (json['awardedAt'] as dynamic).toDate(),
-      awardedBy: json['awardedBy'] as String,
+      assignmentId: json['assignmentId'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
+      awardId: json['awardId'] as String? ?? '',
+      awardedAt: _parseDateTime(json['awardedAt']),
+      awardedBy: json['awardedBy'] as String? ?? 'system',
       metadata: json['metadata'] as Map<String, dynamic>?,
     );
+  }
+
+  static DateTime _parseDateTime(dynamic dateValue) {
+    if (dateValue == null) return DateTime.now();
+    if (dateValue is DateTime) return dateValue;
+    if (dateValue.toString().contains('Timestamp')) {
+      try {
+        return (dateValue as dynamic).toDate() as DateTime;
+      } catch (e) {}
+    }
+    return DateTime.now();
   }
 
   Map<String, dynamic> toJson() {

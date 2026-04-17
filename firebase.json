@@ -1,6 +1,7 @@
 {
     "functions": {
-        "source": "functions"
+        "source": "functions",
+        "postdeploy": "node functions/scripts/register_jobs.js"
     },
     "storage": {
         "rules": "storage.rules"
@@ -117,6 +118,9 @@
         },
         "storage": {
             "port": 9199
+        },
+        "pubsub": {
+            "port": 8085
         },
         "ui": {
             "enabled": true

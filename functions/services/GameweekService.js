@@ -196,8 +196,8 @@ class GameweekService {
           awayTeamId: data.awayTeamId,
           kickoff: data.kickoff,
           status: data.status,
-          homeScore: data.homeScore || 0,
-          awayScore: data.awayScore || 0,
+          homeScore: data.homeTeamScore !== undefined ? data.homeTeamScore : (data.homeScore || 0),
+          awayScore: data.awayTeamScore !== undefined ? data.awayTeamScore : (data.awayScore || 0),
           gameweek: data.gameweek,
           season: data.season,
         });
@@ -305,8 +305,8 @@ class GameweekService {
           awayTeamId: f.awayTeamId,
           kickoff: f.kickoff,
           status: f.status,
-          homeScore: f.homeScore,
-          awayScore: f.awayScore,
+          homeScore: f.homeTeamScore !== undefined ? f.homeTeamScore : f.homeScore,
+          awayScore: f.awayTeamScore !== undefined ? f.awayTeamScore : f.awayScore,
         })),
       };
 
@@ -353,8 +353,8 @@ class GameweekService {
           awayTeamId: data.awayTeamId,
           kickoff: data.kickoff,
           status: data.status,
-          homeScore: data.homeScore || 0,
-          awayScore: data.awayScore || 0,
+          homeScore: data.homeTeamScore !== undefined ? data.homeTeamScore : (data.homeScore || 0),
+          awayScore: data.awayTeamScore !== undefined ? data.awayTeamScore : (data.awayScore || 0),
         });
       });
 
@@ -432,8 +432,8 @@ class GameweekService {
           awayTeamId: f.awayTeamId,
           kickoff: f.kickoff,
           status: f.status,
-          homeScore: f.homeScore,
-          awayScore: f.awayScore,
+          homeScore: f.homeTeamScore !== undefined ? f.homeTeamScore : f.homeScore,
+          awayScore: f.awayTeamScore !== undefined ? f.awayTeamScore : f.awayScore,
         })),
       };
 

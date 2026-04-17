@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/prediction_model.dart';
 import '../services/prediction_service.dart';
 import '../services/usage_logging_service.dart';
+import '../services/gameweek_firestore_service.dart';
 import '../constants/firestore_collections.dart';
 
 class PredictionController extends GetxController {
@@ -18,6 +19,7 @@ class PredictionController extends GetxController {
   final RxBool _isMatchesLoading = false.obs;
   final RxBool _isStatsLoading = false.obs;
   final RxBool _isTeamsLoading = false.obs;
+  final RxBool _isResultsLoading = false.obs;
 
   // Public getters for loading states
   bool get isWeeklyLoading => _isWeeklyPredictionsLoading.value;
@@ -25,6 +27,7 @@ class PredictionController extends GetxController {
   bool get isMatchesLoading => _isMatchesLoading.value;
   bool get isStatsLoading => _isStatsLoading.value;
   bool get isTeamsLoading => _isTeamsLoading.value;
+  bool get isResultsLoading => _isResultsLoading.value;
 
   // Master state flag for global loading indicators
   final RxBool isLoading = false.obs;
@@ -40,7 +43,8 @@ class PredictionController extends GetxController {
         _isSeasonWinnerLoading.value ||
         _isMatchesLoading.value ||
         _isStatsLoading.value ||
-        _isTeamsLoading.value;
+        _isTeamsLoading.value ||
+        _isResultsLoading.value;
   }
 
   final RxBool isCreatingPrediction = false.obs;
@@ -50,8 +54,14 @@ class PredictionController extends GetxController {
   final RxList<Map<String, dynamic>> fixturesWithStatus =
       <Map<String, dynamic>>[].obs;
   final RxList<Map<String, dynamic>> liveMatches = <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> matchResults =
+      <Map<String, dynamic>>[].obs;
   final RxBool isLiveMode = false.obs;
   final RxString selectedGameweek = ''.obs;
+  final RxInt selectedResultsWeek = 1.obs;
+  // Proxy maxResultsWeek from GameweekFirestoreService for UI binding
+  RxInt get maxResultsWeekRx =>
+      Get.find<GameweekFirestoreService>().maxResultsWeekRx;
 
   // Timer for live updates
   Timer? _liveUpdateTimer;
@@ -93,6 +103,7 @@ class PredictionController extends GetxController {
   final Rxn<DateTime> predictionOpeningTime = Rxn<DateTime>();
   final Rxn<DateTime> predictionClosingTime = Rxn<DateTime>();
   final RxString administrativeReason = ''.obs;
+  bool _hasInitializedResultsRange = false;
 
   // Error handling
   final RxString errorMessage = ''.obs;
@@ -132,6 +143,19 @@ class PredictionController extends GetxController {
 
     // Fetch initial settings
     getPredictionSettings(silent: true);
+
+    // Reactive Sync: Ensure Results section defaults to the latest week with data
+    // This worker eliminates the race condition between controller init and Firestore data arrival
+    ever<int>(maxResultsWeekRx, (maxGW) {
+      if (!_hasInitializedResultsRange && maxGW > 0) {
+        debugPrint(
+          '[SYNC] PredictionController: Auto-initializing results to week $maxGW',
+        );
+        selectedResultsWeek.value = maxGW;
+        updateMatchResults(maxGW);
+        _hasInitializedResultsRange = true;
+      }
+    });
 
     // Ticker for local countdown updates
     _ticker = Timer.periodic(
@@ -187,10 +211,10 @@ class PredictionController extends GetxController {
                     } else if (newUpdate.isAfter(_lastFixturesUpdate!)) {
                       // Pulse received: Admin status update
                       _lastFixturesUpdate = newUpdate;
-                      
+
                       // Debounce: Cancel previous timer if it exists
                       _pulseTimer?.cancel();
-                      
+
                       debugPrint(
                         '[REALTIME] Fixture pulse received: Scheduling refresh in 2s...',
                       );
@@ -198,7 +222,10 @@ class PredictionController extends GetxController {
                       // Delay for document propagation and debouncing
                       _pulseTimer = Timer(const Duration(seconds: 2), () {
                         if (!isLoading.value) {
-                          loadAllPredictionData(forceRefresh: true, silent: true);
+                          loadAllPredictionData(
+                            forceRefresh: true,
+                            silent: true,
+                          );
                         }
                       });
                     }
@@ -211,11 +238,13 @@ class PredictionController extends GetxController {
                   if (rawStatus == 'open') rawStatus = 'forced_open';
                   if (rawStatus == 'closed') rawStatus = 'forced_closed';
                   predictionStatus.value = rawStatus;
-                  administrativeReason.value = (data['reason'] ?? '').toString();
+                  administrativeReason.value = (data['reason'] ?? '')
+                      .toString();
 
                   // 3. Update Window state MUST always be derived from available matches
                   // this ensures that if even ONE match is open, the prediction screen is accessible
-                  isAuthWindowOpen.value = filteredMatchesForPrediction.isNotEmpty;
+                  isAuthWindowOpen.value =
+                      filteredMatchesForPrediction.isNotEmpty;
 
                   // 4. Update UI components
                   _recomputeCountdowns();
@@ -315,7 +344,9 @@ class PredictionController extends GetxController {
       final String status = firstMatch?['predictionStatus'] ?? 'auto_24h';
 
       if (status == 'scheduled') {
-        final openTime = parseAdminDateTime(firstMatch?['predictionOpeningTime']);
+        final openTime = parseAdminDateTime(
+          firstMatch?['predictionOpeningTime'],
+        );
         if (openTime == null || openTime.isBefore(now)) return Duration.zero;
         return openTime.difference(now);
       } else if (status == 'forced_open' || status == 'forced_closed') {
@@ -389,7 +420,10 @@ class PredictionController extends GetxController {
   void _recomputeCountdowns() {
     // 1. Guard against "Flapping" while a fetch is already in progress
     // Requirement: Do not trigger if already refreshing OR during initial bootstrap
-    if (_isTickerRefreshing || isLoading.value || isInitialPredictionsLoad.value) return;
+    if (_isTickerRefreshing ||
+        isLoading.value ||
+        isInitialPredictionsLoad.value)
+      return;
 
     final bool currentWindowState = isPredictionWindowOpen();
 
@@ -398,20 +432,22 @@ class PredictionController extends GetxController {
       print(
         '[TICKER] Prediction window just opened! Triggering automatic match refresh...',
       );
-      
+
       // Update state immediately to prevent re-triggering
       _lastWindowState = true;
       _isTickerRefreshing = true;
-      
+
       // Use silent refresh and clear flag when done
-      loadAllPredictionData(forceRefresh: true, silent: true).then((_) {
-        _isTickerRefreshing = false;
-      }).catchError((_) {
-        _isTickerRefreshing = false;
-      });
-      return; 
+      loadAllPredictionData(forceRefresh: true, silent: true)
+          .then((_) {
+            _isTickerRefreshing = false;
+          })
+          .catchError((_) {
+            _isTickerRefreshing = false;
+          });
+      return;
     }
-    
+
     // Always update the anchor state when NOT loading to ensure transition detection
     _lastWindowState = currentWindowState;
 
@@ -462,10 +498,12 @@ class PredictionController extends GetxController {
       );
       teams.clear();
     } finally {
+      _isTeamsLoading.value = false;
+      _updateMasterLoadingState();
       if (!silent) {
-        _isTeamsLoading.value = false;
-        _updateMasterLoadingState();
-        debugPrint('[REFRESHING] PredictionController: Teams loading completed');
+        debugPrint(
+          '[REFRESHING] PredictionController: Teams loading completed',
+        );
       }
     }
   }
@@ -498,16 +536,40 @@ class PredictionController extends GetxController {
   }
 
   /// Update live matches
-  Future<void> updateLiveMatches() async {
+  Future<void> updateLiveMatches({bool silent = false}) async {
     try {
-      _isMatchesLoading.value = true;
-      _updateMasterLoadingState();
+      if (!silent) {
+        _isMatchesLoading.value = true;
+        _updateMasterLoadingState();
+      }
       final liveMatches = await _predictionService.getLiveMatchUpdates();
       this.liveMatches.assignAll(liveMatches);
     } catch (e) {
       print('Error updating live matches: $e');
     } finally {
       _isMatchesLoading.value = false;
+      _updateMasterLoadingState();
+    }
+  }
+
+  /// Update match results for a specific week
+  Future<void> updateMatchResults(int week, {bool silent = false}) async {
+    try {
+      _isResultsLoading.value = true;
+      // If silent is true, we don't trigger the master loading state (keeps UI interactive)
+      if (!silent) _updateMasterLoadingState();
+
+      selectedResultsWeek.value = week;
+
+      // Silently refresh live matches whenever results week is changed
+      updateLiveMatches(silent: true);
+
+      final results = await _predictionService.getMatchResults(week);
+      matchResults.assignAll(results);
+    } catch (e) {
+      print('Error updating match results: $e');
+    } finally {
+      _isResultsLoading.value = false;
       _updateMasterLoadingState();
     }
   }
@@ -529,6 +591,16 @@ class PredictionController extends GetxController {
     } catch (e) {
       print('Error getting next gameweek: $e');
       return 2; // Default to gameweek 2
+    }
+  }
+
+  /// Get maximum gameweek with results
+  Future<int> getMaxResultsWeek() async {
+    try {
+      return await _predictionService.getMaxResultsWeek();
+    } catch (e) {
+      print('Error getting max results week: $e');
+      return await getCurrentGameweek();
     }
   }
 
@@ -624,10 +696,8 @@ class PredictionController extends GetxController {
       );
       errorMessage.value = _standardizeErrorMessage(e);
     } finally {
-      if (!silent) {
-        _isSeasonWinnerLoading.value = false;
-        _updateMasterLoadingState();
-      }
+      _isSeasonWinnerLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -765,7 +835,9 @@ class PredictionController extends GetxController {
       return result;
     } catch (e) {
       final error = e.toString();
-      print('[ERROR] PredictionController: Error creating bulk predictions: $error');
+      print(
+        '[ERROR] PredictionController: Error creating bulk predictions: $error',
+      );
       errorMessage.value = _standardizeErrorMessage(e);
 
       if (error.contains('closed') ||
@@ -833,10 +905,8 @@ class PredictionController extends GetxController {
       );
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) {
-        _isWeeklyPredictionsLoading.value = false;
-        _updateMasterLoadingState();
-      }
+      _isWeeklyPredictionsLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -882,10 +952,8 @@ class PredictionController extends GetxController {
       print('[ERROR] PredictionController: Error getting upcoming matches: $e');
       errorMessage.value = e.toString();
     } finally {
-      if (!silent) {
-        _isMatchesLoading.value = false;
-        _updateMasterLoadingState();
-      }
+      _isMatchesLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -902,7 +970,7 @@ class PredictionController extends GetxController {
 
         // 1. Filter out HIDDEN matches
         if (match['isHidden'] == true) return false;
-        
+
         // 2. Strict Per-Match Authority: Trust the backend's canPredict flag
         // if the match is in the future and open, it stays in the list
         return match['canPredict'] == true && kickoff.isAfter(now);
@@ -946,10 +1014,8 @@ class PredictionController extends GetxController {
       print('Error getting prediction stats: $e');
       errorMessage.value = _standardizeErrorMessage(e);
     } finally {
-      if (!silent) {
-        _isStatsLoading.value = false;
-        _updateMasterLoadingState();
-      }
+      _isStatsLoading.value = false;
+      _updateMasterLoadingState();
     }
   }
 
@@ -1030,9 +1096,10 @@ class PredictionController extends GetxController {
         getWeeklyMatchPredictionsByLeague(silent: true),
         getSeasonWinnerPrediction(silent: true),
         getPredictionStats(silent: true),
-        getPremierLeagueTeams(silent: silent), // Added teams loading for season winner screen
+        getPremierLeagueTeams(
+          silent: silent,
+        ), // Added teams loading for season winner screen
         getPredictionSettings(silent: true),
-        
       ]).timeout(
         const Duration(seconds: 30),
         onTimeout: () {
@@ -1052,14 +1119,14 @@ class PredictionController extends GetxController {
       predictionBootstrapError.value =
           'Unable to load prediction data. Please try again.';
     } finally {
+      _isMatchesLoading.value = false;
+      _isWeeklyPredictionsLoading.value = false;
+      _isSeasonWinnerLoading.value = false;
+      _isStatsLoading.value = false;
+      _isTeamsLoading.value = false;
+      _updateMasterLoadingState();
+
       if (!silent) {
-        // Ensure all specific flags AND the master flag are reset
-        _isMatchesLoading.value = false;
-        _isWeeklyPredictionsLoading.value = false;
-        _isSeasonWinnerLoading.value = false;
-        _isStatsLoading.value = false;
-        _isTeamsLoading.value = false;
-        _updateMasterLoadingState();
         hasBootstrappedPredictions.value = true;
         isInitialPredictionsLoad.value = false;
       }

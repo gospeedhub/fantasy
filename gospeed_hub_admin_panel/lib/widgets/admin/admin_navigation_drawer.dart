@@ -38,10 +38,7 @@ class AdminNavigationDrawer extends StatelessWidget {
           icon: Icon(Icons.dashboard),
           label: 'Dashboard',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.people),
-          label: 'Users',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.people), label: 'Users'),
         BottomNavigationBarItem(
           icon: Icon(Icons.emoji_events),
           label: 'Awards',
@@ -50,10 +47,7 @@ class AdminNavigationDrawer extends StatelessWidget {
           icon: Icon(Icons.leaderboard),
           label: 'Leaderboards',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.more_horiz),
-          label: 'More',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.more_horiz), label: 'More'),
       ],
     );
   }
@@ -72,7 +66,7 @@ class AdminNavigationDrawer extends StatelessWidget {
         return const Drawer(child: SizedBox.shrink());
       }
     }
-    
+
     final admin = authService?.currentAdmin.value;
 
     return Drawer(
@@ -82,9 +76,7 @@ class AdminNavigationDrawer extends StatelessWidget {
           // Header
           Container(
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppTheme.accentColor,
-            ),
+            decoration: BoxDecoration(color: AppTheme.accentColor),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -109,10 +101,7 @@ class AdminNavigationDrawer extends StatelessWidget {
                 ),
                 Text(
                   admin?.email ?? '',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ],
             ),
@@ -146,12 +135,12 @@ class AdminNavigationDrawer extends StatelessWidget {
                   title: 'Leaderboards',
                   index: 3,
                 ),
-                // _buildNavItem(
-                //   context,
-                //   icon: Icons.storage,
-                //   title: 'Data & Endpoints',
-                //   index: 4,
-                // ),
+                _buildNavItem(
+                  context,
+                  icon: Icons.storage,
+                  title: 'Data Management',
+                  index: 4,
+                ),
                 _buildNavItem(
                   context,
                   icon: Icons.api,
@@ -173,7 +162,7 @@ class AdminNavigationDrawer extends StatelessWidget {
                 _buildNavItem(
                   context,
                   icon: Icons.monitor,
-                  title: 'Server Metrics',
+                  title: 'Platform Health',
                   index: 8,
                 ),
                 _buildNavItem(
@@ -224,4 +213,3 @@ class AdminNavigationDrawer extends StatelessWidget {
     );
   }
 }
-

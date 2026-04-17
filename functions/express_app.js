@@ -25,6 +25,7 @@ const ReferralService = require("./services/ReferralService");
 const RegistrationService = require("./services/RegistrationService");
 const UserPointsService = require("./services/UserPointsService");
 const FCMService = require("./services/FCMService");
+const TelemetryService = require("./services/TelemetryService");
 
 let _referralService = null;
 const getReferralService = () => {
@@ -136,6 +137,16 @@ app.use((req, res, next) => {
 
     console.log(`   Duration: ${Date.now() - new Date(timestamp).getTime()}ms`);
     console.log(`   ${"=".repeat(50)}\n`);
+
+    // Record Telemetry (Sampled internally)
+    TelemetryService.recordMetric({
+      path: url,
+      method: method,
+      duration: Date.now() - new Date(timestamp).getTime(),
+      statusCode: statusCode
+    }).catch(err => {
+      // Non-fatal telemetry error
+    });
 
     originalSend.call(this, data);
   };
@@ -1045,6 +1056,8 @@ app.use("/api/admin/users", lazyRoute("./routes/admin-users"));
 
 // Admin Winners Routes
 app.use("/api/admin/winners", lazyRoute("./routes/admin-winners"));
+app.use("/api/admin/master-data", lazyRoute("./routes/admin/master_data_routes"));
+app.use("/api/admin/active-data", lazyRoute("./routes/admin/active_data_routes"));
 app.use("/api/admin/predictions", lazyRoute("./routes/admin-predictions"));
 
 // Intelligent automation features are now integrated into the existing automation routes
@@ -1070,7 +1083,7 @@ const getPremierLeagueService = () => {
 };
 
 // Start automation services
-// CRITICAL: We only start background services (listeners/schedulers) if NOT in a Cloud Functions environment.
+//  We only start background services (listeners/schedulers) if NOT in a Cloud Functions environment.
 // During 'firebase deploy', the CLI loads this file to analyze functions, which can trigger side effects.
 // We check for common Cloud Functions environment variables to detect this.
 const isCloudFunction = process.env.FUNCTIONS_EMULATOR ||
@@ -1094,7 +1107,7 @@ if (!isCloudFunction && process.env.NODE_ENV !== "test") {
   console.log("[AUTOMATION SERVICE] Skipping automation service start in Cloud Functions environment or analysis mode");
 }
 
-// CRITICAL FIX: UserPoints synchronization is now handled by DataChangeListenerService
+//  UserPoints synchronization is now handled by DataChangeListenerService
 // The existing DataChangeListenerService has been enhanced with UserPoints triggers
 
 // Premier League API endpoints initialization happens lazily in request handlers

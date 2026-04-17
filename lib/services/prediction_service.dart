@@ -183,6 +183,19 @@ class PredictionService {
     }
   }
 
+  /// Get match results for a specific week
+  Future<List<Map<String, dynamic>>> getMatchResults(int week) async {
+    try {
+      debugPrint('[REFRESHING] PredictionService: Getting match results for week $week');
+      final results = await _apiService.getMatchResults(week);
+      debugPrint('[SUCCESS] PredictionService: Retrieved ${results.length} results');
+      return results;
+    } catch (e) {
+      debugPrint('[ERROR] PredictionService: Error getting results: $e');
+      return [];
+    }
+  }
+
   /// Get current gameweek from GameweekFirestoreService
   Future<int> getCurrentGameweek() async {
     try {
@@ -226,6 +239,17 @@ class PredictionService {
         '[ERROR] PredictionService: Error getting current gameweek: $error',
       );
       return 7; // Default fallback
+    }
+  }
+
+  /// Get maximum gameweek with results from GameweekFirestoreService
+  Future<int> getMaxResultsWeek() async {
+    try {
+      final gameweekService = Get.find<GameweekFirestoreService>();
+      return gameweekService.maxResultsWeek;
+    } catch (e) {
+      print('[ERROR] PredictionService: Error getting max results week: $e');
+      return await getCurrentGameweek();
     }
   }
 

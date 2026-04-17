@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'dart:math' as math;
 import '../../theme/theme.dart';
 import '../../models/points_analysis_model.dart' as analysis;
 
-/// Performance chart widget
-/// Separates chart logic from main screen
+/// Performance chart widget with Elastic Timeline scaling
+/// Logarithmically compresses gameweek gaps to preserve space while showing time scale reliably
 class PerformanceChartWidget extends StatelessWidget {
   final List<analysis.WeeklyPerformance> weeklyPerformance;
 
@@ -13,89 +14,91 @@ class PerformanceChartWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    debugPrint(
-      '[DEBUG] PerformanceChartWidget: Building chart with ${weeklyPerformance.length} data points',
-    );
-
     if (weeklyPerformance.isEmpty) {
-      debugPrint(
-        '[WARNING] PerformanceChartWidget: No weekly performance data available',
-      );
-      return _buildEmptyState();
+      return _buildEmptyState(context);
     }
 
-    debugPrint(
-      '[INFO] PerformanceChartWidget: Weekly performance data: ${weeklyPerformance.map((w) => 'GW${w.gameweek}: ${w.points}pts').join(', ')}',
-    );
+    // Pre-calculate creative elastic coordinates for the X-axis
+    final elasticX = _calculateElasticX(weeklyPerformance);
 
     return Container(
-      height: 300,
-      padding: const EdgeInsets.all(16),
+      height: 320,
+      padding: const EdgeInsets.fromLTRB(12, 24, 16, 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.12),
+          width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Centered header
-          Center(
+          Padding(
+            padding: const EdgeInsets.only(left: 8.0, bottom: 20.0),
             child: Text(
-              'Weekly Performance Line Chart',
+              'Weekly Performance',
               style: GoogleFonts.poppins(
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.onSurface,
+                letterSpacing: 0.5,
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          // Line chart
-          Expanded(child: LineChart(_buildChartData())),
+          Expanded(
+            child: LineChart(
+              _buildChartData(context, elasticX),
+              duration: const Duration(milliseconds: 400),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Builder(
-      builder: (context) => Center(
+  /// Elastic Algorithm: Computes X coordinates based on logarithmic gap compression
+  List<double> _calculateElasticX(List<analysis.WeeklyPerformance> data) {
+    if (data.isEmpty) return [];
+    List<double> xCoords = [0.0]; // Start at origin margin
+    for (int i = 1; i < data.length; i++) {
+      int gap = data[i].gameweek - data[i - 1].gameweek;
+      // Growth: 1.0 (base) + log2(gap) - ensures progression is visible but space-efficient
+      double elasticGap = gap <= 1 ? 1.0 : 1.0 + (math.log(gap) / math.log(2));
+      xCoords.add(xCoords.last + elasticGap);
+    }
+    return xCoords;
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Container(
+      height: 300,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
+      ),
+      child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.timeline,
-              size: 48,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.auto_graph_rounded, size: 48, color: Theme.of(context).colorScheme.primary.withOpacity(0.3)),
             const SizedBox(height: 16),
             Text(
-              'No Performance Data Available',
+              'Awaiting Gameweek Stats',
               style: GoogleFonts.poppins(
-                fontSize: 16,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Performance data will appear here once team scores are available',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -103,37 +106,52 @@ class PerformanceChartWidget extends StatelessWidget {
     );
   }
 
-  LineChartData _buildChartData() {
-    // Calculate max value for proper Y-axis scaling
+  LineChartData _buildChartData(BuildContext context, List<double> elasticX) {
     final points = weeklyPerformance.map((w) => w.points).toList();
-    final maxPoints = points.isEmpty
-        ? 100
-        : points.reduce((a, b) => a > b ? a : b);
+    final maxPts = points.isEmpty ? 100 : points.reduce((a, b) => a > b ? a : b);
+    final maxY = (maxPts * 1.15).toDouble();
 
     return LineChartData(
-      gridData: FlGridData(show: true),
-      titlesData: _buildTitlesData(),
-      borderData: FlBorderData(show: true),
-      lineBarsData: [_buildLineBarData()],
-      minY: 0, // Always start Y-axis from 0
-      maxY: maxPoints * 1.1, // Add 10% buffer above max value
+      gridData: FlGridData(
+        show: true,
+        drawVerticalLine: true,
+        horizontalInterval: maxY / 5,
+        verticalInterval: 1.0,
+        getDrawingHorizontalLine: (val) => FlLine(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.06),
+          strokeWidth: 1,
+        ),
+        getDrawingVerticalLine: (val) => FlLine(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.06),
+          strokeWidth: 1,
+        ),
+      ),
+      titlesData: _buildTitlesData(context, elasticX),
+      borderData: FlBorderData(show: false),
+      lineBarsData: [_buildLineBarData(context, elasticX)],
+      minY: 0,
+      maxY: maxY,
+      minX: elasticX.first,
+      maxX: elasticX.last,
+      // Removed lineTouchData for a cleaner look unless user interacts
+      clipData: FlClipData.all(),
     );
   }
 
-  FlTitlesData _buildTitlesData() {
+  FlTitlesData _buildTitlesData(BuildContext context, List<double> elasticX) {
     return FlTitlesData(
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: 40,
+          reservedSize: 42,
           getTitlesWidget: (value, meta) {
-            return Builder(
-              builder: (context) => Text(
-                '${value.toInt()} pts',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+            if (value == 0) return const SizedBox.shrink();
+            return Text(
+              '${value.toInt()} pts',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.8),
               ),
             );
           },
@@ -142,21 +160,32 @@ class PerformanceChartWidget extends StatelessWidget {
       bottomTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: 20,
+          reservedSize: 36,
+          interval: 0.1, // Check every point
           getTitlesWidget: (value, meta) {
-            if (value.toInt() >= 1 &&
-                value.toInt() <= weeklyPerformance.length) {
-              return Builder(
-                builder: (context) => Text(
-                  'GW${value.toInt()}',
+            // Find index matching current coordinate
+            int idx = -1;
+            for (int i = 0; i < elasticX.length; i++) {
+              if ((elasticX[i] - value).abs() < 0.05) {
+                idx = i;
+                break;
+              }
+            }
+
+            if (idx != -1) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Text(
+                  'GW${weeklyPerformance[idx].gameweek}',
                   style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               );
             }
-            return const Text('');
+            return const SizedBox.shrink();
           },
         ),
       ),
@@ -165,24 +194,49 @@ class PerformanceChartWidget extends StatelessWidget {
     );
   }
 
-  LineChartBarData _buildLineBarData() {
+  LineChartBarData _buildLineBarData(BuildContext context, List<double> elasticX) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return LineChartBarData(
-      spots: weeklyPerformance.asMap().entries.map((entry) {
-        return FlSpot(entry.key.toDouble() + 1, entry.value.points.toDouble());
+      spots: weeklyPerformance.asMap().entries.map((e) {
+        return FlSpot(elasticX[e.key], e.value.points.toDouble());
       }).toList(),
       isCurved: true,
-      color: AppTheme.darkPrimaryColor,
-      barWidth: 3,
-      dotData: FlDotData(show: true),
+      curveSmoothness: 0.35,
+      preventCurveOverShooting: true,
+      color: primaryColor,
+      barWidth: 4,
+      isStrokeCapRound: true,
+      shadow: Shadow(
+        color: primaryColor.withOpacity(0.4),
+        blurRadius: 10,
+        offset: const Offset(0, 5),
+      ),
+      dotData: FlDotData(
+        show: true,
+        getDotPainter: (spot, p, bar, i) => FlDotCirclePainter(
+          radius: 5,
+          color: Colors.white,
+          strokeWidth: 3,
+          strokeColor: primaryColor,
+        ),
+      ),
       belowBarData: BarAreaData(
         show: true,
-        color: AppTheme.darkPrimaryColor.withOpacity(0.18),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            primaryColor.withOpacity(0.18),
+            primaryColor.withOpacity(0.0),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Pie chart widget for points distribution
+/// Pie chart widget for points distribution breakdown
 class PointsDistributionChart extends StatelessWidget {
   final analysis.PointsBreakdown breakdown;
   final int totalPoints;
@@ -196,149 +250,84 @@ class PointsDistributionChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (totalPoints == 0) {
-      return _buildEmptyState();
+      return _buildEmptyState(context);
     }
 
     return Container(
-      height: 300,
-      padding: const EdgeInsets.all(16),
+      height: 320,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.12),
+          width: 1.5,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         children: [
-          // Centered header
-          Center(
-            child: Text(
-              'Points Distribution',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
+          Text(
+            'Points Distribution',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.onSurface,
+              letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 16),
-          // Pie Chart
+          const SizedBox(height: 20),
           Expanded(child: PieChart(_buildPieChartData())),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyState() {
-    return Builder(
-      builder: (context) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.pie_chart,
-              size: 48,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No Data for Chart',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+  Widget _buildEmptyState(BuildContext context) {
+    return Container(
+      height: 200,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
+      ),
+      child: Center(
+        child: Text(
+          'No activity breakdown available',
+          style: GoogleFonts.poppins(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
     );
   }
 
   PieChartData _buildPieChartData() {
-    final pieChartData = [
-      PieChartSectionData(
-        value: breakdown.teamPoints.toDouble(),
-        title: 'Team\n${breakdown.teamPoints}',
-        color: Colors.blue[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: breakdown.signupBonus.toDouble(),
-        title: 'Signup\n${breakdown.signupBonus}',
-        color: Colors.green[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: breakdown.draftBonus.toDouble(),
-        title: 'Draft\n${breakdown.draftBonus}',
-        color: Colors.orange[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: breakdown.referralPoints.toDouble(),
-        title: 'Referral\n${breakdown.referralPoints}',
-        color: Colors.purple[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: breakdown.predictionPoints.toDouble(),
-        title: 'Prediction\n${breakdown.predictionPoints}',
-        color: Colors.red[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: breakdown.otherPoints.toDouble(),
-        title: 'Other\n${breakdown.otherPoints}',
-        color: Colors.grey[600]!,
-        radius: 60,
-        titleStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
-    ].where((section) => section.value > 0).toList();
+    final List<PieChartSectionData> sections = [
+      _section(breakdown.teamPoints, 'Team', Colors.blue[600]!),
+      _section(breakdown.signupBonus, 'Signup', Colors.green[600]!),
+      _section(breakdown.draftBonus, 'Draft', Colors.orange[600]!),
+      _section(breakdown.referralPoints, 'Referral', Colors.purple[600]!),
+      _section(breakdown.predictionPoints, 'Prediction', Colors.red[600]!),
+      _section(breakdown.otherPoints, 'Other', Colors.grey[600]!),
+    ].where((s) => s.value > 0).toList();
 
     return PieChartData(
-      sections: pieChartData,
+      sections: sections,
       centerSpaceRadius: 40,
-      sectionsSpace: 2,
+      sectionsSpace: 3,
+      borderData: FlBorderData(show: false),
+    );
+  }
+
+  PieChartSectionData _section(int value, String title, Color color) {
+    return PieChartSectionData(
+      value: value.toDouble(),
+      title: '$title\n$value',
+      color: color,
+      radius: 65,
+      titleStyle: GoogleFonts.poppins(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
     );
   }
 }

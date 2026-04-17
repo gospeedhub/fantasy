@@ -63,7 +63,7 @@ class ProfileController extends GetxController {
       // Set up reactive listener for UnifiedPointsController data changes
       _setupUnifiedPointsListener();
 
-      // CRITICAL: Load existing data synchronously first (from already-loaded sources)
+      //  Load existing data synchronously first (from already-loaded sources)
       _loadExistingDataSynchronously();
 
       // Then load/refresh data asynchronously if needed

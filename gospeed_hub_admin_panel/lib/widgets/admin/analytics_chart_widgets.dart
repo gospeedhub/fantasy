@@ -115,6 +115,8 @@ String formatChartDate(DateTime date, String groupBy) {
       return DateFormat.MMM().format(date);
     case 'week':
       return DateFormat('MMM d').format(date);
+    case 'hour':
+      return DateFormat('h a').format(date); 
     default: // 'day'
       return DateFormat('MMM d').format(date);
   }
@@ -150,6 +152,10 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
       // Use month key for matching
       key =
           '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}';
+    } else if (groupBy == 'hour') {
+      // Use hour key for matching
+      key =
+          '${bucket.periodStart.year}-${bucket.periodStart.month.toString().padLeft(2, '0')}-${bucket.periodStart.day.toString().padLeft(2, '0')}-${bucket.periodStart.hour.toString().padLeft(2, '0')}';
     } else {
       key = bucket.periodStart.toIso8601String();
     }
@@ -159,19 +165,18 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
   // Generate all periods in the range (inclusive of both start and end dates)
   // Always sample by day for smooth curves, regardless of groupBy
   final List<SessionAnalyticsBucket> filledBuckets = [];
-  // Use exact start date (normalized to start of day)
-  DateTime current = DateTime(
-    rangeStart.year,
-    rangeStart.month,
-    rangeStart.day,
-  );
-  // Use exact end date (normalized to start of day, then add 1 day to make it inclusive)
-  // This ensures we include the full end date even if it's at 23:59:59
-  final end = DateTime(
-    rangeEnd.year,
-    rangeEnd.month,
-    rangeEnd.day,
-  ).add(const Duration(days: 1));
+  final isHourly = groupBy == 'hour';
+
+  // Use exact start date (normalized to hour/day as appropriate)
+  DateTime current = isHourly
+      ? DateTime(rangeStart.year, rangeStart.month, rangeStart.day, rangeStart.hour)
+      : DateTime(rangeStart.year, rangeStart.month, rangeStart.day);
+
+  // Use exact end date
+  // For daily/etc, add 1 day to make inclusive. For hourly, add 1 hour to ensure current hour is included.
+  final end = isHourly
+      ? DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day, rangeEnd.hour).add(const Duration(hours: 1))
+      : DateTime(rangeEnd.year, rangeEnd.month, rangeEnd.day).add(const Duration(days: 1));
 
   // For monthly grouping, interpolate between months for smooth curves
   if (groupBy == 'month') {
@@ -304,6 +309,9 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
         final weekStart = current.subtract(Duration(days: current.weekday - 1));
         key =
             '${weekStart.year}-${weekStart.month.toString().padLeft(2, '0')}-${weekStart.day.toString().padLeft(2, '0')}';
+      } else if (groupBy == 'hour') {
+        key =
+            '${current.year}-${current.month.toString().padLeft(2, '0')}-${current.day.toString().padLeft(2, '0')}-${current.hour.toString().padLeft(2, '0')}';
       } else {
         key = current.toIso8601String();
       }
@@ -335,8 +343,8 @@ List<SessionAnalyticsBucket> _fillMissingPeriods(
         );
       }
 
-      // Always move to next day for smooth daily sampling
-      current = current.add(const Duration(days: 1));
+      // Move to next period
+      current = current.add(isHourly ? const Duration(hours: 1) : const Duration(days: 1));
     }
   }
 
@@ -374,11 +382,11 @@ SessionAnalyticsBucket _createInterpolatedBucket(
 String formatChartDateWithDay(DateTime date, String groupBy) {
   switch (groupBy) {
     case 'month':
-      return DateFormat('MMM d').format(date); // "Dec 1" for better visibility
+      return DateFormat('MMM d').format(date); // "Dec 1"
     case 'week':
       return DateFormat('E d').format(date); // "Mon 1"
-    case 'hourly':
-      return DateFormat('MMM d HH:mm').format(date); // "Dec 1 14:00"
+    case 'hour':
+      return DateFormat('h a').format(date); // "2 PM"
     default: // 'day'
       return DateFormat('MMM d').format(date); // "Dec 1"
   }
@@ -841,58 +849,60 @@ class ApiUsageTrendsChart extends StatelessWidget {
       );
     }
 
-    // Group logs by day for the chart
-    final Map<String, List<ApiUsageLog>> groupedByDay = {};
+    final duration = rangeEnd.difference(rangeStart);
+    final isHourly = duration.inHours <= 25;
+    final isWeekly = !isHourly && duration.inDays <= 8;
+
+    // Use a map to store values to ensure we have a continuous timeline
+    final Map<String, int> groupedValues = {};
+    final DateFormat keyFormat = isHourly 
+        ? DateFormat('yyyy-MM-dd HH:00') 
+        : DateFormat('yyyy-MM-dd');
+
+    // Initialize all slots with 0 to ensure "realistic" continuous line
+    if (isHourly) {
+      DateTime current = rangeStart;
+      current = DateTime(current.year, current.month, current.day, current.hour);
+      while (current.isBefore(rangeEnd) || current.isAtSameMomentAs(rangeEnd)) {
+        groupedValues[keyFormat.format(current)] = 0;
+        current = current.add(const Duration(hours: 1));
+      }
+    } else {
+      DateTime current = rangeStart;
+      current = DateTime(current.year, current.month, current.day);
+      while (current.isBefore(rangeEnd) || current.isAtSameMomentAs(rangeEnd)) {
+        groupedValues[keyFormat.format(current)] = 0;
+        current = current.add(const Duration(days: 1));
+      }
+    }
+
+    // Fill in actual data
     for (final log in logs) {
-      final dayKey = DateFormat('yyyy-MM-dd').format(log.requestTime);
-      groupedByDay.putIfAbsent(dayKey, () => []).add(log);
+      final key = keyFormat.format(log.requestTime);
+      if (groupedValues.containsKey(key)) {
+        groupedValues[key] = groupedValues[key]! + 1;
+      }
     }
 
-    final sortedDays = groupedByDay.keys.toList()..sort();
-    if (sortedDays.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.bar_chart_outlined, size: 48, color: Colors.grey[400]),
-            const SizedBox(height: 12),
-            Text(
-              'No data available',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[700],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    final sortedKeys = groupedValues.keys.toList()..sort();
+    final dataPoints = sortedKeys.map((key) => groupedValues[key]!).toList();
 
-    // Calculate daily totals
-    final dailyTotals = sortedDays.map((day) {
-      final dayLogs = groupedByDay[day]!;
-      return dayLogs.length;
-    }).toList();
-
-    final currentAvg = dailyTotals.isNotEmpty
-        ? dailyTotals.reduce((a, b) => a + b) / dailyTotals.length
+    final currentAvg = dataPoints.isNotEmpty
+        ? dataPoints.reduce((a, b) => a + b) / dataPoints.length
         : 0.0;
-    final previousAvg = dailyTotals.length > 1
-        ? dailyTotals
-                  .sublist(0, dailyTotals.length ~/ 2)
-                  .reduce((a, b) => a + b) /
-              (dailyTotals.length ~/ 2)
+    
+    final previousAvg = dataPoints.length > 1
+        ? dataPoints.sublist(0, dataPoints.length ~/ 2).reduce((a, b) => a + b) / (dataPoints.length ~/ 2)
         : currentAvg * 0.9;
 
-    final spots = dailyTotals
+    final spots = dataPoints
         .asMap()
         .entries
         .map((entry) => FlSpot(entry.key.toDouble(), entry.value.toDouble()))
         .toList();
 
-    final maxRequests = dailyTotals.isNotEmpty
-        ? dailyTotals.reduce((a, b) => a > b ? a : b).toDouble() * 1.2
+    final maxRequests = dataPoints.isNotEmpty
+        ? dataPoints.reduce((a, b) => a > b ? a : b).toDouble() * 1.5
         : 10.0;
 
     return LineChart(
@@ -902,35 +912,43 @@ class ApiUsageTrendsChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: (maxRequests / 4).clamp(1.0, double.infinity),
           getDrawingHorizontalLine: (value) =>
-              FlLine(color: Colors.grey[300]!, strokeWidth: 1),
+              FlLine(color: Colors.grey[200]!, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
-              // Dynamic interval to prevent label overlap
-              interval: sortedDays.length <= 7
+              interval: sortedKeys.length <= 8
                   ? 1
-                  : sortedDays.length <= 14
-                  ? 2
-                  : sortedDays.length <= 30
-                  ? 3
-                  : (sortedDays.length / 10).ceil().toDouble(),
+                  : sortedKeys.length <= 16
+                      ? 2
+                      : sortedKeys.length <= 32
+                          ? 4
+                          : (sortedKeys.length / 8).ceil().toDouble(),
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
-                if (index < 0 || index >= sortedDays.length) {
+                if (index < 0 || index >= sortedKeys.length) {
                   return const SizedBox.shrink();
                 }
+                
+                final date = DateTime.parse(sortedKeys[index]);
+                String label;
+                if (isHourly) {
+                  label = DateFormat('h a').format(date); // e.g., 3 PM
+                } else if (isWeekly) {
+                  label = DateFormat('E d').format(date); // e.g., Mon/15
+                } else {
+                  label = DateFormat('MMM d').format(date); // e.g., Apr/4
+                }
+
                 return Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    DateFormat(
-                      'MM/d',
-                    ).format(DateTime.parse(sortedDays[index])),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: Colors.black87,
+                    label,
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Colors.black.withOpacity(0.6),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -943,13 +961,14 @@ class ApiUsageTrendsChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 40,
               getTitlesWidget: (value, meta) {
+                if (value == meta.max) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     value.toInt().toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: Colors.black87,
+                      color: Colors.black.withOpacity(0.4),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -965,42 +984,58 @@ class ApiUsageTrendsChart extends StatelessWidget {
           ),
         ),
         minX: 0,
-        maxX: sortedDays.isEmpty ? 1 : (sortedDays.length - 1).toDouble(),
+        maxX: sortedKeys.isEmpty ? 1 : (sortedKeys.length - 1).toDouble(),
         minY: 0,
-        maxY: maxRequests,
+        maxY: maxRequests < 5 ? 5 : maxRequests,
         borderData: FlBorderData(show: false),
         lineTouchData: LineTouchData(
           enabled: true,
           handleBuiltInTouches: true,
-          touchSpotThreshold: 20, // Larger threshold for easier hover detection
+          touchSpotThreshold: 20,
           touchTooltipData: LineTouchTooltipData(
             getTooltipItems: (List<LineBarSpot> touchedSpots) {
               if (touchedSpots.isEmpty) return [];
-              return touchedSpots
-                  .map((LineBarSpot touchedSpot) {
-                    final index = touchedSpot.x.toInt();
-                    if (index < 0 || index >= sortedDays.length) {
-                      return null;
-                    }
-                    final day = sortedDays[index];
-                    final requests = dailyTotals[index];
-                    return LineTooltipItem(
-                      '${DateFormat('MMM d, yyyy').format(DateTime.parse(day))}\n$requests requests',
-                      const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+              return touchedSpots.map((LineBarSpot touchedSpot) {
+                final index = touchedSpot.x.toInt();
+                if (index < 0 || index >= sortedKeys.length) return null;
+                
+                final key = sortedKeys[index];
+                final date = DateTime.parse(key);
+                final requests = dataPoints[index];
+                
+                String dateDisplay;
+                if (isHourly) {
+                  dateDisplay = DateFormat('MMM d, h:mm a').format(date);
+                } else if (isWeekly) {
+                  dateDisplay = DateFormat('EEEE, MMM d').format(date);
+                } else {
+                  dateDisplay = DateFormat('MMM d, yyyy').format(date);
+                }
+                
+                return LineTooltipItem(
+                  '$dateDisplay\n',
+                  const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: '$requests requests',
+                      style: TextStyle(
+                        color: Colors.blue.shade100,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 11,
                       ),
-                    );
-                  })
-                  .where((item) => item != null)
-                  .cast<LineTooltipItem>()
-                  .toList();
+                    ),
+                  ],
+                );
+              }).whereType<LineTooltipItem>().toList();
             },
             getTooltipColor: (touchedSpot) => Colors.black87,
             tooltipRoundedRadius: 8,
-            tooltipPadding: const EdgeInsets.all(8),
-            tooltipMargin: 8,
+            tooltipPadding: const EdgeInsets.all(12),
+            tooltipMargin: 16,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
           ),
@@ -1014,18 +1049,26 @@ class ApiUsageTrendsChart extends StatelessWidget {
             color: Colors.blue.shade700,
             barWidth: 3,
             isStrokeCapRound: true,
-            dotData: FlDotData(show: false),
+            dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: Colors.blue.withOpacity(0.15),
+              gradient: LinearGradient(
+                colors: [
+                  Colors.blue.shade700.withOpacity(0.2),
+                  Colors.blue.shade700.withOpacity(0.0),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
+          // Background baseline average
           LineChartBarData(
             spots: spots.map((spot) => FlSpot(spot.x, previousAvg)).toList(),
-            isCurved: true,
-            color: Colors.grey[500]!,
-            barWidth: 2,
-            dotData: FlDotData(show: false),
+            isCurved: false,
+            color: Colors.grey.withOpacity(0.3),
+            barWidth: 1.5,
+            dotData: const FlDotData(show: false),
             dashArray: [5, 5],
           ),
         ],

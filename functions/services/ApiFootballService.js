@@ -650,53 +650,62 @@ class ApiFootballService {
         return [];
       }
 
-      // Process each team's players
-      const allPlayerStats = [];
-
-      data.response.forEach((teamData) => {
-        const teamId = teamData.team.id;
-        const teamName = teamData.team.name;
-
-        teamData.players.forEach((playerData) => {
-          const player = playerData.player;
-          const stats = playerData.statistics[0]; // Take first statistics object
-
-          if (!stats) return;
-
-          allPlayerStats.push({
-            playerId: player.id,
-            name: player.name,
-            teamId: teamId,
-            teamName: teamName,
-            matchId: fixtureId,
-            minutes: stats.games.minutes || 0,
-            goals: stats.goals.total || 0,
-            assists: stats.goals.assists || 0,
-            shotsOnTarget: stats.shots.on || 0,
-            keyPasses: stats.passes.key || 0,
-            cleanSheet: stats.goals.conceded === 0 && stats.games.minutes >= 60, // Basic clean sheet logic
-            tackles: stats.tackles.total || 0,
-            blocks: stats.tackles.blocks || 0,
-            interceptions: stats.tackles.interceptions || 0,
-            clearances: stats.tackles.clearances || 0,
-            saves: stats.goals.saves || 0,
-            penaltySaves: stats.penalty.saved || 0,
-            goalsAgainst: stats.goals.conceded || 0,
-            yellowCards: stats.cards.yellow || 0,
-            redCards: stats.cards.red || 0,
-            ownGoals: stats.goals.owngoals || 0,
-            penaltyMissed: stats.penalty.missed || 0,
-            rating: stats.games.rating || "0.0",
-          });
-        });
-      });
-
-      console.log(`[SUCCESS] API-Football: Processed ${allPlayerStats.length} player stats for fixture ${fixtureId}`);
-      return allPlayerStats;
+      return this._processRawPlayerStats(data.response, fixtureId);
     } catch (error) {
       console.error(`[ERROR] API-Football: Error fetching fixture player statistics for ${fixtureId}:`, error.message);
       throw error;
     }
+  }
+
+  /**
+   * Internal helper to process raw player statistics from API-Football
+   * @private
+   */
+  _processRawPlayerStats(response, fixtureId) {
+    if (!Array.isArray(response)) return [];
+
+    const allPlayerStats = [];
+
+    response.forEach((teamData) => {
+      const teamId = teamData.team.id;
+      const teamName = teamData.team.name;
+
+      teamData.players.forEach((playerData) => {
+        const player = playerData.player;
+        const stats = playerData.statistics[0]; // Take first statistics object
+
+        if (!stats) return;
+
+        allPlayerStats.push({
+          playerId: player.id,
+          name: player.name,
+          teamId: teamId,
+          teamName: teamName,
+          matchId: fixtureId,
+          minutes: stats.games.minutes || 0,
+          goals: stats.goals.total || 0,
+          assists: stats.goals.assists || 0,
+          shotsOnTarget: stats.shots.on || 0,
+          keyPasses: stats.passes.key || 0,
+          cleanSheet: stats.goals.conceded === 0 && stats.games.minutes >= 60, // Basic clean sheet logic
+          tackles: stats.tackles.total || 0,
+          blocks: stats.tackles.blocks || 0,
+          interceptions: stats.tackles.interceptions || 0,
+          clearances: stats.tackles.clearances || 0,
+          saves: stats.goals.saves || 0,
+          penaltySaves: stats.penalty.saved || 0,
+          goalsAgainst: stats.goals.conceded || 0,
+          yellowCards: stats.cards.yellow || 0,
+          redCards: stats.cards.red || 0,
+          ownGoals: stats.goals.owngoals || 0,
+          penaltyMissed: stats.penalty.missed || 0,
+          rating: stats.games.rating || "0.0",
+        });
+      });
+    });
+
+    console.log(`[PROCESS-STATS] Processed ${allPlayerStats.length} player stats for fixture ${fixtureId}`);
+    return allPlayerStats;
   }
 
   /**
@@ -712,32 +721,87 @@ class ApiFootballService {
         return null;
       }
 
-      const fixture = data.response[0];
-      const dateValue = fixture.fixture.date || "";
-      const gameweekValue = this.extractGameweek(fixture.league.round);
+      const fixtureData = data.response[0];
+      const dateValue = fixtureData.fixture.date || "";
+      const gameweekValue = this.extractGameweek(fixtureData.league.round);
+
+      // Extract statistics and players if present in the unified response
+      const matchStats = fixtureData.statistics ? this._processRawTeamStats(fixtureData.statistics) : null;
+      const playerStats = fixtureData.players ? this._processRawPlayerStats(fixtureData.players, fixtureId) : null;
 
       return {
-        id: fixture.fixture.id,
-        homeTeamId: fixture.teams.home.id,
-        awayTeamId: fixture.teams.away.id,
-        homeTeamName: fixture.teams.home.name,
-        awayTeamName: fixture.teams.away.name,
-        homeTeamScore: fixture.goals.home,
-        awayTeamScore: fixture.goals.away,
+        id: fixtureData.fixture.id,
+        homeTeamId: fixtureData.teams.home.id,
+        awayTeamId: fixtureData.teams.away.id,
+        homeTeamName: fixtureData.teams.home.name,
+        awayTeamName: fixtureData.teams.away.name,
+        homeTeamScore: fixtureData.goals.home,
+        awayTeamScore: fixtureData.goals.away,
         date: dateValue,
         kickoff: dateValue,
-        status: fixture.fixture.status, // Object containing .short, .long, .elapsed
-        venue: fixture.fixture.venue?.name || "",
-        referee: fixture.fixture.referee || "",
+        status: fixtureData.fixture.status, // Object containing .short, .long, .elapsed
+        venue: fixtureData.fixture.venue?.name || "",
+        referee: fixtureData.fixture.referee || "",
         gameweek: gameweekValue,
         week: gameweekValue,
-        season: fixture.league.season || null,
-        leagueId: fixture.league.id || this.leagueId,
+        season: fixtureData.league.season || null,
+        leagueId: fixtureData.league.id || this.leagueId,
+        // High-efficiency fields
+        matchStats: matchStats,
+        playerStats: playerStats,
       };
     } catch (error) {
       console.error(`[ERROR] API-Football: Error fetching fixture details for ${fixtureId}:`, error.message);
       throw error;
     }
+  }
+
+  /**
+   * Get match statistics (Corners, Shots, etc.)
+   * @param {number} fixtureId
+   */
+  async getFixtureStatistics(fixtureId) {
+    try {
+      const data = await this.makeRequest("/fixtures/statistics", {
+        fixture: fixtureId,
+      });
+
+      if (!data || !data.response || data.response.length === 0) {
+        return { homeCorners: 0, awayCorners: 0, totalCorners: 0 };
+      }
+
+      return this._processRawTeamStats(data.response);
+    } catch (error) {
+      console.error(`[ERROR] API-Football: Error fetching statistics for ${fixtureId}:`, error.message);
+      return { homeCorners: 0, awayCorners: 0, totalCorners: 0 };
+    }
+  }
+
+  /**
+   * Internal helper to process raw team statistics from API-Football
+   * @private
+   */
+  _processRawTeamStats(statistics) {
+    if (!Array.isArray(statistics) || statistics.length === 0) {
+      return { homeCorners: 0, awayCorners: 0, totalCorners: 0 };
+    }
+
+    // API-Football returns stats per team
+    // statistics[0] is home, statistics[1] is away
+    const homeStats = statistics[0]?.statistics || [];
+    const awayStats = statistics[1]?.statistics || [];
+
+    const homeCornersStat = homeStats.find((s) => s.type === "Corner Kicks");
+    const awayCornersStat = awayStats.find((s) => s.type === "Corner Kicks");
+
+    const homeCorners = homeCornersStat ? (homeCornersStat.value || 0) : 0;
+    const awayCorners = awayCornersStat ? (awayCornersStat.value || 0) : 0;
+
+    return {
+      homeCorners,
+      awayCorners,
+      totalCorners: homeCorners + awayCorners,
+    };
   }
 
   /**
@@ -907,7 +971,7 @@ class ApiFootballService {
 
   /**
    * Get currently live Premier League fixtures
-   * This is a highly optimized call used for real-time updates
+   * This is a direct call for real-time updates
    */
   async getLiveFixtures() {
     try {
@@ -940,6 +1004,22 @@ class ApiFootballService {
       const dateValue = fixture.fixture.date || "";
       const gameweekValue = this.extractGameweek(fixture.league.round);
 
+      // Extract corner statistics if available in the response
+      let matchStats = null;
+      if (fixture.statistics && Array.isArray(fixture.statistics) && fixture.statistics.length >= 2) {
+        const homeStats = fixture.statistics[0]?.statistics || [];
+        const awayStats = fixture.statistics[1]?.statistics || [];
+
+        const hCorners = homeStats.find((s) => s.type === "Corner Kicks")?.value || 0;
+        const aCorners = awayStats.find((s) => s.type === "Corner Kicks")?.value || 0;
+
+        matchStats = {
+          homeCorners: hCorners,
+          awayCorners: aCorners,
+          totalCorners: hCorners + aCorners,
+        };
+      }
+
       return {
         id: fixture.fixture.id,
         homeTeamId: fixture.teams.home.id,
@@ -955,6 +1035,7 @@ class ApiFootballService {
         gameweek: gameweekValue,
         season: fixture.league.season,
         leagueLogo: fixture.league.logo || null,
+        matchStats: matchStats, // Include corner stats if present
         updatedAt: new Date().toISOString(),
       };
     });

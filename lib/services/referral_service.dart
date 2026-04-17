@@ -35,6 +35,23 @@ class ReferralService {
     return _firestore.collection('referralHierarchy').doc(userId).snapshots();
   }
 
+  /// Fetch referral network entries stored in the scalable subcollection.
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getNetworkEntries({
+    required String userId,
+    required int level,
+    required int limit,
+  }) async {
+    return (await _firestore
+            .collection('referralHierarchy')
+            .doc(userId)
+            .collection('network')
+            .where('level', isEqualTo: level)
+            .orderBy('createdAt', descending: true)
+            .limit(limit)
+            .get())
+        .docs;
+  }
+
   /// Stream recent referrals
   Stream<List<ReferralModel>> streamRecentReferrals(String userId) {
     return _firestore
@@ -52,7 +69,7 @@ class ReferralService {
   /// Get referral statistics (Legacy fallback)
   Future<ReferralStatsModel?> getReferralStats(String userId) async {
     final data = await _apiService.getReferralStats(userId);
-    return data != null ? ReferralStatsModel.fromMap(data) : null;
+    return ReferralStatsModel.fromMap(data);
   }
 
   /// Get referral hierarchy

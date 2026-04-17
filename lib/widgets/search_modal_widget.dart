@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 import '../theme/theme.dart';
 import '../utils/responsive.dart';
+import '../constants/firestore_collections.dart';
+import 'package:get/get.dart';
+import '../controllers/firebase_fantasy_rankings_controller.dart';
+import '../services/gameweek_firestore_service.dart';
 
 class SearchModalWidget extends StatefulWidget {
   final String selectedViewType;
@@ -32,6 +38,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _searchResults = [];
   bool _isSearching = false;
+  Timer? _searchDebounce;
 
   // Swipe to dismiss variables
   double _dragOffset = 0.0;
@@ -70,47 +77,155 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
   void dispose() {
     _animationController.dispose();
     _searchController.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
-  void _performSearch() {
-    final query = _searchController.text.trim();
+  void _onSearchChanged(String value) {
+    if (_searchDebounce?.isActive ?? false) _searchDebounce!.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      _performSearch();
+    });
+  }
+
+  Future<void> _performSearch() async {
+    final String query = _searchController.text.trim();
     if (query.isEmpty) {
-      setState(() {
-        _searchResults = [];
-      });
+      if (mounted) {
+        setState(() {
+          _searchResults = [];
+          _isSearching = false;
+        });
+      }
       return;
     }
 
-    setState(() {
-      _isSearching = true;
-    });
-
-    // Simulate search delay for better UX
-    Future.delayed(const Duration(milliseconds: 300), () {
-      // Search in the current context (seasonal or weekly)
-      final results = widget.leaderboard.where((player) {
-        // Handle different data structures for weekly vs seasonal
-        final name = player["name"] ?? player["userDisplayName"] ?? "";
-        final team = player["team"] ?? player["teamName"] ?? "";
-        final rank = player["rank"]?.toString() ?? "";
-        final rating = player["rating"]?.toString() ?? "";
-        final points = player["totalPoints"]?.toString() ?? "";
-        final seasonPoints = player["totalSeasonPoints"]?.toString() ?? "";
-
-        return name.toLowerCase().contains(query.toLowerCase()) ||
-            team.toLowerCase().contains(query.toLowerCase()) ||
-            rank.contains(query) ||
-            rating.contains(query) ||
-            points.contains(query) ||
-            seasonPoints.contains(query);
-      }).toList();
-
+    if (mounted) {
       setState(() {
-        _searchResults = results;
-        _isSearching = false;
+        _isSearching = true;
       });
-    });
+    }
+
+    // 1. Search in local results first (immediate feedback)
+    final List<Map<String, dynamic>> localResults = widget.leaderboard.where((player) {
+      final String name = (player["name"] ?? player["userDisplayName"] ?? "").toString().toLowerCase();
+      final String team = (player["team"] ?? player["teamName"] ?? "").toString().toLowerCase();
+      final String q = query.toLowerCase();
+      return name.contains(q) || team.contains(q);
+    }).toList();
+
+    // 2. Prepare merged results map
+    final Map<String, Map<String, dynamic>> uniqueResults = {};
+    for (var r in localResults) {
+      final String id = (r["userId"] ?? r["uid"] ?? "").toString();
+      if (id.isNotEmpty) uniqueResults[id] = r;
+    }
+
+    try {
+      if (widget.selectedViewType == 'weekly') {
+        // --- WEEKLY: Pull from pre-calculated rankings ---
+        final GameweekFirestoreService gService = Get.find<GameweekFirestoreService>();
+        final String season = gService.currentSeason.replaceAll('/', '-');
+
+        if (season.isNotEmpty) {
+          final String docId = '${widget.selectedWeek}_$season';
+          final DocumentSnapshot doc = await FirebaseFirestore.instance
+              .collection(FirestoreCollections.gameweekRankings)
+              .doc(docId)
+              .get();
+
+          if (doc.exists) {
+            final Map<String, dynamic>? data = doc.data() as Map<String, dynamic>?;
+            final List<dynamic> list = data?['rankings'] as List<dynamic>? ?? [];
+
+            for (var entry in list) {
+              if (entry is Map<String, dynamic>) {
+                final String uid = (entry['userId'] ?? '').toString();
+                final String uname = (entry['displayName'] ?? entry['userDisplayName'] ?? 'Unknown').toString();
+                final String tname = (entry['teamName'] ?? 'No Team').toString();
+
+                if (uid.isNotEmpty && (uname.toLowerCase().contains(query.toLowerCase()) || tname.toLowerCase().contains(query.toLowerCase()))) {
+                  if (!uniqueResults.containsKey(uid)) {
+                    uniqueResults[uid] = {
+                      "userId": uid,
+                      "name": uname,
+                      "userDisplayName": uname,
+                      "team": tname,
+                      "teamName": tname,
+                      "rank": (entry['rank'] as num?)?.toInt() ?? 0,
+                      "totalPoints": (entry['totalPoints'] as num?)?.toInt() ?? 0,
+                      "gameweekPoints": (entry['gameweekPoints'] as num?)?.toInt() ?? 0,
+                      "rating": (entry['gameweekPoints'] as num?)?.toInt() ?? 0,
+                    };
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        // --- SEASONAL: Pull from global userPoints ---
+        final CollectionReference<Map<String, dynamic>> rankingsRef = 
+            FirebaseFirestore.instance.collection(FirestoreCollections.userPoints);
+
+        final String tcQuery = query.isNotEmpty 
+            ? query[0].toUpperCase() + query.substring(1).toLowerCase() 
+            : query;
+        final String lcQuery = query.toLowerCase();
+
+        final snapshotsArr = await Future.wait([
+          rankingsRef.where('displayName', isGreaterThanOrEqualTo: query).where('displayName', isLessThanOrEqualTo: '$query\uf8ff').limit(20).get(),
+          if (tcQuery != query) rankingsRef.where('displayName', isGreaterThanOrEqualTo: tcQuery).where('displayName', isLessThanOrEqualTo: '$tcQuery\uf8ff').limit(20).get(),
+          if (lcQuery != query && lcQuery != tcQuery) rankingsRef.where('displayName', isGreaterThanOrEqualTo: lcQuery).where('displayName', isLessThanOrEqualTo: '$lcQuery\uf8ff').limit(20).get(),
+        ]);
+
+        for (var snapshot in snapshotsArr) {
+          for (var doc in snapshot.docs) {
+            final Map<String, dynamic> data = doc.data();
+            final String id = doc.id;
+
+            if (!uniqueResults.containsKey(id)) {
+              final String uname = (data['displayName'] ?? 'Unknown User').toString();
+              final String tname = (data['teamName'] ?? 'No Team').toString();
+              final int points = (data['totalPoints'] as num?)?.toInt() ?? 0;
+              final int rank = (data['rank'] as num?)?.toInt() ?? 0;
+
+              uniqueResults[id] = {
+                "userId": id,
+                "name": uname,
+                "userDisplayName": uname,
+                "team": tname,
+                "teamName": tname,
+                "rank": rank,
+                "totalPoints": points,
+                "rating": points,
+              };
+            }
+          }
+        }
+      }
+
+      // Final state update
+      if (mounted) {
+        setState(() {
+          _searchResults = uniqueResults.values.toList();
+          _searchResults.sort((a, b) {
+            final int rA = (a["rank"] as num?)?.toInt() ?? 999999;
+            final int rB = (b["rank"] as num?)?.toInt() ?? 999999;
+            return rA.compareTo(rB);
+          });
+          _isSearching = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('[ERROR] SearchModal: Global search failed: $e');
+      if (mounted) {
+        setState(() {
+          _searchResults = localResults;
+          _isSearching = false;
+        });
+      }
+    }
   }
 
   void _clearSearch() {
@@ -330,9 +445,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
       width: double.infinity,
       child: TextField(
         controller: _searchController,
-        onChanged: (_) {
-          _performSearch(); // Only update modal results
-        },
+        onChanged: _onSearchChanged,
         style: GoogleFonts.poppins(
           fontSize: Responsive.responsiveFontSize(
             context,
@@ -614,7 +727,7 @@ class _SearchModalWidgetState extends State<SearchModalWidget>
                             ? 48.0
                             : 56.0,
                         child: Text(
-                          isNoDataUser || isNotFoundUser
+                          isNoDataUser || isNotFoundUser || (player["rank"] as int? ?? 0) == 0
                               ? "--"
                               : player["rank"].toString().padLeft(2, '0'),
                           style: GoogleFonts.poppins(

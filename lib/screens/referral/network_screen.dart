@@ -102,12 +102,6 @@ class NetworkScreen extends GetView<ReferralController> {
 
 
 
-                    // Deleted Accounts Section
-                    if (controller.deletedUsers.isNotEmpty) ...[
-                      const SizedBox(height: 32),
-                      _buildDeletedSection(context),
-                    ],
-
                     if (isLoading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
@@ -189,13 +183,12 @@ class NetworkScreen extends GetView<ReferralController> {
 
   Widget _buildUserNode(BuildContext context, String uid, int level) {
     final user = controller.networkUsers[uid];
-    final isDeleted = controller.deletedUsers.containsKey(uid);
     final stats = controller.stats.value;
     final cachedName = stats?.network.userNames[uid];
     
-    final displayName = isDeleted
-        ? (controller.deletedUsers[uid] ?? 'Deleted Account')
-        : (user?.displayName ?? cachedName ?? 'Loading...');
+    // Primary (and intended) source of names: current user's referralHierarchy.userNames map.
+    // We intentionally do NOT show "Deleted Account" here.
+    final displayName = cachedName ?? user?.displayName ?? 'Account deleted';
 
     final inviterName = level > 1 ? controller.getInviterName(uid) : null;
 
@@ -211,16 +204,14 @@ class NetworkScreen extends GetView<ReferralController> {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
-          backgroundColor: isDeleted
-              ? Colors.grey.withOpacity(0.1)
-              : AppTheme.accentColor.withOpacity(0.1),
+          backgroundColor: AppTheme.accentColor.withOpacity(0.1),
           backgroundImage: user?.photoURL != null
               ? NetworkImage(user!.photoURL!)
               : null,
           child: user?.photoURL == null
               ? Icon(
-                  isDeleted ? Icons.person_off : Icons.person,
-                  color: isDeleted ? Colors.grey : AppTheme.accentColor,
+                  Icons.person,
+                  color: AppTheme.accentColor,
                 )
               : null,
         ),
@@ -229,19 +220,8 @@ class NetworkScreen extends GetView<ReferralController> {
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.bold,
             fontSize: Responsive.responsiveFontSize(context, mobile: 16, tablet: 17, desktop: 18),
-            color: isDeleted ? Theme.of(context).colorScheme.onSurfaceVariant : null,
           ),
         ),
-        subtitle: isDeleted
-            ? Text(
-                'Account Deleted',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-              )
-            : null,
         trailing: inviterName != null
             ? Container(
                 constraints: const BoxConstraints(maxWidth: 120),
@@ -305,15 +285,14 @@ class NetworkScreen extends GetView<ReferralController> {
           final isLast = index == limitedUids.length - 1;
 
           final user = controller.networkUsers[uid];
-          final isDeleted = controller.deletedUsers.containsKey(uid);
           final stats = controller.stats.value;
           final cachedName = stats?.network.userNames[uid];
           
-          final displayName = isDeleted
-              ? (controller.deletedUsers[uid] ?? 'Deleted Account')
-              : (user?.displayName ?? cachedName ?? 'Loading...');
+          // Primary (and intended) source of names: current user's referralHierarchy.userNames map.
+          // We intentionally do NOT show "Deleted Account" here.
+          final displayName = cachedName ?? user?.displayName ?? 'Account deleted';
 
-          final inviterName = controller.getInviterName(uid) ?? 'Unknown';
+          final inviterName = controller.getInviterName(uid) ?? 'Account deleted';
 
           return Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -342,16 +321,14 @@ class NetworkScreen extends GetView<ReferralController> {
                     children: [
                       CircleAvatar(
                         radius: 14,
-                        backgroundColor: isDeleted
-                            ? Colors.grey.withOpacity(0.1)
-                            : AppTheme.accentColor.withOpacity(0.1),
+                        backgroundColor: AppTheme.accentColor.withOpacity(0.1),
                         backgroundImage: user?.photoURL != null
                             ? NetworkImage(user!.photoURL!)
                             : null,
                         child: user?.photoURL == null
                             ? Icon(
-                                isDeleted ? Icons.person_off : Icons.person,
-                                color: isDeleted ? Colors.grey : AppTheme.accentColor,
+                                Icons.person,
+                                color: AppTheme.accentColor,
                                 size: 14,
                               )
                             : null,
@@ -363,7 +340,6 @@ class NetworkScreen extends GetView<ReferralController> {
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
-                            color: isDeleted ? AppTheme.textSecondary : null,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -439,32 +415,6 @@ class NetworkScreen extends GetView<ReferralController> {
   }
 
 
-
-  Widget _buildDeletedSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              'Users who deleted their account',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold,
-                color: Colors.redAccent,
-                fontSize: 16,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ...controller.deletedUsers.keys.map(
-          (uid) => _buildUserNode(context, uid, 0),
-        ),
-      ],
-    );
-  }
 
   Widget _buildEmptyState(BuildContext context) {
     return Center(

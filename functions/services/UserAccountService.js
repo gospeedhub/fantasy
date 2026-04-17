@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 /**
  * Comprehensive list of all collections that contain user data
@@ -227,7 +228,7 @@ class UserAccountService {
           await doc.ref.update({
             rankings: filtered,
             totalParticipants: filtered.length,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
           });
           console.log(`[CLEANUP] UserAccountService: Removed user ${userId} from seasonal rankings doc: ${doc.id}`);
         }
@@ -244,7 +245,7 @@ class UserAccountService {
           await doc.ref.update({
             rankings: filtered,
             totalParticipants: filtered.length,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
           });
           console.log(`[CLEANUP] UserAccountService: Removed user ${userId} from gameweek rankings doc: ${doc.id}`);
         }
@@ -257,3 +258,4 @@ class UserAccountService {
 }
 
 module.exports = UserAccountService;
+module.exports.USER_DATA_COLLECTIONS = USER_DATA_COLLECTIONS;

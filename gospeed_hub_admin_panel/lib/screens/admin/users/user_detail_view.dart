@@ -1811,54 +1811,61 @@ class UserDetailView extends StatelessWidget {
     BuildContext context,
     UserDetailController controller,
   ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          dropdownMenuTheme: DropdownMenuThemeData(
-            menuStyle: MenuStyle(
-              backgroundColor: WidgetStateProperty.all(Colors.white),
-            ),
-          ),
+    return Obx(() {
+      final currentGw = controller.currentGameweek.value;
+      
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.grey[100],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey[300]!),
         ),
-        child: DropdownButton<String>(
-          value: controller.chartRangeFilter.value,
-          underline: Container(),
-          isDense: true,
-          dropdownColor: Colors.white,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[900],
-            fontWeight: FontWeight.w500,
-          ),
-          items: [
-            const DropdownMenuItem(value: 'all', child: Text('All')),
-            const DropdownMenuItem(value: 'last20', child: Text('Last 20')),
-            const DropdownMenuItem(value: 'last10', child: Text('Last 10')),
-            const DropdownMenuItem(value: 'last5', child: Text('Last 5')),
-            const DropdownMenuItem(
-              value: 'custom',
-              child: Text('Custom Range'),
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            dropdownMenuTheme: DropdownMenuThemeData(
+              menuStyle: MenuStyle(
+                backgroundColor: WidgetStateProperty.all(Colors.white),
+              ),
             ),
-          ],
-          onChanged: (value) {
-            if (value != null) {
-              if (value == 'custom') {
-                _showCustomGameweekRangeDialog(context, controller);
-              } else {
-                controller.clearCustomRange();
-                controller.chartRangeFilter.value = value;
+          ),
+          child: DropdownButton<String>(
+            value: controller.chartRangeFilter.value,
+            underline: Container(),
+            isDense: true,
+            dropdownColor: Colors.white,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[900],
+              fontWeight: FontWeight.w500,
+            ),
+            items: [
+              const DropdownMenuItem(value: 'all', child: Text('All')),
+              if (currentGw >= 20)
+                const DropdownMenuItem(value: 'last20', child: Text('Last 20')),
+              if (currentGw >= 10)
+                const DropdownMenuItem(value: 'last10', child: Text('Last 10')),
+              if (currentGw >= 5)
+                const DropdownMenuItem(value: 'last5', child: Text('Last 5')),
+              const DropdownMenuItem(
+                value: 'custom',
+                child: Text('Custom Range'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                if (value == 'custom') {
+                  _showCustomGameweekRangeDialog(context, controller);
+                } else {
+                  controller.clearCustomRange();
+                  controller.chartRangeFilter.value = value;
+                }
               }
-            }
-          },
+            },
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   void _showCustomGameweekRangeDialog(
@@ -2152,11 +2159,15 @@ class UserDetailView extends StatelessWidget {
       LineChartData(
         gridData: FlGridData(
           show: true,
-          drawVerticalLine: false,
+          drawVerticalLine: true,
+          verticalInterval: weeklyPerformance.length <= 10 ? 1 : (weeklyPerformance.length / 7).ceil().toDouble(),
           horizontalInterval: maxPoints > 0
               ? (maxPoints / 5).ceil().toDouble()
               : 20,
           getDrawingHorizontalLine: (value) {
+            return FlLine(color: Colors.grey[200]!, strokeWidth: 1);
+          },
+          getDrawingVerticalLine: (value) {
             return FlLine(color: Colors.grey[200]!, strokeWidth: 1);
           },
         ),
@@ -2179,22 +2190,30 @@ class UserDetailView extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 20,
+              reservedSize: 22,
+              interval: weeklyPerformance.length <= 10 ? 1 : (weeklyPerformance.length / 7).ceil().toDouble(),
               getTitlesWidget: (value, meta) {
+                // Return empty string for fractional values to avoid repetitive labels
+                if (value % 1 != 0) return const SizedBox.shrink();
+                
                 final index = value.toInt() - 1;
                 if (index >= 0 && index < weeklyPerformance.length) {
                   final gameweek =
                       weeklyPerformance[index]['gameweek'] as int? ??
                       (index + 1);
-                  return Text(
-                    'GW$gameweek',
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: Colors.grey[600],
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'GW$gameweek',
+                      style: GoogleFonts.poppins(
+                        fontSize: 9,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   );
                 }
-                return const Text('');
+                return const SizedBox.shrink();
               },
             ),
           ),
@@ -2236,8 +2255,10 @@ class UserDetailView extends StatelessWidget {
             ),
           ),
         ],
+        minX: 1,
+        maxX: weeklyPerformance.length.toDouble(),
         minY: 0,
-        maxY: maxPoints * 1.1, // Add 10% buffer above max value
+        maxY: maxPoints > 0 ? maxPoints * 1.2 : 100, // Add 20% buffer above max value
         lineTouchData: LineTouchData(
           enabled: true,
           handleBuiltInTouches: true,

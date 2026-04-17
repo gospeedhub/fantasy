@@ -147,13 +147,13 @@ class PresenceService extends GetxService {
       if (call.method == 'onBackground') {
         print('[PresenceService] Native BACKGROUND signal received');
         if (_currentUserId != null) {
-            _setRtdbOffline();
+          _setRtdbOffline();
           _markOfflineImmediate();
         }
       } else if (call.method == 'onForeground') {
         print('[PresenceService] Native FOREGROUND signal received');
         if (_currentUserId != null) {
-            _setRtdbOnline();
+          _setRtdbOnline();
           _markOnline();
         }
       }
@@ -226,7 +226,7 @@ class PresenceService extends GetxService {
       return;
     }
 
-    // CRITICAL: Validate user before tracking presence
+    //  Validate user before tracking presence
     final isAuthorized = await _validateUserAuthorization(user.uid);
     if (!isAuthorized) {
       print(
@@ -265,7 +265,7 @@ class PresenceService extends GetxService {
   Future<void> _startTracking(String uid) async {
     print('[PresenceService] _startTracking called for: $uid');
 
-    // CRITICAL: Validate user before tracking presence
+    //  Validate user before tracking presence
     final currentUser = _auth.currentUser;
     if (currentUser == null || currentUser.uid != uid) {
       print(
@@ -284,7 +284,7 @@ class PresenceService extends GetxService {
     _currentUserId = uid;
     await _initRtdbPresence(uid);
 
-    // CRITICAL: Sync UID to native for termination hook on app start
+    //  Sync UID to native for termination hook on app start
     await _syncUidToNative(uid);
 
     // Mark online immediately when tracking starts (app is active)
@@ -386,7 +386,7 @@ class PresenceService extends GetxService {
 
     print('[PresenceService] [INFO] IMMEDIATE offline for user: $uid');
 
-    // CRITICAL: Update Firestore immediately (fire and forget)
+    //  Update Firestore immediately (fire and forget)
     final docRef = _firestore.collection(FirestoreCollections.users).doc(uid);
     docRef
         .update({

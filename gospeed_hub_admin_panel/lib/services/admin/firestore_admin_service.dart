@@ -250,6 +250,65 @@ class FirestoreAdminService extends GetxService {
         });
   }
 
+  /// Get active season teams stream
+  Stream<List<Map<String, dynamic>>> getActiveTeamsStream() {
+    return _firestore.collection('teams').orderBy('name').snapshots().map((
+      snapshot,
+    ) {
+      return snapshot.docs.map((doc) {
+        final Map<String, dynamic> data = doc.data();
+        return <String, dynamic>{'id': doc.id, ...data};
+      }).toList();
+    });
+  }
+
+  /// Get active season players stream (filtered by teamId if provided)
+  Stream<List<Map<String, dynamic>>> getActivePlayersStream({String? teamId}) {
+    Query query = _firestore.collection('players');
+    if (teamId != null) {
+      query = query.where('teamId', isEqualTo: teamId);
+    }
+
+    return query.orderBy('name').snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+        return <String, dynamic>{'id': doc.id, ...data};
+      }).toList();
+    });
+  }
+
+  /// Get league standings stream for the current season
+  Stream<List<Map<String, dynamic>>> getStandingsStream({
+    String seasonId = '2025_26',
+  }) {
+    return _firestore
+        .collection('standings')
+        .doc(seasonId)
+        .collection('teams')
+        .orderBy('position')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs.map((doc) {
+            final Map<String, dynamic> data = doc.data();
+            return <String, dynamic>{'id': doc.id, ...data};
+          }).toList();
+        });
+  }
+
+  /// Get season-long statistics for a specific player
+  Stream<Map<String, dynamic>?> getPlayerStatisticsStream(
+    String playerId, {
+    String seasonId = '2025_26',
+  }) {
+    return _firestore
+        .collection('players')
+        .doc(playerId)
+        .collection('statistics')
+        .doc(seasonId)
+        .snapshots()
+        .map((doc) => doc.exists ? doc.data() : null);
+  }
+
   @override
   void onClose() {
     _cache.clear();

@@ -4,7 +4,7 @@ class CronJob {
   final String jobId;
   final String jobName;
   final String description;
-  final String schedule; // Cron expression
+  final String schedule;
   final String? scheduleDescription; // Human-readable schedule description
   final bool isActive;
   final DateTime? lastExecutionTime;
@@ -102,9 +102,9 @@ class CronJob {
 
     return CronJob(
       jobId: json['jobId'] as String,
-      jobName: json['jobName'] as String,
+      jobName: json['jobName'] as String? ?? json['jobId'] as String,
       description: json['description'] as String? ?? '',
-      schedule: json['schedule'] as String,
+      schedule: json['schedule'] as String? ?? '',
       scheduleDescription: json['scheduleDescription'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       lastExecutionTime: _parseDate(json['lastExecutionTime']),

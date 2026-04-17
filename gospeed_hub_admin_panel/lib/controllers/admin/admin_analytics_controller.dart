@@ -191,9 +191,9 @@ class AdminAnalyticsController extends GetxController {
     }
     // Update selectedGroup based on range
     if (value == 'hourly') {
-      selectedGroup.value = 'hourly';
+      selectedGroup.value = 'hour';
     } else if (value == 'daily') {
-      selectedGroup.value = 'day';
+      selectedGroup.value = 'hour';
     } else if (value == 'weekly') {
       selectedGroup.value = 'week';
     } else if (value == 'monthly') {
@@ -212,7 +212,7 @@ class AdminAnalyticsController extends GetxController {
       // Auto-determine grouping based on custom range duration
       final duration = endDate.difference(startDate);
       if (duration.inDays <= 1) {
-        selectedGroup.value = 'day'; // For 1 day or less, use daily grouping
+        selectedGroup.value = 'hour'; // For 1 day or less, use hourly grouping
       } else if (duration.inDays <= 7) {
         selectedGroup.value = 'day'; // For up to 7 days, use daily grouping
       } else if (duration.inDays <= 30) {

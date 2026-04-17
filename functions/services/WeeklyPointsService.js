@@ -594,6 +594,18 @@ class WeeklyPointsService {
       let successCount = 0;
       let errorCount = 0;
 
+      // Get all player results for this gameweek to build a points map for the history snapshots
+      const playerPointsSnapshot = await this.db.collection("weekly_player_points")
+        .where("gameweek", "==", parseInt(gameweek))
+        .where("season", "==", season.replace(/\//g, "-"))
+        .get();
+
+      const playerPointsMap = new Map();
+      playerPointsSnapshot.forEach(doc => {
+        const data = doc.data();
+        playerPointsMap.set(data.playerId || data.id, data.pointsTotal || 0);
+      });
+
       // Process each user team in parallel
       const UserPointsService = require("./UserPointsService");
       const userPointsService = new UserPointsService();
@@ -610,7 +622,7 @@ class WeeklyPointsService {
             // Save weekly performance
             await this.saveWeeklyPerformance(userPerformance.data);
 
-            // CRITICAL FIX: Update UserPoints collection to sync with weekly performance
+            //  Update UserPoints collection to sync with weekly performance
             try {
               await userPointsService.updateUserPoints(userTeam.userId, "teamPerformance", userPerformance.data.totalPoints, {
                 gameweek: gameweek,
@@ -630,6 +642,7 @@ class WeeklyPointsService {
                 userPerformance.data,
                 season,
                 {
+                  playerPointsMap,
                   source: "weekly_points_calculation",
                   finalised: false,
                 },
@@ -1117,10 +1130,10 @@ class WeeklyPointsService {
         standings.push({
           userId: data.userId,
           teamName: data.teamName || " ",
-          points: data.totalPoints,
+          points: data.totalPoints || 0,
           rank: rank,
-          captainPoints: data.captainPoints,
-          benchPoints: data.benchPoints,
+          captainPoints: data.captainPoints || 0,
+          benchPoints: data.benchPoints || 0,
         });
         rank++;
       });
@@ -1770,7 +1783,7 @@ class WeeklyPointsService {
         ruleset = await this.scoringEngine.getActiveRuleset(season);
         this.rulesetCache.set(season, ruleset);
       }
-      
+
       const { pointsTotal, breakdown } = this.scoringEngine.scorePlayer(stats, position, ruleset);
 
       return {
@@ -1904,14 +1917,14 @@ class WeeklyPointsService {
       snapshot.forEach((doc) => {
         const data = doc.data();
         gameweekHistory.push({
-          gameweek: data.gameweek,
-          points: data.totalPoints,
-          rank: data.rank,
-          captainPoints: data.captainPoints,
-          benchPoints: data.benchPoints,
+          gameweek: data.gameweek || 0,
+          points: data.totalPoints || 0,
+          rank: data.rank || 0,
+          captainPoints: data.captainPoints || 0,
+          benchPoints: data.benchPoints || 0,
         });
 
-        totalPoints += data.totalPoints;
+        totalPoints += data.totalPoints || 0;
 
         if (data.totalPoints > bestGameweek.points) {
           bestGameweek = { gameweek: data.gameweek, points: data.totalPoints };

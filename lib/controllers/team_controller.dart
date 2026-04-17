@@ -297,10 +297,9 @@ class TeamController extends GetxController {
         print('[INFO] TeamController: Found saved team in Firebase');
         await _loadTeamFromFirebaseDoc(userTeamDoc);
         return; // Team found, stop here
-      } else if (selected.isNotEmpty) {
-        // LOCAL DATA HINT: We have local data but get() failed. Retry with server.
+      } else {
         print(
-          '[INFO] TeamController: Local data exists but not found in cache. Retrying from server...',
+          '[INFO] TeamController: Team doc not found in cache, retrying from server...',
         );
         final serverUserTeamDoc = await _firestore
             .collection(FirestoreCollections.userTeams)

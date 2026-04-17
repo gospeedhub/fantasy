@@ -939,7 +939,7 @@ async function processReferral(batch, newUserId, referrerId, referralCode) {
     // Fetch display name first to store in hierarchy
     const newUserDoc = await db.collection('users').doc(newUserId).get();
     const newUserName = newUserDoc.exists ? newUserDoc.data().displayName : 'User';
-    
+
     await awardReferralPoints(batch, newUserId, referrerId, referralId, newUserName);
 
     console.log(`Successfully processed referral for user ${newUserId}`);
@@ -1583,7 +1583,7 @@ const automationService = new AutomationService();
 automationService.start();
 console.log('[AUTOMATION SERVICE] Automation services started');
 
-// CRITICAL FIX: UserPoints synchronization is now handled by DataChangeListenerService
+//  UserPoints synchronization is now handled by DataChangeListenerService
 // The existing DataChangeListenerService has been enhanced with UserPoints triggers
 
 // Premier League API endpoints

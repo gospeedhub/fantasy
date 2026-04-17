@@ -451,7 +451,7 @@ class RealTimeScoringService {
         const premierLeagueService = this.getPremierLeagueService();
         const matchRef = await premierLeagueService.getMatchRef(matchId, season);
         const matchDataSnap = await matchRef.get();
-        
+
         if (matchDataSnap.exists) {
           const matchDataFinal = matchDataSnap.data();
 
@@ -459,8 +459,8 @@ class RealTimeScoringService {
           const predictionResult = await predictionService.processMatchResult(
             matchId,
             matchDataFinal.actualResult || "UNKNOWN",
-            matchDataFinal.homeScore || 0,
-            matchDataFinal.awayScore || 0,
+            matchDataFinal.homeTeamScore !== undefined ? matchDataFinal.homeTeamScore : (matchDataFinal.homeScore || 0),
+            matchDataFinal.awayTeamScore !== undefined ? matchDataFinal.awayTeamScore : (matchDataFinal.awayScore || 0),
             {
               gameweek: gameweek,
               homeTeamId: matchDataFinal.homeTeamId,
@@ -500,8 +500,8 @@ class RealTimeScoringService {
       const premierLeagueServiceFinal = this.getPremierLeagueService();
       const matchDocRef = await premierLeagueServiceFinal.getMatchRef(matchId, season);
       await matchDocRef.update({
-        finalizationStatus: "COMPLETED", 
-        processingStatus: "completed",   
+        finalizationStatus: "COMPLETED",
+        processingStatus: "completed",
         processedAt: FieldValue.serverTimestamp(),
       });
 
@@ -633,7 +633,7 @@ class RealTimeScoringService {
       console.log('[CALCULATE] Calculating seasonal rankings after team creation...');
       await this.calculateSeasonalRankings(season);
 
-      // CRITICAL FIX: Only recalculate rankings for completed gameweeks
+      //  Only recalculate rankings for completed gameweeks
       // Recalculate gameweek rankings only for completed gameweeks from creation onward
       console.log('[RANKING] Recalculating gameweek rankings for completed gameweeks...');
       for (let gameweek = creationGameweek; gameweek <= currentGameweek; gameweek++) {
@@ -1014,7 +1014,7 @@ class RealTimeScoringService {
             try {
               const performanceDocId = `${userId}_${gameweek}_${safeSeason}`;
               const performanceDocRef = this.db.collection("userWeeklyPerformance").doc(performanceDocId);
-              
+
               const performanceData = {
                 ...teamEntry,
                 pointsBreakdown: {
@@ -1023,7 +1023,7 @@ class RealTimeScoringService {
                 totalPoints: teamEntry.totalPoints,
                 updatedAt: FieldValue.serverTimestamp()
               };
-              
+
               standingsBatch.set(performanceDocRef, performanceData, { merge: true });
               console.log(`💾 Persisted performance ground-truth for ${userId} in GW${gameweek}`);
             } catch (perfError) {
@@ -1295,7 +1295,7 @@ class RealTimeScoringService {
                   const safeSeason = season.replace(/\//g, "-");
                   const performanceDocId = `${userId}_${gameweek}_${safeSeason}`;
                   const performanceDocRef = this.db.collection("userWeeklyPerformance").doc(performanceDocId);
-                  
+
                   const performanceData = {
                     ...teamEntry,
                     pointsBreakdown: {
@@ -1304,7 +1304,7 @@ class RealTimeScoringService {
                     totalPoints: teamEntry.totalPoints,
                     updatedAt: FieldValue.serverTimestamp()
                   };
-                  
+
                   standingsBatch.set(performanceDocRef, performanceData, { merge: true });
                   console.log(`💾 Persisted performance ground-truth for ${userId} in GW${gameweek}`);
                 } catch (perfError) {
@@ -1404,7 +1404,7 @@ class RealTimeScoringService {
       console.log("[CALCULATE] Calculating seasonal rankings after team deletion...");
       await this.calculateSeasonalRankings(season);
 
-      // CRITICAL FIX: Recalculate gameweek rankings and update userPoints collection rankings after team deletion
+      //  Recalculate gameweek rankings and update userPoints collection rankings after team deletion
       // OPTIMIZATION: Only recalculate from creationGameweek onwards
       const creationGameweek = teamData.creationGameweek || 1;
       console.log(`[RANKING] Recalculating gameweek rankings from GW${creationGameweek} to GW${currentGameweek}...`);

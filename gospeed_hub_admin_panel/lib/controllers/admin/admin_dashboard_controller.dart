@@ -185,18 +185,10 @@ class AdminDashboardController extends GetxController {
   /// Load user statistics (using cached Firestore queries when available)
   Future<void> _loadUserStats() async {
     try {
-      if (_firestoreService != null) {
-        // Use cached Firestore queries (faster, free)
-        final counts = await Future.wait([
-          _firestoreService!.getUserCount(),
-          _firestoreService!.getAdminUserCount(),
-        ]);
-        totalUsers.value = counts[0] + counts[1];
-      } else {
-        // Fallback to service method
-        final counts = await _usersService.getUserCounts();
-        totalUsers.value = counts['total'] ?? 0;
-      }
+      // Use the service method which handles de-duplication of users vs admins
+      final counts = await _usersService.getUserCounts();
+      totalUsers.value = counts['total'] ?? 0;
+      
       // Get total teams count
       await _loadTeamsCount();
     } catch (e) {
@@ -263,17 +255,19 @@ class AdminDashboardController extends GetxController {
   /// Load API statistics
   Future<void> _loadApiStats() async {
     try {
-      // Parallel fetch for usage (Firestore) and authoritative status (Backend)
-      final results = await Future.wait([
-        _apiFootballService.getUsageStats(),
-        _apiFootballService.getAccountStatus(),
-      ]);
-
-      final stats = results[0] as ApiUsageStats;
-      final status = results[1] as ApiAccountStatus;
-
-      apiQuotaUsage.value = stats.quotaUsagePercentage;
+      // Fetch authoritative status first to discover the real daily limit
+      final status = await _apiFootballService.getAccountStatus();
       apiAccountStatus.value = status;
+      
+      print('[AdminDashboard] API Status Discovered: Plan=${status.plan}, Used=${status.requestsUsed}, Limit=${status.dailyLimit}');
+
+      // Now fetch usage stats using the discovered daily limit for accurate KPI percentage
+      final stats = await _apiFootballService.getUsageStats(
+        dailyLimit: status.dailyLimit,
+      );
+      apiQuotaUsage.value = stats.quotaUsagePercentage;
+      
+      print('[AdminDashboard] API KPI Updated: 30-Day Requests=${stats.totalRequests}, Percentage=${apiQuotaUsage.value.toStringAsFixed(2)}%');
     } catch (e) {
       // Silently handle errors - these are non-critical stats
       if (!e.toString().contains('NotInitializedError') &&

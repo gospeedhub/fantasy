@@ -61,26 +61,26 @@ class StateClearService extends GetxService {
         print('[SUCCESS] TeamController reinitialized for new user');
       }
 
-      // Reinitialize HomeController (MISSING - CRITICAL FIX)
+      // Reinitialize HomeController 
       if (Get.isRegistered<HomeController>()) {
         final homeController = Get.find<HomeController>();
         await homeController.reinitializeForNewUser();
         print('[SUCCESS] HomeController reinitialized for new user');
       }
 
-      // Reinitialize TeamManagementController (MISSING - CRITICAL FIX)
+      // Reinitialize TeamManagementController 
       if (Get.isRegistered<TeamManagementController>()) {
         // TeamManagementController doesn't have reinitializeForNewUser, so just log
         print('[SUCCESS] TeamManagementController ready for new user');
       }
 
-      // Reinitialize WeeklyPerformanceController (MISSING - CRITICAL FIX)
+      // Reinitialize WeeklyPerformanceController 
       if (Get.isRegistered<WeeklyPerformanceController>()) {
         // WeeklyPerformanceController doesn't have reinitializeForNewUser, so just log
         print('[SUCCESS] WeeklyPerformanceController ready for new user');
       }
 
-      // Reinitialize FixturesController (MISSING - CRITICAL FIX)
+      // Reinitialize FixturesController 
       if (Get.isRegistered<FixturesController>()) {
         // FixturesController doesn't have reinitializeForNewUser, so just log
         print('[SUCCESS] FixturesController ready for new user');
@@ -97,7 +97,7 @@ class StateClearService extends GetxService {
         print('[SUCCESS] ReferralController ready for new user');
       }
 
-      // Reinitialize Leaderboard Controllers (CRITICAL FIX for initial load)
+      // Reinitialize Leaderboard Controllers 
       if (Get.isRegistered<FirebaseFantasyRankingsController>()) {
         final rankingsController =
             Get.find<FirebaseFantasyRankingsController>();
@@ -163,14 +163,14 @@ class StateClearService extends GetxService {
         print('[SUCCESS] PredictionController cleared');
       }
 
-      // Clear HomeController (MISSING - CRITICAL FIX)
+      // Clear HomeController 
       if (Get.isRegistered<HomeController>()) {
         final homeController = Get.find<HomeController>();
         homeController.clearAllCachedData();
         print('[SUCCESS] HomeController cleared');
       }
 
-      // Clear TeamManagementController (MISSING - CRITICAL FIX)
+      // Clear TeamManagementController 
       if (Get.isRegistered<TeamManagementController>()) {
         final teamManagementController = Get.find<TeamManagementController>();
         // TeamManagementController doesn't have clearAllData, so clear manually
@@ -183,7 +183,7 @@ class StateClearService extends GetxService {
         print('[SUCCESS] TeamManagementController cleared');
       }
 
-      // Clear WeeklyPerformanceController (MISSING - CRITICAL FIX)
+      // Clear WeeklyPerformanceController 
       if (Get.isRegistered<WeeklyPerformanceController>()) {
         final weeklyController = Get.find<WeeklyPerformanceController>();
         // WeeklyPerformanceController doesn't have clearAllData, so clear manually
@@ -194,7 +194,7 @@ class StateClearService extends GetxService {
         print('[SUCCESS] WeeklyPerformanceController cleared');
       }
 
-      // Clear FixturesController (MISSING - CRITICAL FIX)
+      // Clear FixturesController 
       if (Get.isRegistered<FixturesController>()) {
         final fixturesController = Get.find<FixturesController>();
         // FixturesController doesn't have clearAllData, so clear manually
@@ -264,7 +264,7 @@ class StateClearService extends GetxService {
         print('[SUCCESS] NotificationService cleared');
       }
 
-      // Clear UnifiedPointsService (CRITICAL FIX)
+      // Clear UnifiedPointsService
       if (Get.isRegistered<UnifiedPointsService>()) {
         final unifiedPointsService = Get.find<UnifiedPointsService>();
         unifiedPointsService.clearData();
