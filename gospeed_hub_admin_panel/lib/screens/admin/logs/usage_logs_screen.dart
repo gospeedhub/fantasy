@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../utils/responsive.dart';
@@ -25,29 +27,27 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
   bool _isLoadingAnalytics = true;
   String _searchQuery = '';
   String? _selectedActivityType;
-  String? _selectedUserId;
   DateTime? _startDate;
   DateTime? _endDate;
   String? _lastDocId;
   bool _hasMore = true;
-  static const int _pageSize = 50;
-  final ScrollController _scrollController = ScrollController();
+  int _totalLogsCount = 0;
+  int _rowsPerPage = 50;
+  int _currentPage = 0;
+  static const List<int> _rowsPerPageOptions = [10, 25, 50, 100];
   Map<String, String> _userNames = {}; // userId -> displayName/email
-  List<Map<String, dynamic>> _users = []; // For user filter dropdown
 
   @override
   void initState() {
     super.initState();
     _loadData();
     _loadUsers();
-    _scrollController.addListener(_onScroll);
   }
 
   Future<void> _loadUsers() async {
     try {
       final users = await _usersService.getUsers(limit: 500);
       setState(() {
-        _users = users;
         // Create a map of userId -> displayName/email for quick lookup
         for (var user in users) {
           final userId = user['id'] as String?;
@@ -65,22 +65,32 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
   @override
   void dispose() {
-    _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent * 0.8) {
-      _loadMoreLogs();
-    }
   }
 
   Future<void> _loadData() async {
     await Future.wait([
       _loadLogs(),
+      _loadTotalLogsCount(),
       _loadAnalytics(),
     ]);
+  }
+
+  Future<void> _loadTotalLogsCount() async {
+    final count = await _service.getUsageLogsCount(
+      activityType: _selectedActivityType,
+      startDate: _startDate,
+      endDate: _endDate,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _totalLogsCount = count;
+    });
+  }
+
+  Future<void> _loadLogsAndCount() async {
+    await Future.wait([_loadLogs(), _loadTotalLogsCount()]);
   }
 
   Future<void> _loadLogs({bool loadMore = false}) async {
@@ -90,6 +100,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
         _logs = [];
         _lastDocId = null;
         _hasMore = true;
+        _currentPage = 0;
       });
     } else {
       if (!_hasMore || _isLoading) return;
@@ -98,8 +109,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
     try {
       final result = await _service.getUsageLogs(
-        limit: _pageSize,
-        userId: _selectedUserId,
+        limit: _rowsPerPage,
         activityType: _selectedActivityType,
         startDate: _startDate,
         endDate: _endDate,
@@ -279,6 +289,118 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     return filtered;
   }
 
+  List<AppUsageLog> get _pagedLogs {
+    final filtered = _filteredLogs;
+    final start = _currentPage * _rowsPerPage;
+    if (start >= filtered.length) {
+      return [];
+    }
+    final end = (start + _rowsPerPage) > filtered.length
+        ? filtered.length
+        : (start + _rowsPerPage);
+    return filtered.sublist(start, end);
+  }
+
+  int get _loadedTotalPages {
+    final totalItems = _filteredLogs.length;
+    if (totalItems == 0) return 1;
+    return (totalItems / _rowsPerPage).ceil();
+  }
+
+  int get _totalPages {
+    final effectiveTotalItems =
+        _searchQuery.isNotEmpty ? _filteredLogs.length : _totalLogsCount;
+    if (effectiveTotalItems <= 0) return 1;
+    return (effectiveTotalItems / _rowsPerPage).ceil();
+  }
+
+  bool get _canGoPreviousPage => _currentPage > 0;
+
+  bool get _canGoNextPage {
+    if ((_currentPage + 1) < _totalPages) {
+      return true;
+    }
+    if (_searchQuery.isNotEmpty) {
+      return false;
+    }
+    return _hasMore;
+  }
+
+  Future<void> _ensurePageDataLoaded(int targetPageIndex) async {
+    if (_searchQuery.isNotEmpty) return;
+
+    final targetStart = targetPageIndex * _rowsPerPage;
+    while (_hasMore && _logs.length <= targetStart && !_isLoading) {
+      await _loadMoreLogs();
+    }
+  }
+
+  Future<void> _jumpToPage(int targetPageIndex) async {
+    if (_isLoading) return;
+
+    final boundedTarget = targetPageIndex.clamp(0, _totalPages - 1);
+    await _ensurePageDataLoaded(boundedTarget);
+
+    if (!mounted) return;
+    final maxAvailablePage = max(0, _loadedTotalPages - 1);
+    setState(() {
+      _currentPage = min(boundedTarget, maxAvailablePage);
+    });
+  }
+
+  Future<void> _goToNextPage() async {
+    if (!_canGoNextPage || _isLoading) return;
+    await _jumpToPage(_currentPage + 1);
+  }
+
+  void _goToPreviousPage() {
+    if (!_canGoPreviousPage) return;
+    setState(() => _currentPage--);
+  }
+
+  Future<void> _showPageJumpDialog() async {
+    if (_totalPages <= 1) return;
+    final controller = TextEditingController(
+      text: (_currentPage + 1).toString(),
+    );
+
+    final selectedPage = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Jump to page'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            hintText: '1-$_totalPages',
+            border: const OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final value = int.tryParse(controller.text.trim());
+              if (value == null) {
+                Navigator.pop(ctx);
+                return;
+              }
+              Navigator.pop(ctx, value);
+            },
+            child: const Text('Go'),
+          ),
+        ],
+      ),
+    );
+
+    if (selectedPage == null) return;
+    await _jumpToPage(selectedPage - 1);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -329,7 +451,10 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                           ? IconButton(
                               icon: const Icon(Icons.clear, color: Colors.black54),
                               onPressed: () {
-                                setState(() => _searchQuery = '');
+                                setState(() {
+                                  _searchQuery = '';
+                                  _currentPage = 0;
+                                });
                               },
                             )
                           : null,
@@ -349,7 +474,10 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                       ),
                     ),
                     onChanged: (value) {
-                      setState(() => _searchQuery = value);
+                      setState(() {
+                        _searchQuery = value;
+                        _currentPage = 0;
+                      });
                     },
                   ),
                   const SizedBox(height: 12),
@@ -359,6 +487,9 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      // Pagination Control (rows per page + page navigation)
+                      _buildPaginationControl(),
+
                       // Activity Type Filter
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -404,60 +535,11 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                               ),
                             ],
                             onChanged: (value) {
-                              setState(() => _selectedActivityType = value);
-                              _loadLogs();
-                            },
-                          ),
-                        ),
-                      ),
-
-                      // User Filter
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey[300]!),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedUserId,
-                            isDense: true,
-                            icon: const Icon(Icons.arrow_drop_down,
-                                color: Colors.black87, size: 20),
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 14,
-                            ),
-                            dropdownColor: Colors.white,
-                            hint: const Text('All Users',
-                                style: TextStyle(fontSize: 14, color: Colors.black87)),
-                            items: [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('All Users',
-                                    style: TextStyle(fontSize: 14, color: Colors.black87)),
-                              ),
-                              ..._users.map((user) {
-                                final userId = user['id'] as String?;
-                                final displayName = user['displayName'] as String?;
-                                final email = user['email'] as String?;
-                                final userName = displayName ?? email ?? 'Unknown User';
-                                return DropdownMenuItem<String>(
-                                  value: userId,
-                                  child: Text(
-                                    userName,
-                                    style: const TextStyle(fontSize: 14, color: Colors.black87),
-                                  ),
-                                );
-                              }),
-                            ],
-                            onChanged: (value) {
                               setState(() {
-                                _selectedUserId = value;
+                                _selectedActivityType = value;
+                                _currentPage = 0;
                               });
-                              _loadLogs();
+                              _loadLogsAndCount();
                             },
                           ),
                         ),
@@ -486,16 +568,15 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
                       // Clear Filters
                       if (_selectedActivityType != null ||
-                          _selectedUserId != null ||
                           _startDate != null ||
                           _endDate != null)
                         OutlinedButton.icon(
                           onPressed: () {
                             setState(() {
                               _selectedActivityType = null;
-                              _selectedUserId = null;
                               _startDate = null;
                               _endDate = null;
+                              _currentPage = 0;
                             });
                             _loadData();
                           },
@@ -542,11 +623,10 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                       : RefreshIndicator(
                           onRefresh: _loadData,
                           child: ListView.builder(
-                            controller: _scrollController,
                             padding: Responsive.responsivePadding(context),
-                            itemCount: _filteredLogs.length,
+                            itemCount: _pagedLogs.length,
                             itemBuilder: (context, index) {
-                              final log = _filteredLogs[index];
+                              final log = _pagedLogs[index];
                               return _buildLogCard(log);
                             },
                           ),
@@ -554,6 +634,95 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPaginationControl() {
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Rows',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[700],
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 6),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              value: _rowsPerPage,
+              isDense: true,
+              icon: const Icon(Icons.arrow_drop_down, size: 18),
+              style: const TextStyle(
+                color: Colors.black87,
+                fontSize: 13,
+              ),
+              dropdownColor: Colors.white,
+              items: _rowsPerPageOptions
+                  .map(
+                    (value) => DropdownMenuItem<int>(
+                      value: value,
+                      child: Text(value.toString()),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) async {
+                if (value == null || value == _rowsPerPage) return;
+                setState(() {
+                  _rowsPerPage = value;
+                  _currentPage = 0;
+                });
+                await _loadLogs();
+              },
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            width: 1,
+            height: 18,
+            color: Colors.grey[300],
+          ),
+          IconButton(
+            onPressed: _canGoPreviousPage ? _goToPreviousPage : null,
+            icon: const Icon(Icons.chevron_left, size: 18),
+            splashRadius: 16,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+          ),
+          InkWell(
+            onTap: _showPageJumpDialog,
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Text(
+                '${_currentPage + 1} / $_totalPages',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: _canGoNextPage ? _goToNextPage : null,
+            icon: const Icon(Icons.chevron_right, size: 18),
+            splashRadius: 16,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+          ),
+        ],
       ),
     );
   }

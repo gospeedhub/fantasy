@@ -83,6 +83,46 @@ class UsageLogsService extends GetxService {
     }
   }
 
+  /// Get total usage logs count for current filters (for pagination UI)
+  Future<int> getUsageLogsCount({
+    String? userId,
+    String? activityType,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    try {
+      Query query = _firestore.collection(FirestoreCollections.usageLogs);
+
+      if (startDate != null && endDate != null) {
+        query = query
+            .where(
+              'timestamp',
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
+            )
+            .where(
+              'timestamp',
+              isLessThanOrEqualTo: Timestamp.fromDate(endDate),
+            );
+      }
+
+      if (userId != null && activityType != null) {
+        query = query
+            .where('userId', isEqualTo: userId)
+            .where('activityType', isEqualTo: activityType);
+      } else if (userId != null) {
+        query = query.where('userId', isEqualTo: userId);
+      } else if (activityType != null) {
+        query = query.where('activityType', isEqualTo: activityType);
+      }
+
+      final aggregateSnapshot = await query.count().get();
+      return aggregateSnapshot.count ?? 0;
+    } catch (e) {
+      print('[USAGE LOGS] Error counting usage logs: $e');
+      return 0;
+    }
+  }
+
   /// Get usage logs for specific user
   Future<List<AppUsageLog>> getUserUsageLogs(String userId, {int limit = 100}) async {
     try {
