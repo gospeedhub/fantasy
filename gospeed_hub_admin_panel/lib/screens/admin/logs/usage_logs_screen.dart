@@ -735,30 +735,31 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     final errors = summary['errors'] as int? ?? 0;
     final uniqueUsers = summary['uniqueUsers'] as int? ?? 0;
 
+    final chips = [
+      _buildStatChip('Total', totalLogs.toString(), Icons.list_alt, Colors.blue),
+      _buildStatChip('Views', screenViews.toString(), Icons.visibility, Colors.green),
+      _buildStatChip('Actions', actions.toString(), Icons.touch_app, Colors.orange),
+      _buildStatChip('Errors', errors.toString(), Icons.error, Colors.red),
+      _buildStatChip('Users', uniqueUsers.toString(), Icons.people, Colors.purple),
+    ];
+
+    if (!Responsive.isMobile(context)) {
+      return Row(
+        children: [
+          for (var i = 0; i < chips.length; i++) ...[
+            Expanded(child: chips[i]),
+            if (i < chips.length - 1) const SizedBox(width: 8),
+          ],
+        ],
+      );
+    }
+
     return SizedBox(
       height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          _buildStatChip('Total', totalLogs.toString(), Icons.list_alt, Colors.blue),
-          const SizedBox(width: 8),
-          _buildStatChip(
-            'Views',
-            screenViews.toString(),
-            Icons.visibility,
-            Colors.green,
-          ),
-          const SizedBox(width: 8),
-          _buildStatChip(
-            'Actions',
-            actions.toString(),
-            Icons.touch_app,
-            Colors.orange,
-          ),
-          const SizedBox(width: 8),
-          _buildStatChip('Errors', errors.toString(), Icons.error, Colors.red),
-          const SizedBox(width: 8),
-          _buildStatChip('Users', uniqueUsers.toString(), Icons.people, Colors.purple),
+          ...chips.expand((chip) => [chip, const SizedBox(width: 8)]),
         ],
       ),
     );
@@ -769,37 +770,44 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withOpacity(0.35)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.45)),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 15),
           const SizedBox(width: 7),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: color,
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(999),
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: color,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ),
           ),
