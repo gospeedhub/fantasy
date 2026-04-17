@@ -161,20 +161,32 @@ class UsageLogsService extends GetxService {
             .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(startDate))
             .where('timestamp', isLessThanOrEqualTo: Timestamp.fromDate(endDate));
       }
-      
+
+      // Compute exact KPI totals from full filtered dataset.
+      final totalLogsCount =
+          (await query.count().get()).count ?? 0;
+      final screenViewsCount =
+          (await query.where('activityType', isEqualTo: 'screen_view').count().get())
+                  .count ??
+              0;
+      final actionsCount =
+          (await query.where('activityType', isEqualTo: 'action').count().get())
+                  .count ??
+              0;
+      final errorsCount =
+          (await query.where('activityType', isEqualTo: 'error').count().get())
+                  .count ??
+              0;
+
       // Limit analytics query to prevent overload
       final analyticsLimit = (startDate != null && endDate != null) ? 5000 : 1000;
       final snapshot = await query.limit(analyticsLimit).get();
       
       // Calculate analytics in a single pass (efficient)
-      int totalLogs = 0;
-      int screenViews = 0;
-      int actions = 0;
-      int errors = 0;
       int successful = 0;
       int failed = 0;
+      final Set<String> uniqueUsersInSample = {};
       
-      final Set<String> uniqueUsers = {};
       final Map<String, int> screenCounts = {};
       final Map<String, int> actionCounts = {};
       final Map<int, int> hourlyActivity = {};
@@ -183,18 +195,6 @@ class UsageLogsService extends GetxService {
         final data = doc.data() as Map<String, dynamic>?;
         if (data == null) continue;
         
-        totalLogs++;
-        
-        // Activity type counts
-        final activityType = data['activityType'] as String?;
-        if (activityType == 'screen_view') {
-          screenViews++;
-        } else if (activityType == 'action') {
-          actions++;
-        } else if (activityType == 'error') {
-          errors++;
-        }
-        
         // Success/failure counts
         final success = data['success'];
         if (success == true) {
@@ -202,11 +202,10 @@ class UsageLogsService extends GetxService {
         } else if (success == false) {
           failed++;
         }
-        
-        // Unique users
+
         final userId = data['userId'] as String?;
         if (userId != null && userId.isNotEmpty) {
-          uniqueUsers.add(userId);
+          uniqueUsersInSample.add(userId);
         }
         
         // Screen counts
@@ -254,13 +253,15 @@ class UsageLogsService extends GetxService {
       // Return format that matches what the screen expects
       return {
         'summary': {
-          'totalLogs': totalLogs,
-          'screenViews': screenViews,
-          'actions': actions,
-          'errors': errors,
+          'totalLogs': totalLogsCount,
+          'screenViews': screenViewsCount,
+          'actions': actionsCount,
+          'errors': errorsCount,
           'successful': successful,
           'failed': failed,
-          'uniqueUsers': uniqueUsers.length,
+          // Approximate from sampled docs. Screen overrides this with exact
+          // platform user count from UsersAdminService for KPI display.
+          'uniqueUsers': uniqueUsersInSample.length,
         },
         'topScreens': topScreens,
         'topActions': topActions,

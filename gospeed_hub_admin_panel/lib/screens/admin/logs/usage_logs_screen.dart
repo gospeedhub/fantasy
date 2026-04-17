@@ -171,10 +171,24 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
   Future<void> _loadAnalytics() async {
     setState(() => _isLoadingAnalytics = true);
     try {
-      final analytics = await _service.getUsageAnalytics(
-        startDate: _startDate,
-        endDate: _endDate,
+      final results = await Future.wait([
+        _service.getUsageAnalytics(
+          startDate: _startDate,
+          endDate: _endDate,
+        ),
+        _usersService.getUserCounts(),
+      ]);
+
+      final analytics = Map<String, dynamic>.from(
+        results[0],
       );
+      final userCounts = results[1] as Map<String, int>;
+      final summary = Map<String, dynamic>.from(
+        analytics['summary'] as Map<String, dynamic>? ?? {},
+      );
+      summary['uniqueUsers'] = userCounts['total'] ?? 0;
+      analytics['summary'] = summary;
+
       setState(() {
         _analytics = analytics;
         _isLoadingAnalytics = false;
@@ -736,11 +750,11 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     final uniqueUsers = summary['uniqueUsers'] as int? ?? 0;
 
     final chips = [
-      _buildStatChip('Total', totalLogs.toString(), Icons.list_alt, Colors.blue),
-      _buildStatChip('Views', screenViews.toString(), Icons.visibility, Colors.green),
-      _buildStatChip('Actions', actions.toString(), Icons.touch_app, Colors.orange),
-      _buildStatChip('Errors', errors.toString(), Icons.error, Colors.red),
-      _buildStatChip('Users', uniqueUsers.toString(), Icons.people, Colors.purple),
+      _buildStatChip('Total', _formatKpiValue(totalLogs), Icons.list_alt, Colors.blue),
+      _buildStatChip('Views', _formatKpiValue(screenViews), Icons.visibility, Colors.green),
+      _buildStatChip('Actions', _formatKpiValue(actions), Icons.touch_app, Colors.orange),
+      _buildStatChip('Errors', _formatKpiValue(errors), Icons.error, Colors.red),
+      _buildStatChip('Users', _formatKpiValue(uniqueUsers), Icons.people, Colors.purple),
     ];
 
     if (!Responsive.isMobile(context)) {
@@ -818,6 +832,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
   Widget _buildLogCard(AppUsageLog log) {
     final userName = _userNames[log.userId] ?? log.userId;
+    final activityColor = _getActivityColor(log.activityType);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 1,
@@ -825,18 +840,16 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: log.success ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+          color: activityColor.withOpacity(0.3),
           width: 1,
         ),
       ),
       child: ExpansionTile(
         leading: CircleAvatar(
-          backgroundColor: log.success
-              ? Colors.green.withOpacity(0.1)
-              : Colors.red.withOpacity(0.1),
+          backgroundColor: activityColor.withOpacity(0.12),
           child: Icon(
             _getActivityIcon(log.activityType),
-            color: log.success ? Colors.green : Colors.red,
+            color: activityColor,
             size: 20,
           ),
         ),
@@ -1003,6 +1016,19 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     }
   }
 
+  Color _getActivityColor(String activityType) {
+    switch (activityType) {
+      case 'screen_view':
+        return Colors.green;
+      case 'action':
+        return Colors.orange;
+      case 'error':
+        return Colors.red;
+      default:
+        return Colors.blue;
+    }
+  }
+
   String _formatActivityType(String activityType) {
     switch (activityType) {
       case 'screen_view':
@@ -1056,6 +1082,25 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
+  }
+
+  String _formatKpiValue(int value) {
+    if (value < 1000) {
+      return value.toString();
+    }
+
+    if (value < 1000000) {
+      final compact = value / 1000;
+      return '${_trimTrailingZeros(compact)}K';
+    }
+
+    final compact = value / 1000000;
+    return '${_trimTrailingZeros(compact)}M';
+  }
+
+  String _trimTrailingZeros(double value) {
+    final str = value.toStringAsFixed(2);
+    return str.replaceFirst(RegExp(r'\.?0+$'), '');
   }
 
 }
