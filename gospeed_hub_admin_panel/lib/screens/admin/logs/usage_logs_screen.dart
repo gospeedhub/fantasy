@@ -458,7 +458,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                   TextField(
                     style: const TextStyle(color: Colors.black87),
                     decoration: InputDecoration(
-                      hintText: 'Search by screen, action, or error...',
+                      hintText: 'Search by user name, action, screen or error...',
                       hintStyle: TextStyle(color: Colors.grey[600]),
                       prefixIcon: const Icon(Icons.search, color: Colors.black54),
                       suffixIcon: _searchQuery.isNotEmpty
@@ -723,7 +723,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                 '${_currentPage + 1} / $_totalPages',
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
                   color: Colors.black87,
                 ),
               ),
@@ -1060,8 +1059,9 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
   }
 
   String _formatDateTime(DateTime dateTime) {
+    final localDateTime = dateTime.toLocal();
     final now = DateTime.now();
-    final difference = now.difference(dateTime);
+    final difference = now.difference(localDateTime);
 
     if (difference.inDays == 0) {
       if (difference.inHours == 0) {
@@ -1076,7 +1076,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     } else if (difference.inDays < 7) {
       return '${difference.inDays}d ago';
     } else {
-      return '${dateTime.day}/${dateTime.month}/${dateTime.year} ${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}';
+      return '${localDateTime.day}/${localDateTime.month}/${localDateTime.year} ${localDateTime.hour}:${localDateTime.minute.toString().padLeft(2, '0')}';
     }
   }
 

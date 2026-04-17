@@ -30,31 +30,7 @@ class AppUsageLog {
   });
 
   factory AppUsageLog.fromJson(Map<String, dynamic> json) {
-    // Handle timestamp - can be ISO string, Firestore Timestamp, or DateTime
-    DateTime timestamp;
-    final timestampValue = json['timestamp'];
-    if (timestampValue == null) {
-      timestamp = DateTime.now();
-    } else if (timestampValue is String) {
-      // ISO string from backend
-      try {
-        timestamp = DateTime.parse(timestampValue);
-      } catch (e) {
-        timestamp = DateTime.now();
-      }
-    } else if (timestampValue is DateTime) {
-      timestamp = timestampValue;
-    } else if (timestampValue.toString().contains('toDate') || 
-               (timestampValue.runtimeType.toString().contains('Timestamp'))) {
-      // Firestore Timestamp object
-      try {
-        timestamp = (timestampValue as dynamic).toDate();
-      } catch (e) {
-        timestamp = DateTime.now();
-      }
-    } else {
-      timestamp = DateTime.now();
-    }
+    final timestamp = _parseUsageTimestamp(json['timestamp']);
 
     final deviceInfo = json['deviceInfo'] as Map<String, dynamic>?;
     final platformFromJson = json['platform'] as String?;
@@ -76,6 +52,62 @@ class AppUsageLog {
       appVersion: json['appVersion'] as String?,
       metadata: json['metadata'] as Map<String, dynamic>?,
     );
+  }
+
+  static DateTime _parseUsageTimestamp(dynamic value) {
+    // Keep safe fallback for production stability.
+    final fallback = DateTime.now();
+
+    if (value == null) return fallback;
+
+    if (value is DateTime) return value;
+
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+
+    if (value is int) {
+      final isMilliseconds = value.abs() > 100000000000;
+      final ms = isMilliseconds ? value : value * 1000;
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    }
+
+    if (value is double) {
+      final intValue = value.toInt();
+      final isMilliseconds = intValue.abs() > 100000000000;
+      final ms = isMilliseconds ? intValue : intValue * 1000;
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    }
+
+    if (value is Map) {
+      final seconds = value['seconds'] ?? value['_seconds'];
+      final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+
+      if (seconds is int) {
+        final nanoInt = nanos is int ? nanos : 0;
+        final millis = (seconds * 1000) + (nanoInt ~/ 1000000);
+        return DateTime.fromMillisecondsSinceEpoch(millis);
+      }
+
+      final dateRaw = value[r'$date'] ?? value['date'];
+      if (dateRaw is String) {
+        final parsed = DateTime.tryParse(dateRaw);
+        if (parsed != null) return parsed;
+      } else if (dateRaw is int) {
+        final isMilliseconds = dateRaw.abs() > 100000000000;
+        final ms = isMilliseconds ? dateRaw : dateRaw * 1000;
+        return DateTime.fromMillisecondsSinceEpoch(ms);
+      }
+    }
+
+    // Firestore Timestamp-like objects that expose toDate().
+    try {
+      final dynamic converted = (value as dynamic).toDate();
+      if (converted is DateTime) return converted;
+    } catch (_) {}
+
+    return fallback;
   }
 
   Map<String, dynamic> toJson() {
