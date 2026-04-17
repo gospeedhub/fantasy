@@ -185,18 +185,10 @@ class AdminDashboardController extends GetxController {
   /// Load user statistics (using cached Firestore queries when available)
   Future<void> _loadUserStats() async {
     try {
-      if (_firestoreService != null) {
-        // Use cached Firestore queries (faster, free)
-        final counts = await Future.wait([
-          _firestoreService!.getUserCount(),
-          _firestoreService!.getAdminUserCount(),
-        ]);
-        totalUsers.value = counts[0] + counts[1];
-      } else {
-        // Fallback to service method
-        final counts = await _usersService.getUserCounts();
-        totalUsers.value = counts['total'] ?? 0;
-      }
+      // Use the service method which handles de-duplication of users vs admins
+      final counts = await _usersService.getUserCounts();
+      totalUsers.value = counts['total'] ?? 0;
+      
       // Get total teams count
       await _loadTeamsCount();
     } catch (e) {
