@@ -33,6 +33,7 @@ class ApiFootballService extends GetxService {
   Future<ApiUsageStats> getUsageStats({
     DateTime? startDate,
     DateTime? endDate,
+    int? dailyLimit,
   }) async {
     try {
       // Parse date range (same as backend)
@@ -104,9 +105,9 @@ class ApiFootballService extends GetxService {
 
       // Calculate quota usage based on total range quota
       // For multi-day ranges, total quota = daily limit × number of days
-      final quotaLimit = _defaultQuotaLimit; // Daily limit = 100
+      final quotaLimit = dailyLimit ?? _defaultQuotaLimit; // Use authoritative limit if available
       final totalQuotaForRange =
-          quotaLimit * daysInRange; // e.g., 100 × 52 = 5,200
+          quotaLimit * daysInRange; // e.g., 7,500 × 30 = 225,000
       final quotaUsed =
           totalRequests; // Use actual request count for percentage
       final quotaRemaining = totalQuotaForRange - quotaUsed > 0

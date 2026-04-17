@@ -673,22 +673,21 @@ class _DashboardContent extends StatelessWidget {
       },
       {
         'title': 'Cron Jobs',
-        'value':
-            '${controller.activeCronJobs.value}/${controller.totalCronJobs.value}',
+        'value': controller.totalCronJobs.value.toString(),
         'icon': Icons.schedule_rounded,
         'color': const Color(0xFF3BC8EF),
         'screenIndex': 6, // Cron Jobs screen
       },
       {
         'title': 'API Quota',
-        'value': '${controller.apiQuotaUsage.value.toStringAsFixed(1)}%',
-        'icon': Icons.auto_graph_rounded,
-        'color': const Color(0xFF9B51E0),
+        'value': '${controller.apiQuotaUsage.value.toStringAsFixed(2)}%',
+        'icon': Icons.api_rounded,
+        'color': Colors.purple,
         'screenIndex': 5, // API Usage screen
       },
       {
-        'title': 'Server Health',
-        'value': controller.serverHealthy.value ? 'Healthy' : 'Issues',
+        'title': 'Platform Health',
+        'value': controller.serverHealthy.value ? 'Healthy' : 'Unstable',
         'icon': Icons.health_and_safety_rounded,
         'color': controller.serverHealthy.value
             ? const Color(0xFF4CAF50)
@@ -951,18 +950,17 @@ class _DashboardContent extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _buildStatCard(
-            title: 'Server Health',
-            value: controller.serverHealthy.value ? 'Healthy' : 'Issues',
-            icon: Icons.monitor,
+            title: 'Platform Health',
+            value: controller.serverHealthy.value ? 'Healthy' : 'Unstable',
+            icon: Icons.health_and_safety_rounded,
             color: controller.serverHealthy.value ? Colors.green : Colors.red,
           ),
           const SizedBox(height: 12),
           _buildStatCard(
             title: 'Cron Jobs',
-            value:
-                '${controller.activeCronJobs.value}/${controller.totalCronJobs.value}',
+            value: controller.totalCronJobs.value.toString(),
             icon: Icons.schedule,
-            color: Colors.orange,
+            color:const Color(0xFF3BC8EF),
           ),
           const SizedBox(height: 12),
           _buildStatCard(
@@ -971,7 +969,7 @@ class _DashboardContent extends StatelessWidget {
                 : 'API Quota',
             value: controller.apiAccountStatus.value != null
                 ? '${controller.apiAccountStatus.value!.requestsUsed} / ${controller.apiAccountStatus.value!.dailyLimit}'
-                : '${controller.apiQuotaUsage.value.toStringAsFixed(1)}%',
+                : '${controller.apiQuotaUsage.value.toStringAsFixed(2)}%',
             icon: Icons.api_rounded,
             color: Colors.purple,
             subtitle: controller.apiAccountStatus.value != null
@@ -1001,11 +999,7 @@ class _DashboardContent extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(icon, color: color, size: 20),
+            child: Icon(icon, color: color, size: 30),
           ),
           const SizedBox(width: 12),
           Expanded(
