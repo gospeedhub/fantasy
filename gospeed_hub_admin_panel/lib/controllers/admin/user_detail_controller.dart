@@ -131,62 +131,57 @@ class UserDetailController extends GetxController {
       final data = await _service.getUserPointsSummary(userId);
       pointsData.value = data;
       
-      // Extract weekly performance from gameweekBreakdown
-      if (data != null) {
-        final gameweekBreakdown = data['gameweekBreakdown'] as Map<String, dynamic>? ?? {};
-        final performanceList = <Map<String, dynamic>>[];
-        
-        // Convert gameweekBreakdown to weekly performance list
-        gameweekBreakdown.forEach((gameweekStr, gameweekData) {
-          final gameweek = int.tryParse(gameweekStr) ?? 0;
-          if (gameweek > 0 && gameweekData is Map) {
-            final points = gameweekData['points'] ?? gameweekData['total'] ?? 0;
-            performanceList.add({
-              'gameweek': gameweek,
-              'points': points,
-            });
-          }
+      // Load current gameweek first so we can backfill
+      await _loadCurrentGameweek();
+      
+      // Extract weekly performance from gameweekBreakdown with backfilling
+      final performanceList = <Map<String, dynamic>>[];
+      final gameweekBreakdown = data?['gameweekBreakdown'] as Map<String, dynamic>? ?? {};
+      
+      // Determine the endpoint (current week or farthest week with data)
+      int endPoint = currentGameweek.value;
+      if (endPoint == 0) {
+        gameweekBreakdown.keys.forEach((k) {
+          final gw = int.tryParse(k) ?? 0;
+          if (gw > endPoint) endPoint = gw;
         });
-        
-        // Sort by gameweek
-        performanceList.sort((a, b) => (a['gameweek'] as int).compareTo(b['gameweek'] as int));
-        weeklyPerformance.value = performanceList;
-        
-        // Load current gameweek after we have the performance data
-        await _loadCurrentGameweek(performanceList);
-      } else {
-        // Even if no data, try to load current gameweek
-        await _loadCurrentGameweek([]);
+        // Update currentGameweek if we inferred it from data
+        currentGameweek.value = endPoint;
       }
+      
+      // If we still have 0, check if we have any data at all
+      if (endPoint > 0) {
+        for (int i = 1; i <= endPoint; i++) {
+          final gameweekData = gameweekBreakdown[i.toString()];
+          int points = 0;
+          if (gameweekData is Map) {
+            points = gameweekData['points'] ?? gameweekData['total'] ?? 0;
+          }
+          performanceList.add({
+            'gameweek': i,
+            'points': points,
+          });
+        }
+      }
+      
+      weeklyPerformance.value = performanceList;
     } catch (e) {
       print('Error loading points data: $e');
-      // Points data is optional, don't show error
     } finally {
       isLoadingPoints.value = false;
     }
   }
   
   /// Load current gameweek from system config
-  Future<void> _loadCurrentGameweek(List<Map<String, dynamic>> performanceList) async {
+  Future<void> _loadCurrentGameweek() async {
     try {
       // Try to get from Firestore systemConfig collection
       final systemConfigDoc = await _service.getSystemConfig();
       if (systemConfigDoc != null) {
         currentGameweek.value = systemConfigDoc['currentGameweek'] ?? 0;
       }
-      
-      // Fallback: infer from weekly performance if systemConfig doesn't have it
-      if (currentGameweek.value == 0 && performanceList.isNotEmpty) {
-        final maxGameweek = performanceList.map((w) => w['gameweek'] as int).reduce((a, b) => a > b ? a : b);
-        currentGameweek.value = maxGameweek;
-      }
     } catch (e) {
       print('Error loading current gameweek: $e');
-      // Try to infer from weekly performance
-      if (performanceList.isNotEmpty) {
-        final maxGameweek = performanceList.map((w) => w['gameweek'] as int).reduce((a, b) => a > b ? a : b);
-        currentGameweek.value = maxGameweek;
-      }
     }
   }
 
@@ -545,11 +540,14 @@ class UserDetailController extends GetxController {
     
     switch (chartRangeFilter.value) {
       case 'last5':
-        return allPerformance.length > 5 ? allPerformance.sublist(0, 5) : allPerformance;
+        final startGw = currentGameweek.value - 4;
+        return allPerformance.where((p) => (p['gameweek'] as int) >= startGw).toList();
       case 'last10':
-        return allPerformance.length > 10 ? allPerformance.sublist(0, 10) : allPerformance;
+        final startGw = currentGameweek.value - 9;
+        return allPerformance.where((p) => (p['gameweek'] as int) >= startGw).toList();
       case 'last20':
-        return allPerformance.length > 20 ? allPerformance.sublist(0, 20) : allPerformance;
+        final startGw = currentGameweek.value - 19;
+        return allPerformance.where((p) => (p['gameweek'] as int) >= startGw).toList();
       case 'custom':
         final startGw = customStartGameweek.value;
         final endGw = customEndGameweek.value;

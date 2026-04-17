@@ -61,9 +61,9 @@ class AdminStatCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(
-                height: 16,
-              ), // Explicit spacing rather than spaceBetween
+              SizedBox(
+                height: isMobile ? 8 : 12,
+              ), // Responsive spacing
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -72,9 +72,9 @@ class AdminStatCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: Responsive.responsiveFontSize(
                       context,
-                      mobile: 24,
-                      tablet: 28,
-                      desktop: 32,
+                      mobile: 22,
+                      tablet: 26,
+                      desktop: 30,
                     ),
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
@@ -83,20 +83,20 @@ class AdminStatCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 title,
                 style: TextStyle(
                   fontSize: Responsive.responsiveFontSize(
                     context,
-                    mobile: 12,
-                    tablet: 14,
-                    desktop: 16,
+                    mobile: 11,
+                    tablet: 13,
+                    desktop: 14,
                   ),
-                  color: Colors.black87,
+                  color: Colors.black54,
                   fontWeight: FontWeight.w500,
                 ),
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

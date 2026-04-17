@@ -19,7 +19,6 @@ class ApiFootballService extends GetxService {
       }
       throw Exception('Failed to load authoritative account status');
     } catch (e) {
-      print('Error fetching real API status: $e');
       rethrow;
     }
   }
@@ -178,7 +177,7 @@ class ApiFootballService extends GetxService {
         quotaUsed: quotaUsed, // Total requests in range
         quotaRemaining: quotaRemaining,
         quotaLimit: totalQuotaForRange, // Total quota for the range
-        totalCost: double.parse(totalCost.toStringAsFixed(2)),
+        totalCost: totalCost,
         averageResponseTime: avgResponseTime.toDouble(),
         requestsByEndpoint: requestsByEndpoint,
         requestsByMethod: requestsByMethod,
