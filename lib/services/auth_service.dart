@@ -258,12 +258,27 @@ class AuthService extends GetxController {
     _user.bindStream(_auth.userChanges());
 
     // Add debug listener and handle user state changes
-    _user.listen((user) {
+    _user.listen((user) async {
       print(
         'AuthService: User state changed - user: ${user?.email}',
       ); // Debug print
 
       if (user != null) {
+        try {
+          // Enforce suspension/ban before any controller initialization or navigation side effects.
+          await _enforceUserAccountAccessAfterSignIn(user);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'account-banned' || e.code == 'account-suspended') {
+            print('[INFO] AuthService: Blocked account detected during auth stream');
+            return;
+          }
+          print('[ERROR] AuthService: Auth stream FirebaseAuthException: $e');
+          return;
+        } catch (e) {
+          print('[ERROR] AuthService: Failed account access enforcement in auth stream: $e');
+          return;
+        }
+
         if (user.uid == _lastProcessedUid) {
           print('AuthService: User UID unchanged (${user.uid}), skipping re-initialization');
           return;
