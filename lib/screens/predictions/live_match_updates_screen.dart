@@ -24,6 +24,17 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   StreamSubscription? _pulseSubscription;
   DateTime? _lastPulseTimestamp; // Track to avoid loops
 
+  String _resolveFallbackRoute() {
+    final from = Uri.base.queryParameters['from'];
+    switch (from) {
+      case 'home':
+        return AppRoutes.home;
+      case 'predictionDashboard':
+      default:
+        return AppRoutes.predictionDashboard;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -107,16 +118,17 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fallbackRoute = _resolveFallbackRoute();
 
     return Scaffold(
       backgroundColor: isDark
           ? const Color(0xFF0F111A)
           : const Color(0xFFF8F9FE),
-      appBar: const MainAppBar(
+      appBar: MainAppBar(
         title: 'Live Updates',
         showSearch: false,
         showBackWhenNoStack: true,
-        fallbackBackRoute: AppRoutes.predictionDashboard,
+        fallbackBackRoute: fallbackRoute,
       ),
       body: Obx(() {
         final liveMatches = _predictionController.liveMatches;

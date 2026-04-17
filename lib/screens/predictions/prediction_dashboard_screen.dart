@@ -1241,7 +1241,7 @@ class _PredictionDashboardScreenState extends State<PredictionDashboardScreen> {
   }
 
   void _navigateToLiveMatches() {
-    Get.toNamed('/live-matches');
+    Get.toNamed('${AppRoutes.liveMatches}?from=predictionDashboard');
   }
 }
 

@@ -346,7 +346,7 @@ class HomeService extends GetxService {
         'title': 'Live Matches',
         'subtitle': 'Track live updates',
         'color': 'red',
-        'route': '/live-matches',
+        'route': '/live-matches?from=home',
       },
     ];
   }
