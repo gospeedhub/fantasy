@@ -363,22 +363,15 @@ class AdminSidebar extends StatelessWidget {
     // Switch to Main App
     navItems.add(Divider(height: Responsive.isMobile(context) ? 1 : 16));
     navItems.add(
-      ListTile(
-        leading: const Icon(
-          Icons.exit_to_app,
-          color: Color(0xFF5B8DEF),
-          size: 24,
-        ),
-        title: isExpanded || Responsive.isMobile(context)
-            ? const Text(
-                'Open Main App',
-                style: TextStyle(
-                  color: Color(0xFF5B8DEF),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              )
-            : null,
+      _SidebarItem(
+        icon: Icons.exit_to_app,
+        title: 'Open Main App',
+        index: -2,
+        selectedIndex: selectedIndex,
+        isExpanded: isExpanded,
+        isLogout: false,
+        isLoading: false,
+        customColor: const Color(0xFF5B8DEF), // Unique brand blue
         onTap: () async {
           const mainAppUrl = String.fromEnvironment(
             'MAIN_APP_URL',
@@ -391,19 +384,19 @@ class AdminSidebar extends StatelessWidget {
             debugPrint('Could not launch $url');
           }
         },
-        dense: !isExpanded && !Responsive.isMobile(context),
       ),
     );
 
     navItems.add(Divider(height: Responsive.isMobile(context) ? 1 : 32));
     navItems.add(
-      _buildNavItem(
+      Obx(() => _buildNavItem(
         context,
         icon: Icons.logout,
-        title: 'Logout',
+        title: auth.isLoggingOut.value ? 'Logging out...' : 'Logout',
         index: 13,
         isLogout: true,
-      ),
+        isLoading: auth.isLoggingOut.value,
+      )),
     );
 
     return navItems;
@@ -415,28 +408,106 @@ class AdminSidebar extends StatelessWidget {
     required String title,
     required int index,
     bool isLogout = false,
+    bool isLoading = false,
   }) {
-    final isSelected = selectedIndex == index;
-    final color = isLogout
-        ? Colors.red
-        : (isSelected ? AppTheme.accentColor : Colors.grey[700]);
+    return _SidebarItem(
+      icon: icon,
+      title: title,
+      index: index,
+      selectedIndex: selectedIndex,
+      isExpanded: isExpanded,
+      isLogout: isLogout,
+      isLoading: isLoading,
+      onTap: isLoading ? null : () => onItemSelected(index),
+    );
+  }
+}
 
-    return ListTile(
-      leading: Icon(icon, color: color, size: 24),
-      title: isExpanded || Responsive.isMobile(context)
-          ? Text(
-              title,
-              style: TextStyle(
-                color: color,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                fontSize: 15,
+class _SidebarItem extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final int index;
+  final int selectedIndex;
+  final bool isExpanded;
+  final bool isLogout;
+  final bool isLoading;
+  final Color? customColor;
+  final VoidCallback? onTap;
+
+  const _SidebarItem({
+    required this.icon,
+    required this.title,
+    required this.index,
+    required this.selectedIndex,
+    required this.isExpanded,
+    required this.isLogout,
+    required this.isLoading,
+    this.customColor,
+    this.onTap,
+  });
+
+  @override
+  State<_SidebarItem> createState() => _SidebarItemState();
+}
+
+class _SidebarItemState extends State<_SidebarItem> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = widget.selectedIndex == widget.index;
+    final color = widget.isLogout
+        ? Colors.red
+        : (widget.customColor ??
+            (isSelected ? AppTheme.accentColor : Colors.grey.shade700));
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppTheme.accentColor.withOpacity(0.1)
+                : (_isHovered ? color.withOpacity(0.15) : Colors.transparent),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: widget.isLoading
+                    ? CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(color),
+                      )
+                    : Icon(widget.icon, color: color, size: 24),
               ),
-            )
-          : null,
-      selected: isSelected,
-      selectedTileColor: AppTheme.accentColor.withOpacity(0.1),
-      onTap: () => onItemSelected(index),
-      dense: !isExpanded && !Responsive.isMobile(context),
+              if (widget.isExpanded || Responsive.isMobile(context)) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.normal,
+                      fontSize: 15,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

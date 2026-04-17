@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import '../../constants/firestore_collections.dart';
 import '../../models/admin/admin_user_model.dart';
 import 'admin_auth_service.dart';
+import 'admin_session_tracking_service.dart';
 
 /// Tracks admin online presence using Firebase Realtime Database
 /// and mirrors the status into Firestore for querying from the admin panel.
@@ -22,6 +23,7 @@ class AdminPresenceService extends GetxService {
   String? _currentAdminDocId;
   bool _isTracking = false;
   AdminAuthService? _adminAuthService;
+  AdminSessionTrackingService get _sessionTracking => Get.find<AdminSessionTrackingService>();
   static const _channel = MethodChannel('com.ifemwireless.gospeedhub/presence');
 
   String _platformLabel() {
@@ -42,10 +44,12 @@ class AdminPresenceService extends GetxService {
         if (!_isTracking) return;
         if (state == AppLifecycleState.resumed) {
           _markOnline();
+          _sessionTracking.recordEvent(eventType: 'app_foreground');
         } else if (state == AppLifecycleState.paused ||
             state == AppLifecycleState.inactive ||
             state == AppLifecycleState.hidden) {
           _markOfflineImmediate();
+          _sessionTracking.recordEvent(eventType: 'app_background');
         }
       },
     );
@@ -178,6 +182,7 @@ class AdminPresenceService extends GetxService {
         print('[AdminPresence] Native FOREGROUND signal received');
         if (_isTracking && _currentAdminId != null) {
           _markOnline();
+          _sessionTracking.recordEvent(eventType: 'app_foreground_native');
         }
       }
     });

@@ -11,6 +11,7 @@ import '../../services/admin/admin_presence_service.dart';
 import '../../services/toast_service.dart';
 import '../../services/admin/admin_error_handler.dart';
 import '../../services/usage_logging_service.dart';
+import '../../services/admin/admin_session_tracking_service.dart';
 import '../../routes/app_router.dart';
 
 /// Service for admin authentication and authorization
@@ -448,13 +449,30 @@ class AdminAuthService extends GetxController {
 
     // Update presence status BEFORE signing out
     // This ensures we have permission to write the 'offline' status
+    // We use a timeout to ensure the UI doesn't hang if network is slow
     try {
+      final List<Future> cleanupTasks = [];
+      
       if (Get.isRegistered<AdminPresenceService>()) {
-        final presenceService = Get.find<AdminPresenceService>();
-        await presenceService.prepareForLogout();
+        cleanupTasks.add(Get.find<AdminPresenceService>().prepareForLogout());
+      }
+      
+      if (Get.isRegistered<AdminSessionTrackingService>()) {
+        cleanupTasks.add(Get.find<AdminSessionTrackingService>().endSession(reason: 'logout'));
+      }
+
+      if (cleanupTasks.isNotEmpty) {
+        // Wait for cleanup but timeout after 1 second to keep UI responsive
+        await Future.wait(cleanupTasks).timeout(
+          const Duration(milliseconds: 1000),
+          onTimeout: () {
+            print('Logout cleanup timed out, proceeding with sign out');
+            return [];
+          },
+        );
       }
     } catch (e) {
-      print('Error updating presence during logout: $e');
+      print('Error during logout cleanup: $e');
     }
 
     await _auth.signOut();

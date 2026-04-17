@@ -14,6 +14,7 @@ import 'global_cron_state_service.dart';
 import 'firestore_admin_service.dart';
 import 'admin_prediction_service.dart';
 import 'master_data_service.dart';
+import 'admin_session_tracking_service.dart';
 
 /// Initialize all admin services
 /// Call this before accessing admin dashboard
@@ -36,6 +37,11 @@ void initializeAdminServices() {
   // Register admin presence service
   if (!Get.isRegistered<AdminPresenceService>()) {
     Get.put(AdminPresenceService(), permanent: true);
+  }
+
+  // Register admin session tracking service
+  if (!Get.isRegistered<AdminSessionTrackingService>()) {
+    Get.put(AdminSessionTrackingService(), permanent: true);
   }
 
   // Register admin invite service

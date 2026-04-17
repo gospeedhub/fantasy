@@ -220,7 +220,7 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
         _buildModuleCard(
           title: 'Teams',
           description: 'Manage active teams, update team info, and swap teams.',
-          icon: Icons.shield_rounded,
+          icon:  Icons.groups_rounded,
           onTap: () => _setView(DataManagementView.teams),
           accentColor: Colors.orange,
         ),

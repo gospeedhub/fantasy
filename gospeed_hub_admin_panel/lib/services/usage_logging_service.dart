@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'admin/admin_auth_service.dart';
+import 'admin/admin_session_tracking_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io' show Platform;
 
@@ -8,8 +9,8 @@ import 'dart:io' show Platform;
 class UsageLoggingService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final AdminAuthService _authService = Get.find<AdminAuthService>();
+  AdminSessionTrackingService get _sessionTracking => Get.find<AdminSessionTrackingService>();
 
-  String? _currentSessionId;
   Map<String, dynamic>? _deviceInfo;
   String? _appVersion;
 
@@ -22,7 +23,6 @@ class UsageLoggingService extends GetxService {
   /// Initialize session and device info
   Future<void> _initializeSession() async {
     try {
-      _currentSessionId = DateTime.now().millisecondsSinceEpoch.toString();
       
       // Get basic device info - check web first since Platform doesn't work on web
       if (kIsWeb) {
@@ -64,7 +64,7 @@ class UsageLoggingService extends GetxService {
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
-        'sessionId': _currentSessionId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
         'activityType': 'screen_view',
         'screen': screenName,
@@ -91,7 +91,7 @@ class UsageLoggingService extends GetxService {
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
-        'sessionId': _currentSessionId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
         'activityType': 'action',
         'action': action,
@@ -119,7 +119,7 @@ class UsageLoggingService extends GetxService {
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
-        'sessionId': _currentSessionId ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
         'activityType': 'error',
         'screen': screen,
