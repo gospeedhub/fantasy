@@ -314,7 +314,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
 
                   // Analytics Summary Cards
                   if (!_isLoadingAnalytics && _analytics.isNotEmpty)
-                    _buildAnalyticsCards(),
+                    _buildAnalyticsCards(context),
 
                   const SizedBox(height: 16),
 
@@ -558,7 +558,7 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     );
   }
 
-  Widget _buildAnalyticsCards() {
+  Widget _buildAnalyticsCards(BuildContext context) {
     final summary = _analytics['summary'] as Map<String, dynamic>? ?? {};
     final totalLogs = summary['totalLogs'] as int? ?? 0;
     final screenViews = summary['screenViews'] as int? ?? 0;
@@ -567,60 +567,71 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     final uniqueUsers = summary['uniqueUsers'] as int? ?? 0;
 
     return SizedBox(
-      height: 100,
+      height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          _buildStatCard('Total Logs', totalLogs.toString(), Icons.list_alt,
-              Colors.blue),
-          const SizedBox(width: 12),
-          _buildStatCard('Screen Views', screenViews.toString(),
-              Icons.visibility, Colors.green),
-          const SizedBox(width: 12),
-          _buildStatCard('Actions', actions.toString(), Icons.touch_app,
-              Colors.orange),
-          const SizedBox(width: 12),
-          _buildStatCard('Errors', errors.toString(), Icons.error, Colors.red),
-          const SizedBox(width: 12),
-          _buildStatCard('Users', uniqueUsers.toString(),
-              Icons.people, Colors.purple),
+          _buildStatChip('Total', totalLogs.toString(), Icons.list_alt, Colors.blue),
+          const SizedBox(width: 8),
+          _buildStatChip(
+            'Views',
+            screenViews.toString(),
+            Icons.visibility,
+            Colors.green,
+          ),
+          const SizedBox(width: 8),
+          _buildStatChip(
+            'Actions',
+            actions.toString(),
+            Icons.touch_app,
+            Colors.orange,
+          ),
+          const SizedBox(width: 8),
+          _buildStatChip('Errors', errors.toString(), Icons.error, Colors.red),
+          const SizedBox(width: 8),
+          _buildStatChip('Users', uniqueUsers.toString(), Icons.people, Colors.purple),
         ],
       ),
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+  Widget _buildStatChip(String label, String value, IconData icon, Color color) {
     return Container(
-      width: 140,
-      padding: const EdgeInsets.all(16),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withOpacity(0.35)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: color, size: 20),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
+          Icon(icon, color: color, size: 15),
+          const SizedBox(width: 7),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
           ),
         ],
