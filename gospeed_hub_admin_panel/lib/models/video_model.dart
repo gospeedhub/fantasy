@@ -15,6 +15,8 @@ class VideoModel {
   final String? createdBy; // Admin user ID
   final int? skipDelaySeconds; // For ad videos: number of seconds before skip is allowed (null = not skippable)
   final int priority; // For ad videos: priority for random selection (higher = more likely)
+  final double? startTime; // Start offset in seconds
+  final double? endTime; // End offset in seconds
 
   VideoModel({
     required this.id,
@@ -30,6 +32,8 @@ class VideoModel {
     this.createdBy,
     this.skipDelaySeconds,
     this.priority = 0,
+    this.startTime,
+    this.endTime,
   });
 
   /// Check if video URL is a YouTube link
@@ -49,6 +53,20 @@ class VideoModel {
       caseSensitive: false,
     );
     return regExp.firstMatch(videoUrl.trim())?.group(1);
+  }
+
+  /// Get the computed thumbnail URL
+  String? get computedThumbnailUrl {
+    if (thumbnailUrl != null && thumbnailUrl!.isNotEmpty) {
+      return thumbnailUrl;
+    }
+    
+    final id = youtubeVideoId;
+    if (id != null) {
+      return 'https://img.youtube.com/vi/$id/maxresdefault.jpg';
+    }
+    
+    return null;
   }
 
   factory VideoModel.fromMap(Map<String, dynamic> map, String id) {
@@ -82,6 +100,8 @@ class VideoModel {
       createdBy: map['createdBy'],
       skipDelaySeconds: map['skipDelaySeconds'],
       priority: map['priority'] ?? 0,
+      startTime: (map['startTime'] as num?)?.toDouble(),
+      endTime: (map['endTime'] as num?)?.toDouble(),
     );
   }
 
@@ -106,6 +126,8 @@ class VideoModel {
       'createdBy': createdBy,
       'skipDelaySeconds': skipDelaySeconds,
       'priority': priority,
+      'startTime': startTime,
+      'endTime': endTime,
     };
   }
 
@@ -138,6 +160,8 @@ class VideoModel {
       createdBy: createdBy ?? this.createdBy,
       skipDelaySeconds: skipDelaySeconds ?? this.skipDelaySeconds,
       priority: priority ?? this.priority,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
     );
   }
 }

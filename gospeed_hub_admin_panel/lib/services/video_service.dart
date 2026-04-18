@@ -210,6 +210,8 @@ class VideoService {
     required String videoUrl,
     String? thumbnailUrl,
     required String createdBy,
+    double? startTime,
+    double? endTime,
     VideoSourceType sourceType = VideoSourceType.uploaded,
   }) async {
     try {
@@ -225,6 +227,8 @@ class VideoService {
         'createdAt': Timestamp.fromDate(now),
         'updatedAt': Timestamp.fromDate(now),
         'createdBy': createdBy,
+        'startTime': startTime,
+        'endTime': endTime,
       };
 
       final docRef = await _firestore
@@ -246,6 +250,8 @@ class VideoService {
     required String videoUrl,
     String? thumbnailUrl,
     required String createdBy,
+    double? startTime,
+    double? endTime,
     int skipDelaySeconds = 10,
     int priority = 0,
     VideoSourceType sourceType = VideoSourceType.uploaded,
@@ -265,6 +271,8 @@ class VideoService {
         'createdBy': createdBy,
         'skipDelaySeconds': skipDelaySeconds,
         'priority': priority,
+        'startTime': startTime,
+        'endTime': endTime,
       };
 
       final docRef = await _firestore
