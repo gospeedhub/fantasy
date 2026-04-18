@@ -112,7 +112,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
           ),
           ElevatedButton.icon(
             onPressed: () => _showUploadDialog(context),
-            icon: const Icon(Icons.add),
             label: const Text('Upload Video'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.accentColor,
@@ -663,90 +662,92 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                               ],
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          // Formatting helper
-                          Builder(builder: (context) {
-                            String formatDuration(double seconds) {
-                              final duration = Duration(milliseconds: (seconds * 1000).toInt());
-                              final minutes = duration.inMinutes;
-                              final remainingSeconds = duration.inSeconds % 60;
-                              return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
-                            }
+                          if (!isUploading) ...[
+                            const SizedBox(height: 16),
+                            // Formatting helper
+                            Builder(builder: (context) {
+                              String formatDuration(double seconds) {
+                                final duration = Duration(milliseconds: (seconds * 1000).toInt());
+                                final minutes = duration.inMinutes;
+                                final remainingSeconds = duration.inSeconds % 60;
+                                return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
+                              }
 
-                            return Column(
-                              children: [
-                                LayoutBuilder(builder: (context, constraints) {
-                                  // RangeSlider track has a default side padding of 24.0 for the thumb radius
-                                  const double horizontalPadding = 24.0;
-                                  final double trackWidth = constraints.maxWidth - (2 * horizontalPadding);
-                                  double safeProgress = totalDuration > 0 ? (currentPosition / totalDuration) : 0;
-                                  final double markerLeft = horizontalPadding + (safeProgress * trackWidth);
+                              return Column(
+                                children: [
+                                  LayoutBuilder(builder: (context, constraints) {
+                                    // RangeSlider track has a default side padding of 24.0 for the thumb radius
+                                    const double horizontalPadding = 24.0;
+                                    final double trackWidth = constraints.maxWidth - (2 * horizontalPadding);
+                                    double safeProgress = totalDuration > 0 ? (currentPosition / totalDuration) : 0;
+                                    final double markerLeft = horizontalPadding + (safeProgress * trackWidth);
 
-                                  return Stack(
-                                    children: [
-                                      RangeSlider(
-                                        values: RangeValues(startTime, endTime),
-                                        min: 0,
-                                        max: totalDuration,
-                                        activeColor: AppTheme.accentColor,
-                                        inactiveColor: Colors.grey[200],
-                                        divisions: totalDuration > 0 ? (totalDuration * 10).toInt() : 1,
-                                        onChangeStart: (_) {
-                                          previewController?.pause();
-                                        },
-                                        onChangeEnd: (values) {
-                                          previewController?.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
-                                        },
-                                        onChanged: (values) => setDialogState(() {
-                                          if (values.start != lastStartTime) {
-                                            previewController!.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
-                                          } else if (values.end != lastEndTime) {
-                                            previewController!.seekTo(Duration(milliseconds: (values.end * 1000).toInt()));
-                                          }
-                                          startTime = values.start;
-                                          endTime = values.end;
-                                          lastStartTime = startTime;
-                                          lastEndTime = endTime;
-                                        }),
-                                      ),
-                                      if (currentPosition > 0)
-                                        Positioned(
-                                          left: markerLeft - 1.5,
-                                          top: 0,
-                                          bottom: 0,
-                                          child: IgnorePointer(
-                                            child: Center(
-                                              child: Container(
-                                                width: 3,
-                                                height: 24,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.red,
-                                                  borderRadius: BorderRadius.circular(1.5),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: Colors.black.withOpacity(0.4),
-                                                      blurRadius: 3,
-                                                    ),
-                                                  ],
+                                    return Stack(
+                                      children: [
+                                        RangeSlider(
+                                          values: RangeValues(startTime, endTime),
+                                          min: 0,
+                                          max: totalDuration,
+                                          activeColor: AppTheme.accentColor,
+                                          inactiveColor: Colors.grey[200],
+                                          divisions: totalDuration > 0 ? (totalDuration * 10).toInt() : 1,
+                                          onChangeStart: (_) {
+                                            previewController?.pause();
+                                          },
+                                          onChangeEnd: (values) {
+                                            previewController?.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
+                                          },
+                                          onChanged: (values) => setDialogState(() {
+                                            if (values.start != lastStartTime) {
+                                              previewController!.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
+                                            } else if (values.end != lastEndTime) {
+                                              previewController!.seekTo(Duration(milliseconds: (values.end * 1000).toInt()));
+                                            }
+                                            startTime = values.start;
+                                            endTime = values.end;
+                                            lastStartTime = startTime;
+                                            lastEndTime = endTime;
+                                          }),
+                                        ),
+                                        if (currentPosition > 0)
+                                          Positioned(
+                                            left: markerLeft - 1.5,
+                                            top: 0,
+                                            bottom: 0,
+                                            child: IgnorePointer(
+                                              child: Center(
+                                                child: Container(
+                                                  width: 3,
+                                                  height: 24,
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.red,
+                                                    borderRadius: BorderRadius.circular(1.5),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black.withOpacity(0.4),
+                                                        blurRadius: 3,
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
+                                      ],
+                                    );
+                                  }),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text('Start: ${formatDuration(startTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                      Text('Current: ${formatDuration(currentPosition)}', style: TextStyle(fontSize: 12, color: AppTheme.accentColor)),
+                                      Text('End: ${formatDuration(endTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                     ],
-                                  );
-                                }),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text('Start: ${formatDuration(startTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                    Text('Current: ${formatDuration(currentPosition)}', style: TextStyle(fontSize: 12, color: AppTheme.accentColor)),
-                                    Text('End: ${formatDuration(endTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ],
-                            );
-                          }),
+                                  ),
+                                ],
+                              );
+                            }),
+                          ],
                         ],
                       ],
                     ),
@@ -982,6 +983,8 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
   ChewieController? _chewieController;
   YoutubePlayerController? _ytController;
   bool _isInit = false;
+  bool _isPlayerReady = false;
+  String? _ytVideoId;
 
   @override
   void initState() {
@@ -991,15 +994,25 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
 
   Future<void> _initPlayer() async {
     if (widget.video.isYouTubeVideo) {
-      final videoId = widget.video.youtubeVideoId ?? '';
+      _ytVideoId = widget.video.youtubeVideoId;
       _ytController = YoutubePlayerController(
         params: const YoutubePlayerParams(
           showControls: true,
           mute: false,
         ),
       );
+      
+      // Listen for player state to hide thumbnail and loader
+      _ytController!.listen((event) {
+        if (event.playerState == PlayerState.playing || event.playerState == PlayerState.paused) {
+          if (mounted && !_isPlayerReady) {
+            setState(() => _isPlayerReady = true);
+          }
+        }
+      });
+
       _ytController!.loadVideoById(
-        videoId: videoId,
+        videoId: _ytVideoId ?? '',
         startSeconds: widget.video.startTime ?? 0,
         endSeconds: widget.video.endTime,
       );
@@ -1077,7 +1090,27 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
                     ? (widget.video.isYouTubeVideo
                         ? AspectRatio(
                             aspectRatio: 16 / 9,
-                            child: YoutubePlayer(controller: _ytController!),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                // Thumbnail shown immediately
+                                if (_ytVideoId != null)
+                                  Image.network(
+                                    'https://img.youtube.com/vi/$_ytVideoId/hqdefault.jpg',
+                                    fit: BoxFit.cover,
+                                  ),
+                                // Player on top
+                                YoutubePlayer(controller: _ytController!),
+                                // Loader until ready
+                                if (!_isPlayerReady)
+                                  Container(
+                                    color: Colors.black45,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(color: AppTheme.accentColor),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           )
                         : AspectRatio(
                             aspectRatio: _videoController!.value.aspectRatio,

@@ -334,7 +334,7 @@ class HomeService extends GetxService {
       },
       {
         'icon': 'sports_soccer',
-        'title': 'prediction dashboard',
+        'title': 'Prediction Dashboard',
         'subtitle': 'view your predictions',
         'color': 'amber',
         'route': '/prediction-dashboard',
