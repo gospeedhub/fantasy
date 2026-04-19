@@ -56,7 +56,10 @@ class CloudMonitoringService {
       let totalCount = 0;
       timeSeries.forEach(series => {
         series.points.forEach(point => {
-          totalCount += point.value.int64Value || 0;
+          // GCP int64Value is often returned as a string to prevent JS precision issues.
+          // We must cast it to Number to avoid string concatenation ("0" + "1" = "01").
+          const val = point.value.int64Value;
+          totalCount += val ? Number(val) : 0;
         });
       });
 
@@ -108,6 +111,51 @@ class CloudMonitoringService {
         this.logger.info(`Metric not found yet (Memory Usage). This is expected in new environments or local emulators.`);
       } else {
         this.logger.error(`Failed to fetch memory usage: ${error.message}`);
+      }
+      return 0;
+    }
+  }
+
+  /**
+   * Fetch CPU utilization across the cluster
+   */
+  async getCpuUsage() {
+    try {
+      const client = await this.getClient();
+      if (!client) return 0;
+
+      const name = client.projectPath(this.projectId);
+      const request = {
+        name: name,
+        filter: 'metric.type="cloudfunctions.googleapis.com/function/user_cpu_utilization"',
+        interval: {
+          startTime: {
+            seconds: Date.now() / 1000 - 3600, // Last 1 hour
+          },
+          endTime: {
+            seconds: Date.now() / 1000,
+          },
+        },
+      };
+
+      const [timeSeries] = await client.listTimeSeries(request);
+      
+      let maxCpu = 0;
+      timeSeries.forEach(series => {
+        series.points.forEach(point => {
+          // Normalize to percentage if possible, but for now we take the max utilization value
+          maxCpu = Math.max(maxCpu, point.value.doubleValue || 0);
+        });
+      });
+
+      // Utilization is typically 0.0 to 1.0 (or more if multi-core/high burst)
+      // Convert to percentage for the dashboard (0-100)
+      return parseFloat((maxCpu * 100).toFixed(2));
+    } catch (error) {
+      if (error.code === 5) {
+        this.logger.info(`Metric not found yet (CPU Usage). This is expected in new environments or local emulators.`);
+      } else {
+        this.logger.error(`Failed to fetch CPU usage: ${error.message}`);
       }
       return 0;
     }

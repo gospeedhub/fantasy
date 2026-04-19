@@ -246,8 +246,11 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
         // Register iframe BEFORE setting _videoPlayerReady = true
         // and before the next build() to avoid "unregistered_view_type"
         final uniqueViewType = 'tutorial-$videoId';
+        // Use a high numeric ID to avoid conflicts with ad players
+        final playerId = 1000 + DateTime.now().millisecondsSinceEpoch % 10000;
         iframe.registerYouTubeIframe(
           uniqueViewType,
+          playerId,
           videoId,
           true, // Start muted
           onVideoEnd: () {

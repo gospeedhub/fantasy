@@ -17,7 +17,7 @@ router.get("/health", async (req, res) => {
   try {
     const db = admin.firestore();
     const doc = await db.collection("system_health_summary").doc("latest").get();
-    
+
     if (!doc.exists) {
       return res.json({
         success: true,
@@ -32,7 +32,7 @@ router.get("/health", async (req, res) => {
         isHealthy: health.status === "healthy",
         uptime: 100.0, // Serverless availability is essentially 100%
         lastCheck: health.lastUpdated?.toDate?.()?.toISOString() || new Date().toISOString(),
-        issues: health.status === "healthy" ? [] : ["System performance degraded"],
+        issues: health.status === "healthy" ? [] : ["System performance is unstable"],
         details: health
       },
     });
@@ -57,26 +57,28 @@ router.get("/metrics", async (req, res) => {
 
     const health = doc.data();
 
-    // Map the new professional fields back to the existing model for Dart compatibility
-    // but with the real values from our aggregator center.
+    // Use literal mapping for clarity and to remove technical debt
     const metrics = {
       metricId: `observability-${Date.now()}`,
       timestamp: health.lastUpdated?.toDate?.()?.toISOString() || new Date().toISOString(),
-      cpuUsage: health.p95Latency || 0, // Injected P95 as CPU for legacy chart mapping (UI will be relabeled)
-      memoryUsage: health.errorRate || 0, // Injected Error Rate as Memory for legacy chart mapping
+      cpuUsage: health.cpuUsage || 0,
+      memoryUsage: health.memoryUsage || 0,
       memoryAvailable: health.memoryUsageMax || 0,
       memoryTotal: 1024 * 1024 * 1024, // 1GB baseline
       networkIn: health.throughput || 0,
       networkOut: 0,
       databaseQueries: health.dependencies?.firestore?.latency || 0,
       apiResponseTime: health.p50Latency || 0,
+      p95Latency: health.p95Latency || 0,
       errorRate: health.errorRate || 0,
       activeConnections: health.coldStartsDetected || 0,
+      totalInvocations: health.totalInvocations24h || 0,
       metadata: {
         status: health.status,
         invocations: health.totalInvocations24h,
         mode: "Professional Observability V3",
-        recentErrors: health.recentErrors || []
+        recentErrors: health.recentErrors || [],
+        dependencies: health.dependencies || {}
       },
     };
 
@@ -111,19 +113,22 @@ router.get("/metrics/history", async (req, res) => {
       return {
         metricId: doc.id,
         timestamp: health.lastUpdated?.toDate?.()?.toISOString() || new Date().toISOString(),
-        cpuUsage: health.p95Latency || 0, // Mapping P95 to CPU chart for legacy compatibility
-        memoryUsage: health.errorRate || 0, // Mapping Error Rate to Memory chart
+        cpuUsage: health.cpuUsage || 0,
+        memoryUsage: health.memoryUsage || 0,
         memoryAvailable: health.memoryUsageMax || 0,
         memoryTotal: 1024 * 1024 * 1024,
         networkIn: health.throughput || 0,
         networkOut: 0,
         databaseQueries: health.dependencies?.firestore?.latency || 0,
         apiResponseTime: health.p50Latency || 0,
+        p95Latency: health.p95Latency || 0,
         errorRate: health.errorRate || 0,
         activeConnections: health.coldStartsDetected || 0,
+        totalInvocations: health.totalInvocations24h || 0,
         metadata: {
           status: health.status,
-          mode: "Professional Observability V3"
+          mode: "Professional Observability V3",
+          dependencies: health.dependencies || {}
         },
       };
     });

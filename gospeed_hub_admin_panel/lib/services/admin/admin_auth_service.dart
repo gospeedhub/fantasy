@@ -17,6 +17,8 @@ import '../../routes/app_router.dart';
 /// Service for admin authentication and authorization
 /// Handles admin login, role checking, and permission management
 class AdminAuthService extends GetxController {
+  static AdminAuthService get to => Get.find<AdminAuthService>();
+
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final GoogleSignIn _googleSignIn;

@@ -1737,7 +1737,14 @@ class _WeeklyMatchPredictionScreenState
     }
 
     // Show ad video before submission (Only once per batch!)
-    final adVideoWatched = await Get.to<bool>(() => const AdVideoScreen());
+    // Hybrid Navigation: Material 3 'Fade-Through' Zoom Transition
+    final adVideoWatched = await Get.to<bool>(
+      () => const AdVideoScreen(),
+      routeName: '/ad',
+      transition: Transition.zoom,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.fastOutSlowIn,
+    );
 
     if (adVideoWatched != true) {
       return;
