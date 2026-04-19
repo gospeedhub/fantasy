@@ -161,7 +161,7 @@ class AdminNavigationDrawer extends StatelessWidget {
                 ),
                 _buildNavItem(
                   context,
-                  icon: Icons.monitor,
+                  icon: Icons.health_and_safety_rounded,
                   title: 'Platform Health',
                   index: 8,
                 ),

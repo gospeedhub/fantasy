@@ -1,5 +1,5 @@
 // import 'package:fantasy_league/controllers/fixtures_controller.dart';
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, Socket;
 import 'dart:ui';
 
 import 'dart:async';
@@ -16,6 +16,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -133,11 +134,38 @@ void main() async {
           if (NetworkConfig.isDevelopment) {
             final host = NetworkConfig.emulatorHost;
 
-            // For Android emulator to host machine localhost: 10.0.2.2
-            final String connectHost =
-                (!kIsWeb && Platform.isAndroid && host == 'localhost')
-                ? '10.0.2.2'
-                : host;
+            // Determinstic host selection for Android
+            // If IS_PHYSICAL_BRIDGE=true is passed (from our script), we use localhost for adb reverse
+            // Otherwise, we default to 10.0.2.2 for emulators
+            String connectHost = host;
+            if (!kIsWeb && Platform.isAndroid && host == 'localhost') {
+              if (!NetworkConfig.isPhysicalDevice) {
+                connectHost = '10.0.2.2';
+              }
+            }
+
+            // Connectivity Diagnostic Ping
+            if (!kIsWeb) {
+               try {
+                 AppLogger.info('[DEBUG] ADB Bridge: Verifying connectivity to $connectHost:${NetworkConfig.authEmulatorPort}...');
+                 final socket = await Socket.connect(connectHost, NetworkConfig.authEmulatorPort, timeout: const Duration(seconds: 2));
+                 socket.destroy();
+                 AppLogger.success('[DEBUG] ADB Bridge: SUCCESSFULLY REACHED Auth Emulator at $connectHost');
+               } catch (e) {
+                 AppLogger.error('[DEBUG] ADB Bridge: FAILED to reach Auth Emulator at $connectHost. Ensure adb reverse is running!');
+               }
+            }
+
+            // Background update of the flag for other services
+            if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+              DeviceInfoPlugin().deviceInfo.then((info) {
+                if (info is AndroidDeviceInfo) {
+                  NetworkConfig.isPhysicalDevice = info.isPhysicalDevice;
+                } else if (info is IosDeviceInfo) {
+                   NetworkConfig.isPhysicalDevice = info.isPhysicalDevice;
+                }
+              }).catchError((_) {});
+            }
 
             AppLogger.info(
               '[EMULATOR] Connecting to Firebase Emulators at $connectHost...',

@@ -28,15 +28,17 @@ class SystemHealthAggregator {
       const startTime = Date.now();
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-      // 1. Fetch App-Level Telemetry from Firestore
+      // 1. Fetch App-Level Telemetry from Firestore with limit to prevent OOM
       const telemetrySnapshot = await this.db.collection("system_telemetry_logs")
         .where("timestamp", ">=", oneHourAgo)
+        .orderBy("timestamp", "desc") // Ensure we get the latest events first
+        .limit(5000) // Safety boundary for high concurrency (1M users)
         .get();
 
       const logs = telemetrySnapshot.docs.map(doc => doc.data());
       const appMetrics = this.calculateAppStats(logs);
 
-      // 1b. Harvest Last 10 Errors (The "Truth Feed")
+      // 1b. Harvest Last 10 Errors (The "Truth Feed") from the ALREADY SORTED logs
       const recentErrors = logs
         .filter(l => l.isError)
         .slice(0, 10)
@@ -47,10 +49,11 @@ class SystemHealthAggregator {
         }));
 
       // 2. Fetch Native GCP Metrics
-      const [invocations, memory, coldStarts] = await Promise.all([
+      const [invocations, memory, coldStarts, cpu] = await Promise.all([
         CloudMonitoringService.getInvocationCounts(1),
         CloudMonitoringService.getMemoryUsage(),
-        CloudMonitoringService.getColdStartTendency()
+        CloudMonitoringService.getColdStartTendency(),
+        CloudMonitoringService.getCpuUsage()
       ]);
 
       // 3. Deep Dependencies Ping
@@ -64,7 +67,8 @@ class SystemHealthAggregator {
         errorRate: appMetrics.errorRate,
         recentErrors: recentErrors, // New Professional Error Feed
         throughput: invocations.totalCount / 60, // Per minute
-        totalInvocations24h: invocations.totalCount, // Simplified for now
+        totalInvocations24h: invocations.totalCount,
+        cpuUsage: cpu,
         memoryUsageMax: memory,
         coldStartsDetected: coldStarts,
         dependencies: dependencies,
@@ -111,24 +115,71 @@ class SystemHealthAggregator {
    * Check "Vitals" of the ecosystem
    */
   async checkDependencies() {
-    const start = Date.now();
-    let firestoreStatus = "healthy";
-    let firestoreLatency = 0;
+    // Run pings in parallel for performance
+    const [firestore, fcm, pubsub] = await Promise.all([
+      this.checkFirestoreHealth(),
+      this.checkFCMHealth(),
+      this.checkPubSubHealth()
+    ]);
 
+    return { firestore, fcm, pubsub };
+  }
+
+  async checkFirestoreHealth() {
+    let status = "healthy";
+    let latency = 0;
     try {
-      // Deep Ping to Firestore
       const pingStart = Date.now();
-      await this.db.collection("_internal_health").doc("ping").set({ lastPing: Date.now() });
-      firestoreLatency = Date.now() - pingStart;
+      await this.db.collection("_internal_health").doc("ping").set({ 
+        lastPing: Date.now(),
+        presence_source: "SystemHealthAggregator" 
+      });
+      latency = Date.now() - pingStart;
     } catch (e) {
-      firestoreStatus = "degraded";
+      status = "unstable";
     }
+    return { status, latency };
+  }
 
-    return {
-      firestore: { status: firestoreStatus, latency: firestoreLatency },
-      fcm: { status: "healthy", latency: 0 }, // Placeholder for real check
-      pubsub: { status: "healthy", latency: 0 } // Placeholder for real check
-    };
+  async checkFCMHealth() {
+    let status = "healthy";
+    let latency = 0;
+    const pingStart = Date.now();
+    try {
+      // Use dryRun to verify project connectivity and API responsiveness
+      // without actually delivering a message.
+      await admin.messaging().send({
+        token: 'fake-token-for-health-check',
+        data: { health: 'ping' }
+      }, true); // dryRun = true
+      latency = Date.now() - pingStart;
+    } catch (e) {
+      // We expect "registration-token-not-registered" for a fake token.
+      // If we get that, the API is ALIVE. If we get anything else (timeout, 5xx), it's degraded.
+      latency = Date.now() - pingStart;
+      if (e.code === 'messaging/invalid-argument' || e.code === 'messaging/registration-token-not-registered') {
+        status = "healthy";
+      } else {
+        status = "unstable";
+      }
+    }
+    return { status, latency };
+  }
+
+  async checkPubSubHealth() {
+    let status = "healthy";
+    let latency = 0;
+    try {
+      const { PubSub } = require('@google-cloud/pubsub');
+      const pubsub = new PubSub();
+      const pingStart = Date.now();
+      // Just list topics (limited) to check service reachability
+      await pubsub.getTopics({ pageSize: 1 });
+      latency = Date.now() - pingStart;
+    } catch (e) {
+      status = "unstable";
+    }
+    return { status, latency };
   }
 
   /**
@@ -136,8 +187,8 @@ class SystemHealthAggregator {
    */
   determineSystemStatus(metrics, deps) {
     if (deps.firestore.status !== "healthy") return "down";
-    if (metrics.errorRate > 10) return "degraded";
-    if (metrics.p95 > 2000) return "degraded";
+    if (metrics.errorRate > 10) return "unstable";
+    if (metrics.p95 > 2000) return "unstable";
     return "healthy";
   }
 }

@@ -17,6 +17,8 @@ import '../../routes/app_router.dart';
 /// Service for admin authentication and authorization
 /// Handles admin login, role checking, and permission management
 class AdminAuthService extends GetxController {
+  static AdminAuthService get to => Get.find<AdminAuthService>();
+
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final GoogleSignIn _googleSignIn;
@@ -527,8 +529,12 @@ class AdminAuthService extends GetxController {
         currentAdmin.value!.role == 'super_admin';
   }
 
-  /// Update admin profile (display name and optional password)
-  Future<bool> updateProfile({String? displayName, String? newPassword}) async {
+  /// Update admin profile (display name, optional password, and optional photo URL)
+  Future<bool> updateProfile({
+    String? displayName,
+    String? newPassword,
+    String? photoURL,
+  }) async {
     try {
       _isLoading.value = true;
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
@@ -538,6 +544,7 @@ class AdminAuthService extends GetxController {
       final result = await callable.call({
         if (displayName != null) 'displayName': displayName,
         if (newPassword != null) 'newPassword': newPassword,
+        if (photoURL != null) 'photoURL': photoURL,
       });
 
       if (result.data['ok'] == true) {

@@ -26,7 +26,49 @@ class ServerMetricsScreen extends StatelessWidget {
         final serverHealth = controller.serverHealth.value;
         final metricsHistory = controller.metricsHistory;
 
-        // Show loading if no data yet
+        // Show error if loading failed
+        if (controller.hasError.value &&
+            currentMetric == null &&
+            metricsHistory.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 60),
+                const SizedBox(height: 16),
+                const Text(
+                  'Failed to Load Platform Health',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    controller.errorMessage.value,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () => controller.refreshMetrics(),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Try Again'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E3A8A),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Show loading if no data yet and no error
         if (currentMetric == null && metricsHistory.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -68,45 +110,113 @@ class ServerMetricsScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Platform Health',
-                    style: TextStyle(
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 24,
-                        tablet: 28,
-                        desktop: 32,
-                      ),
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  // Connection status indicator
-                  Row(
+                  // Title and Stale Warning
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: controller.isConnected.value
-                              ? Colors.green
-                              : Colors.red,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
                       Text(
-                        controller.isConnected.value ? 'Live' : 'Offline',
+                        'Platform Health',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: controller.isConnected.value
-                              ? Colors.green
-                              : Colors.red,
-                          fontWeight: FontWeight.w600,
+                          fontSize: Responsive.responsiveFontSize(
+                            context,
+                            mobile: 24,
+                            tablet: 28,
+                            desktop: 32,
+                          ),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
                       ),
+                      if (controller.isStale.value)
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.warning_amber_rounded,
+                                size: 14,
+                                color: Colors.orange,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Data may be stale. Observability delay detected.',
+                                style: TextStyle(
+                                  color: Colors.orange.shade800,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
+                  // Manual Refresh Button and Status
+                  Row(
+                    children: [
+                      Obx(() => IconButton(
+                        icon: controller.isRefreshing.value 
+                            ? const SizedBox(
+                                width: 18, 
+                                height: 18, 
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1E3A8A))
+                              )
+                            : const Icon(Icons.refresh, color: Color(0xFF1E3A8A)),
+                        tooltip: 'Refresh System Health',
+                        onPressed: () => controller.manualRefreshVitals(),
+                      )),
+                      const SizedBox(width: 16),
+                      // Connection status indicator
+                      Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: controller.isConnected.value && !controller.isStale.value
+                                  ? Colors.green
+                                  : (controller.isConnected.value ? Colors.orange : Colors.red),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            controller.isConnected.value 
+                              ? (controller.isStale.value ? 'Limited' : 'Live') 
+                              : 'Offline',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: controller.isConnected.value && !controller.isStale.value
+                                  ? Colors.green
+                                  : (controller.isConnected.value ? Colors.orange : Colors.red),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (controller.lastUpdateTime.value.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Last: ${_formatTime(controller.lastUpdateTime.value)}',
+                            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -132,7 +242,7 @@ class ServerMetricsScreen extends StatelessWidget {
                         width: itemWidth,
                         child: AdminStatCard(
                           title: 'System Status',
-                          value: health.isHealthy ? 'Healthy' : 'Degraded',
+                          value: health.isHealthy ? 'Healthy' : 'Unstable',
                           icon: Icons.monitor_heart,
                           color: health.isHealthy
                               ? Colors.green
@@ -170,7 +280,7 @@ class ServerMetricsScreen extends StatelessWidget {
                       SizedBox(
                         width: itemWidth,
                         child: AdminStatCard(
-                          title: 'Total Traffic (24h)',
+                          title: 'Total Traffic (Last 24 Hours)',
                           value: NumberFormat.compact().format(
                             displayMetric.totalInvocations,
                           ),
@@ -200,14 +310,8 @@ class ServerMetricsScreen extends StatelessWidget {
                       color: Colors.black87,
                     ),
                   ),
-                  if (controller.lastUpdateTime.value.isNotEmpty)
-                    Text(
-                      'Last update: ${_formatTime(controller.lastUpdateTime.value)}',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                    ),
                 ],
               ),
-              const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final isWide = constraints.maxWidth > 900;
@@ -265,7 +369,7 @@ class ServerMetricsScreen extends StatelessWidget {
                       _buildDependencyHealth(context, displayMetric),
                       const SizedBox(height: 32),
                       // Recent Errors Feed
-                      _buildErrorFeed(context, displayMetric),
+                      // _buildErrorFeed(context, displayMetric),
                     ],
                   );
                 },
@@ -390,7 +494,26 @@ class ServerMetricsScreen extends StatelessWidget {
   Widget _buildDependencyHealth(BuildContext context, ServerMetric metric) {
     // Extract dependency info from metadata if available
     final metadata = metric.metadata ?? {};
+    final deps = metadata['dependencies'] as Map<String, dynamic>? ?? {};
     final status = metadata['status'] ?? 'unknown';
+
+    // Helper to get color for a specific status
+    Color getStatusColor(String? status) {
+      if (status == 'healthy') return Colors.green;
+      if (status == 'unstable') return Colors.orange;
+      if (status == 'down') return Colors.red;
+      return Colors.blue; // "Active" or other statuses
+    }
+
+    // Extraction logic with fallbacks
+    final fsStatus = deps['firestore']?['status'] ?? 'Healthy';
+    final fsLatency = deps['firestore']?['latency'] ?? 0;
+    
+    final fcmStatus = deps['fcm']?['status'] ?? 'Healthy';
+    final fcmLatency = deps['fcm']?['latency'] ?? 0;
+    
+    final pubsubStatus = deps['pubsub']?['status'] ?? 'Healthy';
+    final pubsubLatency = deps['pubsub']?['latency'] ?? 0;
 
     return Container(
       width: double.infinity,
@@ -420,21 +543,21 @@ class ServerMetricsScreen extends StatelessWidget {
           const SizedBox(height: 16),
           _dependencyRow(
             'Firestore Database',
-            'Healthy',
-            'Latency: 85ms',
-            Colors.green,
+            fsStatus.toString().substring(0, 1).toUpperCase() + fsStatus.toString().substring(1),
+            'Latency: ${fsLatency}ms',
+            getStatusColor(fsStatus),
           ),
           _dependencyRow(
             'Cloud Messaging (FCM)',
-            'Healthy',
-            'Latency: 120ms',
-            Colors.green,
+            fcmStatus.toString().substring(0, 1).toUpperCase() + fcmStatus.toString().substring(1),
+            'Latency: ${fcmLatency}ms',
+            getStatusColor(fcmStatus),
           ),
           _dependencyRow(
             'Background Task Queue',
-            status == 'healthy' ? 'Healthy' : 'Nominal',
-            'Latency: 32ms',
-            Colors.green,
+            pubsubStatus.toString().substring(0, 1).toUpperCase() + pubsubStatus.toString().substring(1),
+            'Latency: ${pubsubLatency}ms',
+            getStatusColor(pubsubStatus),
           ),
           _dependencyRow(
             'Background Data Engine',
@@ -490,8 +613,8 @@ class ServerMetricsScreen extends StatelessWidget {
 
   String _formatTime(String isoString) {
     try {
-      final date = DateTime.parse(isoString);
-      return DateFormat('HH:mm:ss').format(date);
+      final date = DateTime.parse(isoString).toLocal();
+      return DateFormat('h:mm:ss a').format(date);
     } catch (e) {
       return '';
     }

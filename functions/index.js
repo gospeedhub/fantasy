@@ -1009,7 +1009,7 @@ exports.updateAdminProfile = onCall(async (request) => {
       throw new Error("Unauthorized");
     }
 
-    const { displayName, newPassword } = request.data;
+    const { displayName, newPassword, photoURL } = request.data;
     const uid = auth.uid;
 
     const db = admin.firestore();
@@ -1032,6 +1032,11 @@ exports.updateAdminProfile = onCall(async (request) => {
       updates.mustChangePassword = false; // Clear the flag if password is changed
     }
 
+    if (photoURL !== undefined) {
+      updates.photoURL = photoURL;
+      authUpdates.photoURL = photoURL;
+    }
+
     // Update Firebase Auth if needed
     if (Object.keys(authUpdates).length > 0) {
       await admin.auth().updateUser(uid, authUpdates);
@@ -1041,6 +1046,20 @@ exports.updateAdminProfile = onCall(async (request) => {
     if (Object.keys(updates).length > 0) {
       updates.updatedAt = FieldValue.serverTimestamp();
       await db.collection("adminUsers").doc(uid).update(updates);
+
+      // Also update global users collection for synchronization if photoURL or displayName changed
+      if (updates.photoURL !== undefined || updates.displayName) {
+        try {
+          const userUpdates = {};
+          if (updates.photoURL !== undefined) userUpdates.photoURL = updates.photoURL;
+          if (updates.displayName) userUpdates.displayName = updates.displayName;
+          userUpdates.updatedAt = FieldValue.serverTimestamp();
+
+          await db.collection("users").doc(uid).set(userUpdates, { merge: true });
+        } catch (e) {
+          logger.warn(`Failed to sync profile updates to 'users' collection for ${uid}:`, e);
+        }
+      }
     }
 
     return {

@@ -9,8 +9,13 @@ import '../../models/points_analysis_model.dart' as analysis;
 /// Logarithmically compresses gameweek gaps to preserve space while showing time scale reliably
 class PerformanceChartWidget extends StatelessWidget {
   final List<analysis.WeeklyPerformance> weeklyPerformance;
+  final int currentGameweek;
 
-  const PerformanceChartWidget({super.key, required this.weeklyPerformance});
+  const PerformanceChartWidget({
+    super.key, 
+    required this.weeklyPerformance,
+    required this.currentGameweek,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,8 +23,8 @@ class PerformanceChartWidget extends StatelessWidget {
       return _buildEmptyState(context);
     }
 
-    // Pre-calculate creative elastic coordinates for the X-axis
-    final elasticX = _calculateElasticX(weeklyPerformance);
+    // Backfill missing weeks for realistic linear timeline scaling
+    final continuousData = _getContinuousData(weeklyPerformance);
 
     return Container(
       height: 320,
@@ -56,7 +61,7 @@ class PerformanceChartWidget extends StatelessWidget {
           ),
           Expanded(
             child: LineChart(
-              _buildChartData(context, elasticX),
+              _buildChartData(context, continuousData),
               duration: const Duration(milliseconds: 400),
             ),
           ),
@@ -65,17 +70,37 @@ class PerformanceChartWidget extends StatelessWidget {
     );
   }
 
-  /// Elastic Algorithm: Computes X coordinates based on logarithmic gap compression
-  List<double> _calculateElasticX(List<analysis.WeeklyPerformance> data) {
+  /// Mathematical Algorithm: Fills in missing gameweeks with 0 points to lock the axis logically
+  List<analysis.WeeklyPerformance> _getContinuousData(List<analysis.WeeklyPerformance> data) {
     if (data.isEmpty) return [];
-    List<double> xCoords = [0.0]; // Start at origin margin
-    for (int i = 1; i < data.length; i++) {
-      int gap = data[i].gameweek - data[i - 1].gameweek;
-      // Growth: 1.0 (base) + log2(gap) - ensures progression is visible but space-efficient
-      double elasticGap = gap <= 1 ? 1.0 : 1.0 + (math.log(gap) / math.log(2));
-      xCoords.add(xCoords.last + elasticGap);
+    
+    final sortedData = List<analysis.WeeklyPerformance>.from(data)
+      ..sort((a, b) => a.gameweek.compareTo(b.gameweek));
+      
+    // Use the actual global currentGameweek to ensure timeline accuracy, 
+    // even if the user hasn't played/scored recently.
+    int maxGW = math.max(sortedData.last.gameweek, currentGameweek);
+    int minGW = sortedData.first.gameweek > 1 ? 1 : sortedData.first.gameweek;
+    
+    Map<int, analysis.WeeklyPerformance> gwMap = {
+      for (var w in sortedData) w.gameweek: w
+    };
+    
+    List<analysis.WeeklyPerformance> continuous = [];
+    for (int i = minGW; i <= maxGW; i++) {
+      if (gwMap.containsKey(i)) {
+        continuous.add(gwMap[i]!);
+      } else {
+        continuous.add(analysis.WeeklyPerformance(
+          gameweek: i, 
+          points: 0,
+          rank: 0,
+          averagePoints: 0,
+          totalUsers: 0
+        ));
+      }
     }
-    return xCoords;
+    return continuous;
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -106,16 +131,24 @@ class PerformanceChartWidget extends StatelessWidget {
     );
   }
 
-  LineChartData _buildChartData(BuildContext context, List<double> elasticX) {
-    final points = weeklyPerformance.map((w) => w.points).toList();
+  LineChartData _buildChartData(BuildContext context, List<analysis.WeeklyPerformance> continuousData) {
+    final points = continuousData.map((w) => w.points).toList();
     final maxPts = points.isEmpty ? 100 : points.reduce((a, b) => a > b ? a : b);
-    final maxY = (maxPts * 1.15).toDouble();
+    
+    // Calculate a clean maximum Y value (rounded up to the nearest multiple of 20 or 10)
+    // This solves the overlapping Y-axis labels problem (e.g. "60 pts" and "63 pts" colliding)
+    int step = maxPts > 50 ? 20 : 10;
+    int roundedMax = ((maxPts + (step * 0.2)) / step).ceil() * step;
+    if (roundedMax == 0) roundedMax = step;
+    
+    final maxY = roundedMax.toDouble();
+    final horizontalInterval = maxY / 5;
 
     return LineChartData(
       gridData: FlGridData(
         show: true,
         drawVerticalLine: true,
-        horizontalInterval: maxY / 5,
+        horizontalInterval: horizontalInterval,
         verticalInterval: 1.0,
         getDrawingHorizontalLine: (val) => FlLine(
           color: Theme.of(context).colorScheme.outline.withOpacity(0.06),
@@ -126,26 +159,26 @@ class PerformanceChartWidget extends StatelessWidget {
           strokeWidth: 1,
         ),
       ),
-      titlesData: _buildTitlesData(context, elasticX),
+      titlesData: _buildTitlesData(context, continuousData, maxY),
       borderData: FlBorderData(show: false),
-      lineBarsData: [_buildLineBarData(context, elasticX)],
+      lineBarsData: [_buildLineBarData(context, continuousData)],
       minY: 0,
       maxY: maxY,
-      minX: elasticX.first,
-      maxX: elasticX.last,
-      // Removed lineTouchData for a cleaner look unless user interacts
+      minX: continuousData.first.gameweek.toDouble(),
+      maxX: continuousData.last.gameweek.toDouble(),
       clipData: FlClipData.all(),
     );
   }
 
-  FlTitlesData _buildTitlesData(BuildContext context, List<double> elasticX) {
+  FlTitlesData _buildTitlesData(BuildContext context, List<analysis.WeeklyPerformance> continuousData, double maxY) {
     return FlTitlesData(
       leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 42,
+          interval: maxY / 5, // Match the grid interval perfectly
           getTitlesWidget: (value, meta) {
-            if (value == 0) return const SizedBox.shrink();
+            if (value == 0 || value > maxY) return const SizedBox.shrink();
             return Text(
               '${value.toInt()} pts',
               style: GoogleFonts.poppins(
@@ -161,22 +194,21 @@ class PerformanceChartWidget extends StatelessWidget {
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 36,
-          interval: 0.1, // Check every point
+          // Calculate interval so we don't crowd the axis
+          interval: continuousData.length > 15 ? 5.0 : 1.0, 
           getTitlesWidget: (value, meta) {
-            // Find index matching current coordinate
-            int idx = -1;
-            for (int i = 0; i < elasticX.length; i++) {
-              if ((elasticX[i] - value).abs() < 0.05) {
-                idx = i;
-                break;
-              }
-            }
-
-            if (idx != -1) {
+            final gw = value.toInt();
+            if (value != gw.toDouble()) return const SizedBox.shrink();
+            
+            // Always ensure the first is visible, and intermittent grids to prevent overlaps
+            bool isFirst = gw == continuousData.first.gameweek;
+            bool isMultiple = gw % (continuousData.length > 15 ? 5 : 2) == 0;
+            
+            if (isFirst || isMultiple) {
               return Padding(
                 padding: const EdgeInsets.only(top: 12.0),
                 child: Text(
-                  'GW${weeklyPerformance[idx].gameweek}',
+                  'GW$gw',
                   style: GoogleFonts.poppins(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
@@ -194,41 +226,33 @@ class PerformanceChartWidget extends StatelessWidget {
     );
   }
 
-  LineChartBarData _buildLineBarData(BuildContext context, List<double> elasticX) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+  LineChartBarData _buildLineBarData(BuildContext context, List<analysis.WeeklyPerformance> continuousData) {
+    final lineColor = Colors.green.shade500;
 
     return LineChartBarData(
-      spots: weeklyPerformance.asMap().entries.map((e) {
-        return FlSpot(elasticX[e.key], e.value.points.toDouble());
+      spots: continuousData.map((e) {
+        return FlSpot(e.gameweek.toDouble(), e.points.toDouble());
       }).toList(),
       isCurved: true,
       curveSmoothness: 0.35,
       preventCurveOverShooting: true,
-      color: primaryColor,
-      barWidth: 4,
+      color: lineColor,
+      barWidth: 2.5,
       isStrokeCapRound: true,
       shadow: Shadow(
-        color: primaryColor.withOpacity(0.4),
+        color: lineColor.withOpacity(0.4),
         blurRadius: 10,
         offset: const Offset(0, 5),
       ),
-      dotData: FlDotData(
-        show: true,
-        getDotPainter: (spot, p, bar, i) => FlDotCirclePainter(
-          radius: 5,
-          color: Colors.white,
-          strokeWidth: 3,
-          strokeColor: primaryColor,
-        ),
-      ),
+      dotData: const FlDotData(show: false),
       belowBarData: BarAreaData(
         show: true,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            primaryColor.withOpacity(0.18),
-            primaryColor.withOpacity(0.0),
+            lineColor.withOpacity(0.15),
+            lineColor.withOpacity(0.0),
           ],
         ),
       ),

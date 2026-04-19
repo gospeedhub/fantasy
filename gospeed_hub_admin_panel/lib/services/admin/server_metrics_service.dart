@@ -10,7 +10,7 @@ class ServerMetricsService extends GetxService {
   Future<ServerHealth> getServerHealth() async {
     final response = await _apiService.get('/api/admin/server/health');
     if (response['success'] == true) {
-      return ServerHealth.fromJson(response['data']);
+      return ServerHealth.fromJson(response['data'] as Map<String, dynamic>?);
     }
     throw Exception(response['error'] ?? 'Failed to fetch server health');
   }
@@ -19,7 +19,7 @@ class ServerMetricsService extends GetxService {
   Future<ServerMetric> getCurrentMetrics() async {
     final response = await _apiService.get('/api/admin/server/metrics');
     if (response['success'] == true) {
-      return ServerMetric.fromJson(response['data']);
+      return ServerMetric.fromJson(response['data'] as Map<String, dynamic>?);
     }
     throw Exception(response['error'] ?? 'Failed to fetch server metrics');
   }
@@ -34,5 +34,10 @@ class ServerMetricsService extends GetxService {
       return metrics.map((m) => ServerMetric.fromJson(m)).toList();
     }
     throw Exception(response['error'] ?? 'Failed to fetch metrics history');
+  }
+
+  /// Trigger a manual aggregation cycle on the backend
+  Future<void> triggerManualAggregation() async {
+    await _apiService.post('/api/admin/cron-jobs/system-observability-aggregator/trigger', null);
   }
 }

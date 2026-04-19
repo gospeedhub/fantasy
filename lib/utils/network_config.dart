@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class NetworkConfig {
+  // Global flag set during app initialization (or via dart-define for immediate availability)
+  static bool isPhysicalDevice = const bool.fromEnvironment('IS_PHYSICAL_BRIDGE', defaultValue: false);
+
   // Helper to safely get env variable
   static String? _getEnv(String key) {
     // 1. Try Build-time Environment variables First (Crucial for Web)
@@ -34,10 +37,10 @@ class NetworkConfig {
 
   // Development configuration - loaded from .env file
   static String get _devLocalhost =>
-      _getEnv('LOCALHOST_URL') ?? 'http://localhost:5001';
+      _getEnv('LOCALHOST_URL') ?? 'http://localhost:5005';
 
   static String get _devLocalIP =>
-      _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5001';
+      _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5005';
 
   // Production backend URL for web platform
   static const String _productionBackendUrl =
@@ -79,6 +82,12 @@ class NetworkConfig {
     // Mobile platforms
     // -------------------------
     if (Platform.isAndroid || Platform.isIOS) {
+      if (isPhysicalDevice) {
+        debugPrint(
+          '[NETWORK] NetworkConfig: Physical device detected, using localhost for mobile bridge: $_devLocalhost',
+        );
+        return _devLocalhost;
+      }
       debugPrint(
         '[NETWORK] NetworkConfig: Using local IP for mobile: $_devLocalIP',
       );
@@ -115,7 +124,7 @@ class NetworkConfig {
     if (useHosted) {
       if (url.contains('localhost') || url.contains('127.0.0.1')) {
         // We replace the local origin with the hosted backend URL
-        // Example: http://localhost:5001/api/mock -> https://fantasy.gilgaltech.com/api/mock
+        // Example: http://localhost:5005/api/mock -> https://fantasy.gilgaltech.com/api/mock
         try {
           final originalUri = Uri.parse(url);
           final hostedUri = Uri.parse(_hostedURL);
@@ -156,20 +165,27 @@ class NetworkConfig {
     if (kIsWeb) return url;
 
     // For mobile emulators in LOCAL mode, localhost needs to be replaced with 10.0.2.2
+    // If it's a PHYSICAL device, we assume adb reverse is used, so we keep localhost
     if (Platform.isAndroid || Platform.isIOS) {
-      if (url.contains('localhost')) {
-        final sanitized = url.replaceAll('localhost', '10.0.2.2');
+      if (!isPhysicalDevice) {
+        if (url.contains('localhost')) {
+          final sanitized = url.replaceAll('localhost', '10.0.2.2');
+          debugPrint(
+            '[NETWORK] Local Mode: Sanitizing for emulator: $url -> $sanitized',
+          );
+          return sanitized;
+        }
+        if (url.contains('127.0.0.1')) {
+          final sanitized = url.replaceAll('127.0.0.1', '10.0.2.2');
+          debugPrint(
+            '[NETWORK] Local Mode: Sanitizing for emulator: $url -> $sanitized',
+          );
+          return sanitized;
+        }
+      } else {
         debugPrint(
-          '[NETWORK] Local Mode: Sanitizing for emulator: $url -> $sanitized',
+          '[NETWORK] Local Mode: Physical device detected, keeping localhost for adb reverse',
         );
-        return sanitized;
-      }
-      if (url.contains('127.0.0.1')) {
-        final sanitized = url.replaceAll('127.0.0.1', '10.0.2.2');
-        debugPrint(
-          '[NETWORK] Local Mode: Sanitizing for emulator: $url -> $sanitized',
-        );
-        return sanitized;
       }
     }
     return url;

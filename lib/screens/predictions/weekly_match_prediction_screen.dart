@@ -463,9 +463,10 @@ class _WeeklyMatchPredictionScreenState
                                 _buildMatchesList()
                               else
                                 _buildWindowClosedMessage(),
-                              // Add padding at the bottom for the sticky bar
                               if (_dirtyMatchIds.isNotEmpty)
-                                const SizedBox(height: 100),
+                                const SizedBox(height: 100)
+                              else
+                                SizedBox(height: MediaQuery.of(context).padding.bottom + 24.0),
                             ],
                           ),
                         ),
@@ -1737,7 +1738,14 @@ class _WeeklyMatchPredictionScreenState
     }
 
     // Show ad video before submission (Only once per batch!)
-    final adVideoWatched = await Get.to<bool>(() => const AdVideoScreen());
+    // Hybrid Navigation: Material 3 'Fade-Through' Zoom Transition
+    final adVideoWatched = await Get.to<bool>(
+      () => const AdVideoScreen(),
+      routeName: '/ad',
+      transition: Transition.zoom,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.fastOutSlowIn,
+    );
 
     if (adVideoWatched != true) {
       return;

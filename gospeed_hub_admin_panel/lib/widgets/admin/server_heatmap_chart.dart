@@ -28,42 +28,51 @@ class ServerHeatmapChart extends StatelessWidget {
     }
 
     // Get the most recent metrics (limit to maxDataPoints)
-    final recentMetrics = metrics.length > maxDataPoints
+    final List<ServerMetric> recentMetrics = metrics.length > maxDataPoints
         ? metrics.sublist(metrics.length - maxDataPoints)
-        : metrics;
+        : List.from(metrics);
+    
+    // STRICT SORTING: Guarantee forward-progressing timeline to prevent line looping
+    recentMetrics.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+
+    // Base time for normalized X-axis
+    final baseTimeMs = recentMetrics.first.timestamp.millisecondsSinceEpoch.toDouble();
 
     double getMetricValue(ServerMetric metric) {
       switch (metricType) {
-        case 'cpu':
-          return metric.cpuUsage;
-        case 'memory':
-          return metric.memoryUsage;
+        case 'cpu': // APP SPEED
+          return metric.p95Latency;
+        case 'memory': // FAILURE RATE
+          return metric.errorRate;
         default:
-          return metric.cpuUsage;
+          return metric.p95Latency;
       }
     }
 
-    // Create spots for the line chart
-    final spots = recentMetrics
-        .asMap()
-        .entries
-        .map(
-          (entry) => FlSpot(entry.key.toDouble(), getMetricValue(entry.value)),
-        )
-        .toList();
+    // Create spots for the line chart (X = minutes since baseTime)
+    final spots = recentMetrics.map((metric) {
+      final x = (metric.timestamp.millisecondsSinceEpoch - baseTimeMs) / 60000.0;
+      return FlSpot(x, getMetricValue(metric));
+    }).toList();
 
-    // Calculate max value for Y-axis dynamically (don't clamp to 100 for latency)
+    // DYNAMIC INTERVAL: Aim for ~5 markers on the X-axis
+    final totalDurationMinutes = (recentMetrics.last.timestamp.millisecondsSinceEpoch - 
+                                 recentMetrics.first.timestamp.millisecondsSinceEpoch) / 60000.0;
+    
+    // Default to 10 minutes if duration is 0
+    final dynamicInterval = totalDurationMinutes > 0 ? (totalDurationMinutes / 4.0) : 10.0;
+
+    // Calculate max value for Y-axis dynamically
     double calculatedMax;
     if (recentMetrics.isNotEmpty) {
       final highest = recentMetrics
           .map(getMetricValue)
           .reduce((a, b) => a > b ? a : b);
-      calculatedMax = highest == 0
-          ? 100.0
-          : highest * 1.5; // Always give headroom
-      if (metricType == 'memory') {
-        // Error Rate % should ideally cap at 100 visually
-        calculatedMax = calculatedMax.clamp(0.0, 100.0);
+      
+      if (metricType == 'cpu') {
+        calculatedMax = highest < 500 ? 1000.0 : highest * 1.3;
+      } else {
+        calculatedMax = highest < 10 ? 15.0 : (highest * 1.2).clamp(0.0, 100.0);
       }
     } else {
       calculatedMax = 100.0;
@@ -84,18 +93,13 @@ class ServerHeatmapChart extends StatelessWidget {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          horizontalInterval: 20,
+          horizontalInterval: metricType == 'cpu' ? 500 : 5,
           getDrawingHorizontalLine: (value) {
-            // Color-code grid lines based on threshold
-            Color lineColor;
-            if (value < 50) {
-              lineColor = Colors.green.withOpacity(0.2);
-            } else if (value < 80) {
-              lineColor = Colors.orange.withOpacity(0.2);
-            } else {
-              lineColor = Colors.red.withOpacity(0.2);
-            }
-            return FlLine(color: lineColor, strokeWidth: 1);
+            final color = ServerMetricsController.getHealthColor(
+              value,
+              isCpu: metricType == 'cpu',
+            );
+            return FlLine(color: color.withOpacity(0.06), strokeWidth: 1);
           },
         ),
         titlesData: FlTitlesData(
@@ -103,62 +107,51 @@ class ServerHeatmapChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
-              interval: (recentMetrics.length / 3).ceil().toDouble().clamp(
-                1.0,
-                double.infinity,
-              ),
+              interval: dynamicInterval, 
               getTitlesWidget: (value, meta) {
-                // Ensure we only render a title for exact integers to prevent decimal overlaps
-                if (value != value.toInt()) return const SizedBox.shrink();
-
-                final index = value.toInt();
-                if (index < 0 || index >= recentMetrics.length) {
-                  return const SizedBox.shrink();
-                }
-
-                // Only show a specific number of labels to prevent clustering
-
-                if (index == 0 ||
-                    index == recentMetrics.length ~/ 2 ||
-                    index == recentMetrics.length - 1) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      DateFormat(
-                        'HH:mm:ss',
-                      ).format(recentMetrics[index].timestamp),
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: Colors.black54,
-                      ),
+                // value is minutes since baseTime
+                final date = DateTime.fromMillisecondsSinceEpoch(
+                  (value * 60000 + baseTimeMs).toInt(),
+                ).toLocal();
+                
+                // Use a more descriptive format if the span is large
+                final isLongRange = totalDurationMinutes > 720; // > 12 hours
+                final format = isLongRange ? 'h:mm a' : 'h:mm a';
+                
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    DateFormat(format).format(date),
+                    style: TextStyle(
+                      fontSize: isLongRange ? 8 : 10,
+                      color: Colors.black54,
+                      fontWeight: isLongRange ? FontWeight.w500 : FontWeight.normal,
                     ),
-                  );
-                }
-                return const SizedBox.shrink();
+                  ),
+                );
               },
             ),
           ),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              reservedSize: 45,
               getTitlesWidget: (value, meta) {
-                // Determine a reasonable interval based on the max value
-                final intervalSize = (maxValue / 5).ceil();
                 final intValue = value.toInt();
-
-                if (intervalSize > 0 && intValue % intervalSize == 0) {
+                final interval = metricType == 'cpu' ? 500 : 5;
+                
+                if (intValue % interval == 0) {
                   return Padding(
-                    padding: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsets.only(right: 6),
                     child: Text(
                       metricType == 'cpu' ? '${intValue}ms' : '$intValue%',
                       style: TextStyle(
                         fontSize: 10,
-                        color: _getThresholdColor(
-                          intValue.toDouble(),
+                        color: ServerMetricsController.getHealthColor(
+                          value,
                           isCpu: metricType == 'cpu',
                         ),
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   );
@@ -175,7 +168,7 @@ class ServerHeatmapChart extends StatelessWidget {
           ),
         ),
         minX: 0,
-        maxX: recentMetrics.isEmpty ? 1 : (recentMetrics.length - 1).toDouble(),
+        maxX: spots.isEmpty ? 1 : spots.last.x,
         minY: 0,
         maxY: maxValue,
         borderData: FlBorderData(show: false),
@@ -184,24 +177,24 @@ class ServerHeatmapChart extends StatelessWidget {
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (touchedSpot) => Colors.black87,
             tooltipRoundedRadius: 8,
-            tooltipPadding: const EdgeInsets.all(8),
+            tooltipPadding: const EdgeInsets.all(10),
             tooltipBorder: BorderSide(color: chartColor, width: 2),
             getTooltipItems: (List<LineBarSpot> touchedSpots) {
               return touchedSpots.map((LineBarSpot touchedSpot) {
-                final index = touchedSpot.x.toInt();
-                if (index < 0 || index >= recentMetrics.length) {
-                  return null;
-                }
-                final metric = recentMetrics[index];
+                // Find matching metric by finding element with closest timestamp
+                final exactTimeMs = touchedSpot.x * 60000 + baseTimeMs;
+                final metric = recentMetrics.reduce((a, b) {
+                  return (a.timestamp.millisecondsSinceEpoch - exactTimeMs).abs() <
+                         (b.timestamp.millisecondsSinceEpoch - exactTimeMs).abs() ? a : b;
+                });
+
                 final value = getMetricValue(metric);
-                final time = DateFormat('HH:mm:ss').format(metric.timestamp);
+                final time = DateFormat('h:mm:ss a').format(metric.timestamp.toLocal());
                 final status = ServerMetricsController.getHealthStatus(
                   value,
                   isCpu: metricType == 'cpu',
                 );
-                final metricLabel = metricType == 'cpu'
-                    ? 'APP SPEED'
-                    : 'FAILURE RATE';
+                final metricLabel = metricType == 'cpu' ? 'APP SPEED' : 'FAILURE RATE';
                 final unit = metricType == 'cpu' ? 'ms' : '%';
 
                 return LineTooltipItem(
@@ -230,9 +223,9 @@ class ServerHeatmapChart extends StatelessWidget {
                     FlDotData(
                       getDotPainter: (spot, percent, barData, index) {
                         return FlDotCirclePainter(
-                          radius: 6,
+                          radius: 5,
                           color: Colors.white,
-                          strokeWidth: 3,
+                          strokeWidth: 2,
                           strokeColor: dotColor,
                         );
                       },
@@ -240,24 +233,39 @@ class ServerHeatmapChart extends StatelessWidget {
                   );
                 }).toList();
               },
-          touchSpotThreshold: 50, // Distance in pixels to detect touch
+          touchSpotThreshold: 50,
         ),
         lineBarsData: [
-          // Main line with gradient based on values
           LineChartBarData(
             spots: spots,
-            isCurved: true,
+            isCurved: false, // "Realistic" linear interpolation only
             color: chartColor,
-            barWidth: 3,
-            dotData: const FlDotData(show: false), // No dots by default
+            barWidth: 2,
+            isStrokeCapRound: true,
+            dotData: FlDotData(
+              show: true, // Show discrete measurement points
+              getDotPainter: (spot, percent, barData, index) {
+                final value = spot.y;
+                final dotColor = ServerMetricsController.getHealthColor(
+                  value,
+                  isCpu: metricType == 'cpu',
+                );
+                return FlDotCirclePainter(
+                  radius: 3,
+                  color: dotColor,
+                  strokeWidth: 1,
+                  strokeColor: Colors.white,
+                );
+              },
+            ),
             belowBarData: BarAreaData(
               show: true,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  chartColor.withOpacity(0.3),
-                  chartColor.withOpacity(0.05),
+                  chartColor.withOpacity(0.15),
+                  chartColor.withOpacity(0.01),
                 ],
               ),
             ),
@@ -265,18 +273,5 @@ class ServerHeatmapChart extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// Get color based on threshold value
-  static Color _getThresholdColor(double value, {bool isCpu = false}) {
-    if (isCpu) {
-      if (value < 500) return Colors.green;
-      if (value < 1500) return Colors.orange;
-      return Colors.red;
-    } else {
-      if (value < 1.0) return Colors.green;
-      if (value < 5.0) return Colors.orange;
-      return Colors.red;
-    }
   }
 }

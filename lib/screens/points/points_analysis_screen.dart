@@ -25,8 +25,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
     with TickerProviderStateMixin {
   late TabController _tabController;
   late PointsAnalysisController _controller;
-  late AnimationController _animationController;
-  late Animation<double> _fadeIn;
 
   @override
   void initState() {
@@ -37,27 +35,11 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
     _tabController.addListener(() {
       _controller.changeTab(_tabController.index);
     });
-
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    _fadeIn = Tween<double>(begin: 0.3, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
-    );
-
-    // Start animation after a short delay
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        _animationController.forward();
-      }
-    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
-    _animationController.dispose();
     super.dispose();
   }
 
@@ -244,73 +226,70 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
 
   /// Builds the main content with tabs
   Widget _buildMainContent(analysis.PointsAnalysisModel analysisData) {
-    return FadeTransition(
-      opacity: _fadeIn,
-      child: Column(
-        children: [
-          // Professional header with rank and total points
-          _buildProfessionalHeader(analysisData),
+    return Column(
+      children: [
+        // Professional header with rank and total points
+        _buildProfessionalHeader(analysisData),
 
-          // Tab Bar
-          Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: Responsive.maxContentWidth(context),
-              ),
-              child: Container(
-                color: Theme.of(context).colorScheme.surface,
-                child: TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  labelColor: Theme.of(context).colorScheme.onSurface,
-                  unselectedLabelColor: Theme.of(
+        // Tab Bar
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.maxContentWidth(context),
+            ),
+            child: Container(
+              color: Theme.of(context).colorScheme.surface,
+              child: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                labelColor: Theme.of(context).colorScheme.onSurface,
+                unselectedLabelColor: Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant,
+                indicatorColor: Theme.of(context).colorScheme.primary,
+                indicatorWeight: 3,
+                labelStyle: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
                     context,
-                  ).colorScheme.onSurfaceVariant,
-                  indicatorColor: Theme.of(context).colorScheme.primary,
-                  indicatorWeight: 3,
-                  labelStyle: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 14,
-                      tablet: 15,
-                      desktop: 16,
-                    ),
-                    fontWeight: FontWeight.w600,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
                   ),
-                  unselectedLabelStyle: GoogleFonts.poppins(
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      mobile: 14,
-                      tablet: 15,
-                      desktop: 16,
-                    ),
-                    fontWeight: FontWeight.w400,
-                  ),
-                  tabs: const [
-                    Tab(text: 'Overview'),
-                    Tab(text: 'Performance'),
-                    Tab(text: 'Analytics'),
-                    Tab(text: 'History'),
-                  ],
+                  fontWeight: FontWeight.w600,
                 ),
+                unselectedLabelStyle: GoogleFonts.poppins(
+                  fontSize: Responsive.responsiveFontSize(
+                    context,
+                    mobile: 14,
+                    tablet: 15,
+                    desktop: 16,
+                  ),
+                  fontWeight: FontWeight.w400,
+                ),
+                tabs: const [
+                  Tab(text: 'Overview'),
+                  Tab(text: 'Performance'),
+                  Tab(text: 'Analytics'),
+                  Tab(text: 'History'),
+                ],
               ),
             ),
           ),
+        ),
 
-          // Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildOverviewTab(analysisData),
-                _buildPerformanceTab(analysisData),
-                _buildAnalyticsTab(analysisData),
-                _buildHistoryTab(analysisData),
-              ],
-            ),
+        // Tab Views
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildOverviewTab(analysisData),
+              _buildPerformanceTab(analysisData),
+              _buildAnalyticsTab(analysisData),
+              _buildHistoryTab(analysisData),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -376,7 +355,9 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
               Expanded(
                 child: _buildHeaderItem(
                   'Current Rank',
-                  '#${analysisData.comparison.userRank}',
+                  analysisData.comparison.userRank == 0
+                      ? "--"
+                      : '#${analysisData.comparison.userRank}',
                   Icons.emoji_events,
                   Colors.orange[600]!,
                 ),
@@ -423,7 +404,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Overview tab with comprehensive data
   Widget _buildOverviewTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -642,7 +626,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Performance tab with team scores data
   Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -695,6 +682,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
               // Performance Chart
               PerformanceChartWidget(
                 weeklyPerformance: analysisData.weeklyPerformance,
+                currentGameweek: analysisData.currentGameweek,
               ),
 
               SizedBox(
@@ -770,7 +758,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds History tab with transaction history
   Widget _buildHistoryTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -873,7 +864,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Analytics tab with charts
   Widget _buildAnalyticsTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(

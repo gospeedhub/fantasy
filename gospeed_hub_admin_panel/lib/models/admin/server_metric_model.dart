@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 class ServerMetric {
   final String metricId;
   final DateTime timestamp;
@@ -31,36 +32,75 @@ class ServerMetric {
     this.metadata,
   });
 
-  factory ServerMetric.fromJson(Map<String, dynamic> json) {
-    // Handle both Firestore Timestamp and ISO string
-    DateTime timestamp;
-    final timestampValue = json['timestamp'];
-    if (timestampValue is String) {
-      timestamp = DateTime.parse(timestampValue);
-    } else if (timestampValue != null &&
-        timestampValue.toString().contains('toDate')) {
-      // Firestore Timestamp
-      timestamp = (timestampValue as dynamic).toDate();
-    } else {
-      timestamp = DateTime.now();
+  factory ServerMetric.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return ServerMetric(
+        metricId: 'empty',
+        timestamp: DateTime.now(),
+        cpuUsage: 0,
+        memoryUsage: 0,
+        memoryAvailable: 0,
+        networkIn: 0,
+        networkOut: 0,
+        databaseQueries: 0,
+        apiResponseTime: 0,
+        p95Latency: 0,
+        errorRate: 0,
+        activeConnections: 0,
+        totalInvocations: 0,
+      );
     }
+    
+    try {
+      // Handle both Firestore Timestamp and ISO string
+      DateTime timestamp;
+      final timestampValue = json['timestamp'];
+      if (timestampValue is String) {
+        timestamp = DateTime.parse(timestampValue);
+      } else if (timestampValue != null &&
+          timestampValue.toString().contains('toDate')) {
+        // Firestore Timestamp
+        timestamp = (timestampValue as dynamic).toDate();
+      } else {
+        timestamp = DateTime.now();
+      }
 
-    return ServerMetric(
-      metricId: json['metricId'] as String,
-      timestamp: timestamp,
-      cpuUsage: (json['cpuUsage'] as num?)?.toDouble() ?? 0.0,
-      memoryUsage: (json['memoryUsage'] as num?)?.toDouble() ?? 0.0,
-      memoryAvailable: json['memoryAvailable'] as int? ?? 0,
-      networkIn: json['networkIn'] as int? ?? 0,
-      networkOut: json['networkOut'] as int? ?? 0,
-      databaseQueries: json['databaseQueries'] as int? ?? 0,
-      apiResponseTime: (json['apiResponseTime'] as num?)?.toDouble() ?? 0.0,
-      p95Latency: (json['p95Latency'] as num?)?.toDouble() ?? 0.0,
-      errorRate: (json['errorRate'] as num?)?.toDouble() ?? 0.0,
-      activeConnections: json['activeConnections'] as int? ?? 0,
-      totalInvocations: json['totalInvocations'] as int? ?? 0,
-      metadata: json['metadata'] as Map<String, dynamic>?,
-    );
+      return ServerMetric(
+        metricId: json['metricId'] as String? ?? 'unknown',
+        timestamp: timestamp,
+        cpuUsage: _parseNum(json['cpuUsage']),
+        memoryUsage: _parseNum(json['memoryUsage']),
+        memoryAvailable: _parseInt(json['memoryAvailable']),
+        networkIn: _parseInt(json['networkIn']),
+        networkOut: _parseInt(json['networkOut']),
+        databaseQueries: _parseInt(json['databaseQueries']),
+        apiResponseTime: _parseNum(json['apiResponseTime']),
+        p95Latency: _parseNum(json['p95Latency']),
+        errorRate: _parseNum(json['errorRate']),
+        activeConnections: _parseInt(json['activeConnections']),
+        totalInvocations: _parseInt(json['totalInvocations']),
+        metadata: json['metadata'] as Map<String, dynamic>?,
+      );
+    } catch (e, stack) {
+      debugPrint('[ERROR] ServerMetric.fromJson: Failed to parse metric JSON: $e');
+      debugPrint('[ERROR] JSON Payload: $json');
+      // Return a safe fallback to prevent crashing the entire list
+      return ServerMetric(
+        metricId: 'error-${DateTime.now().millisecond}',
+        timestamp: DateTime.now(),
+        cpuUsage: 0,
+        memoryUsage: 0,
+        memoryAvailable: 0,
+        networkIn: 0,
+        networkOut: 0,
+        databaseQueries: 0,
+        apiResponseTime: 0,
+        p95Latency: 0,
+        errorRate: 0,
+        activeConnections: 0,
+        totalInvocations: 0,
+      );
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -91,6 +131,43 @@ class ServerMetric {
     }
     return '${(memoryAvailable / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
+
+  // --- Robust Parsers ---
+  
+  static double _parseNum(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is num) return value.toDouble();
+    if (value is String) {
+      // Handle scientific notation or monster strings
+      final parsed = double.tryParse(value);
+      if (parsed != null) {
+        if (parsed.isInfinite) return 999999.9;
+        return parsed;
+      }
+      final matches = RegExp(r"(\d+)$").firstMatch(value);
+      if (matches != null) {
+        return double.tryParse(matches.group(1)!) ?? 0.0;
+      }
+    }
+    return 0.0;
+  }
+
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is num) return value.toInt();
+    if (value is String) {
+      final parsed = double.tryParse(value);
+      if (parsed != null) {
+        if (parsed.isInfinite) return 2147483647;
+        return parsed.toInt();
+      }
+      final matches = RegExp(r"(\d+)$").firstMatch(value);
+      if (matches != null) {
+        return int.tryParse(matches.group(1)!) ?? 0;
+      }
+    }
+    return 0;
+  }
 }
 
 class ServerHealth {
@@ -108,7 +185,17 @@ class ServerHealth {
     this.details,
   });
 
-  factory ServerHealth.fromJson(Map<String, dynamic> json) {
+  factory ServerHealth.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return ServerHealth(
+        isHealthy: true,
+        uptime: 100.0,
+        lastCheck: DateTime.now(),
+        issues: [],
+      );
+    }
+    
+    try {
     // Handle both Firestore Timestamp and ISO string
     DateTime lastCheck;
     final lastCheckValue = json['lastCheck'];
@@ -124,11 +211,20 @@ class ServerHealth {
 
     return ServerHealth(
       isHealthy: json['isHealthy'] as bool? ?? true,
-      uptime: (json['uptime'] as num?)?.toDouble() ?? 100.0,
+      uptime: ServerMetric._parseNum(json['uptime']) == 0 ? 100.0 : ServerMetric._parseNum(json['uptime']),
       lastCheck: lastCheck,
       issues: List<String>.from(json['issues'] ?? []),
       details: json['details'] as Map<String, dynamic>?,
     );
+    } catch (e) {
+      debugPrint('[ERROR] ServerHealth.fromJson: $e');
+      return ServerHealth(
+        isHealthy: true,
+        uptime: 100.0,
+        lastCheck: DateTime.now(),
+        issues: [],
+      );
+    }
   }
 
   Map<String, dynamic> toJson() {
