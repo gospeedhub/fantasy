@@ -112,11 +112,11 @@ class ServerHeatmapChart extends StatelessWidget {
                 // value is minutes since baseTime
                 final date = DateTime.fromMillisecondsSinceEpoch(
                   (value * 60000 + baseTimeMs).toInt(),
-                );
+                ).toLocal();
                 
                 // Use a more descriptive format if the span is large
                 final isLongRange = totalDurationMinutes > 720; // > 12 hours
-                final format = isLongRange ? 'HH:mm' : 'HH:mm';
+                final format = isLongRange ? 'h:mm a' : 'h:mm a';
                 
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -189,7 +189,7 @@ class ServerHeatmapChart extends StatelessWidget {
                 });
 
                 final value = getMetricValue(metric);
-                final time = DateFormat('HH:mm:ss').format(metric.timestamp);
+                final time = DateFormat('h:mm:ss a').format(metric.timestamp.toLocal());
                 final status = ServerMetricsController.getHealthStatus(
                   value,
                   isCpu: metricType == 'cpu',

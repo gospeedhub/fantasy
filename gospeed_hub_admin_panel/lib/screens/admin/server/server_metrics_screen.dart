@@ -280,7 +280,7 @@ class ServerMetricsScreen extends StatelessWidget {
                       SizedBox(
                         width: itemWidth,
                         child: AdminStatCard(
-                          title: 'Total Traffic (24h)',
+                          title: 'Total Traffic (Last 24 Hours)',
                           value: NumberFormat.compact().format(
                             displayMetric.totalInvocations,
                           ),
@@ -613,8 +613,8 @@ class ServerMetricsScreen extends StatelessWidget {
 
   String _formatTime(String isoString) {
     try {
-      final date = DateTime.parse(isoString);
-      return DateFormat('HH:mm:ss').format(date);
+      final date = DateTime.parse(isoString).toLocal();
+      return DateFormat('h:mm:ss a').format(date);
     } catch (e) {
       return '';
     }
