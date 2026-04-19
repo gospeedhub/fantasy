@@ -51,24 +51,30 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     super.dispose();
   }
 
-  Future<void> _loadVideos() async {
-    setState(() {
-      _isLoading = true;
-    });
+  Future<void> _loadVideos({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
 
     try {
       final tutorials = await _videoService.getAllTutorialVideos();
       final ads = await _videoService.getAllAdVideos();
-      setState(() {
-        _tutorialVideos = tutorials;
-        _adVideos = ads;
-      });
+      if (mounted) {
+        setState(() {
+          _tutorialVideos = tutorials;
+          _adVideos = ads;
+        });
+      }
     } catch (e) {
       AdminErrorHandler.handleError(e, context: 'load videos');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted && !silent) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -844,7 +850,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                           setDialogState(() => uploadProgress = 1.0);
                           await Future.delayed(const Duration(milliseconds: 300)); // Show 100% green briefly
                           ToastService.showSuccess('Video added successfully');
-                          _loadVideos(); // Start silent refresh before popping
+                          _loadVideos(silent: true); // Start silent refresh before popping
                           Navigator.pop(dialogContext);
                         }
                       } catch (e) {
@@ -866,7 +872,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
   Future<void> _toggleVideoActive(VideoModel video) async {
     final success = await _videoService.toggleVideoActiveStatus(video);
     if (success) {
-      _loadVideos();
+      _loadVideos(silent: true);
     }
   }
 
@@ -907,7 +913,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
       final success = await _videoService.deleteVideo(video);
       if (success) {
         ToastService.showSuccess('Video deleted successfully');
-        _loadVideos();
+        _loadVideos(silent: true);
       }
     }
   }
