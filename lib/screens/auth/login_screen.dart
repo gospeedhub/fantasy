@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'dart:async';
@@ -6,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/otp_countdown_timer.dart';
@@ -277,47 +279,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     padding: const EdgeInsets.all(5.0),
                     child: Column(
                       children: [
-                        if (_authInlineError != null) ...[
-                          Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.error.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.error.withOpacity(0.35),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  size: 18,
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _authInlineError!,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                         CustomTextField(
                           key: const Key('login_email_field'),
                           controller: emailController,
@@ -786,6 +747,55 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ],
+                        if (_authInlineError != null) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.error.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.error.withOpacity(0.35),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: RichText(
+                                    text: TextSpan(
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
+                                      ),
+                                      children: [
+                                        ..._buildSupportInlineSpans(
+                                          context,
+                                          _authInlineError!,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 15),
                         SizedBox(
@@ -908,6 +918,7 @@ class _LoginScreenState extends State<LoginScreen> {
             '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
           );
 
+          if (!mounted) return;
           setState(() {
             is18 = confirmedIs18;
             showReferralField = confirmedShowReferral;
@@ -938,12 +949,51 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _applyBlockedInlineErrorIfPresent() {
+    if (!mounted) return;
     final blockedMessage = _authService.blockedAccountMessage.value;
     if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
       setState(() {
         _authInlineError = blockedMessage;
       });
     }
+  }
+
+  Future<void> _openSupportEmail() async {
+    final emailUri = Uri(
+      scheme: 'mailto',
+      path: 'support@gospeedhub.com',
+      query: 'subject=Account Access Support',
+    );
+    final launched = await launchUrl(emailUri);
+    if (!launched) {
+      ToastService.showError('Could not open email app.');
+    }
+  }
+
+  List<InlineSpan> _buildSupportInlineSpans(BuildContext context, String message) {
+    const supportEmail = 'support@gospeedhub.com';
+    final index = message.indexOf(supportEmail);
+    if (index < 0) {
+      return [TextSpan(text: message)];
+    }
+
+    final before = message.substring(0, index);
+    final after = message.substring(index + supportEmail.length);
+
+    return [
+      TextSpan(text: before),
+      TextSpan(
+        text: supportEmail,
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.error,
+          decoration: TextDecoration.underline,
+        ),
+        recognizer: TapGestureRecognizer()..onTap = _openSupportEmail,
+      ),
+      TextSpan(text: after),
+    ];
   }
 
   Future<void> _handleEmailSignIn() async {
@@ -975,6 +1025,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+      if (!mounted) return;
 
       print(
         'LoginScreen: Sign in result: ${result?.user?.email}',
@@ -1004,6 +1055,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on FirebaseAuthException catch (e) {
       print('LoginScreen: Auth error: ${e.code}');
+      if (!mounted) return;
       setState(() {
         switch (e.code) {
           case 'user-not-found':
@@ -1249,6 +1301,7 @@ class _LoginScreenState extends State<LoginScreen> {
         referralCode: referralCode.isNotEmpty ? referralCode : null,
         isSignUp: false, // This is sign-in, not sign-up
       );
+      if (!mounted) return;
 
       if (result != null) {
         print(
@@ -1345,16 +1398,19 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on FirebaseAuthException catch (e) {
       if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        if (!mounted) return;
         setState(() {
-          _authInlineError =
-              e.message ??
-              'Your account is restricted. Contact support at support@gospeedhub.com for help.';
+          _authInlineError = e.message ??
+              (e.code == 'account-banned'
+                  ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact support@gospeedhub.com"
+                  : 'Your account is temporarily suspended. If you have questions, feel free to contact support@gospeedhub.com');
         });
       } else {
         ToastService.showError('Sign in failed. Please try again.');
       }
     } on FirebaseFunctionsException catch (e) {
       print('LoginScreen: Firestore/Function error: ${e.code} - ${e.message}');
+      if (!mounted) return;
       setState(() {
         // Map common errors to fields
         if (e.code == 'invalid-argument' ||

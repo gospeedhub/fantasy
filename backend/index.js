@@ -245,6 +245,9 @@ const resolveSuspendedUntil = (value) => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
+const formatSuspendedUntilForUser = (d) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
 const getAccountRestriction = async (uid) => {
   const userDoc = await db.collection('users').doc(uid).get();
   if (!userDoc.exists) return null;
@@ -259,7 +262,7 @@ const getAccountRestriction = async (uid) => {
   if (isBanned) {
     return {
       code: 'ACCOUNT_BANNED',
-      error: `Your account has been banned. Contact support at ${SUPPORT_EMAIL} for help.`,
+      error: `We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact ${SUPPORT_EMAIL}`,
       supportEmail: SUPPORT_EMAIL,
     };
   }
@@ -268,8 +271,8 @@ const getAccountRestriction = async (uid) => {
     return {
       code: 'ACCOUNT_SUSPENDED',
       error: suspendedUntil
-        ? `Your account has been suspended until ${suspendedUntil.toISOString()}. Contact support at ${SUPPORT_EMAIL} for help.`
-        : `Your account has been suspended. Contact support at ${SUPPORT_EMAIL} for help.`,
+        ? `Your account is temporarily suspended until ${formatSuspendedUntilForUser(suspendedUntil)}. If you have questions, feel free to contact ${SUPPORT_EMAIL}`
+        : `Your account is temporarily suspended. If you have questions, feel free to contact ${SUPPORT_EMAIL}`,
       supportEmail: SUPPORT_EMAIL,
       suspendedUntil: suspendedUntil ? suspendedUntil.toISOString() : null,
     };

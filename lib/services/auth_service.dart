@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
 import 'fcm_service.dart'; // Added for FCM token management
@@ -204,12 +205,8 @@ class AuthService extends GetxController {
     return null;
   }
 
-  String _formatDateShort(DateTime date) {
-    final local = date.toLocal();
-    final mm = local.month.toString().padLeft(2, '0');
-    final dd = local.day.toString().padLeft(2, '0');
-    return '${local.year}-$mm-$dd';
-  }
+  String _formatSuspendedUntilForUser(DateTime date) =>
+      DateFormat.yMMMMd('en_US').format(date.toLocal());
 
   Future<void> _enforceUserAccountAccessAfterSignIn(User? user) async {
     if (user == null) return;
@@ -231,12 +228,11 @@ class AuthService extends GetxController {
 
     if (!isBanned && !isActiveSuspension) return;
 
-    final supportMessage = 'Contact support at support@gospeedhub.com for help.';
     final message = isBanned
-        ? 'Your account has been banned. $supportMessage'
+        ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact support@gospeedhub.com"
         : (suspendedUntil != null
-              ? 'Your account has been suspended until ${_formatDateShort(suspendedUntil)}. $supportMessage'
-              : 'Your account has been suspended. $supportMessage');
+              ? 'Your account is temporarily suspended until ${_formatSuspendedUntilForUser(suspendedUntil)}. If you have questions, feel free to contact support@gospeedhub.com'
+              : 'Your account is temporarily suspended. If you have questions, feel free to contact support@gospeedhub.com');
     final code = isBanned ? 'account-banned' : 'account-suspended';
 
     _blockedAccountCode.value = code;
@@ -258,12 +254,27 @@ class AuthService extends GetxController {
     _user.bindStream(_auth.userChanges());
 
     // Add debug listener and handle user state changes
-    _user.listen((user) {
+    _user.listen((user) async {
       print(
         'AuthService: User state changed - user: ${user?.email}',
       ); // Debug print
 
       if (user != null) {
+        try {
+          // Enforce suspension/ban before any controller initialization or navigation side effects.
+          await _enforceUserAccountAccessAfterSignIn(user);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'account-banned' || e.code == 'account-suspended') {
+            print('[INFO] AuthService: Blocked account detected during auth stream');
+            return;
+          }
+          print('[ERROR] AuthService: Auth stream FirebaseAuthException: $e');
+          return;
+        } catch (e) {
+          print('[ERROR] AuthService: Failed account access enforcement in auth stream: $e');
+          return;
+        }
+
         if (user.uid == _lastProcessedUid) {
           print('AuthService: User UID unchanged (${user.uid}), skipping re-initialization');
           return;
