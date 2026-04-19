@@ -13,8 +13,11 @@ class VideoModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? createdBy; // Admin user ID
-  final int? skipDelaySeconds; // For ad videos: number of seconds before skip is allowed (null = not skippable)
-  final int priority; // For ad videos: priority for random selection (higher = more likely)
+  final int?
+  skipDelaySeconds; // For ad videos: number of seconds before skip is allowed (null = not skippable)
+  final int
+  priority; // For ad videos: priority for random selection (higher = more likely)
+  final String? ctaUrl; // For ad videos: Call-to-Action link (Visit Site)
 
   VideoModel({
     required this.id,
@@ -30,19 +33,20 @@ class VideoModel {
     this.createdBy,
     this.skipDelaySeconds,
     this.priority = 0,
+    this.ctaUrl,
   });
 
   /// Check if video URL is a YouTube link
   bool get isYouTubeVideo {
-    return videoUrl.contains('youtube.com') || 
-           videoUrl.contains('youtu.be') ||
-           sourceType == VideoSourceType.youtube;
+    return videoUrl.contains('youtube.com') ||
+        videoUrl.contains('youtu.be') ||
+        sourceType == VideoSourceType.youtube;
   }
 
   /// Extract YouTube video ID from URL
   String? get youtubeVideoId {
     if (!isYouTubeVideo) return null;
-    
+
     // Handle the same YouTube URL formats accepted by the admin panel.
     final regExp = RegExp(
       r'^(?:https?:\/\/)?(?:www\.|m\.|gaming\.)?(?:youtube(?:-nocookie)?\.com\/(?:.*[?&]v=|(?:v|e(?:mbed)?|shorts|live)\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})',
@@ -55,7 +59,7 @@ class VideoModel {
     // Detect source type from videoUrl if not explicitly set
     final videoUrl = map['videoUrl'] ?? '';
     VideoSourceType sourceType;
-    
+
     if (map['sourceType'] != null) {
       sourceType = VideoSourceType.values.firstWhere(
         (e) => e.toString().split('.').last == map['sourceType'],
@@ -82,6 +86,7 @@ class VideoModel {
       createdBy: map['createdBy'],
       skipDelaySeconds: map['skipDelaySeconds'],
       priority: map['priority'] ?? 0,
+      ctaUrl: map['ctaUrl'],
     );
   }
 
@@ -106,6 +111,7 @@ class VideoModel {
       'createdBy': createdBy,
       'skipDelaySeconds': skipDelaySeconds,
       'priority': priority,
+      'ctaUrl': ctaUrl,
     };
   }
 
@@ -123,6 +129,7 @@ class VideoModel {
     String? createdBy,
     int? skipDelaySeconds,
     int? priority,
+    String? ctaUrl,
   }) {
     return VideoModel(
       id: id ?? this.id,
@@ -138,16 +145,14 @@ class VideoModel {
       createdBy: createdBy ?? this.createdBy,
       skipDelaySeconds: skipDelaySeconds ?? this.skipDelaySeconds,
       priority: priority ?? this.priority,
+      ctaUrl: ctaUrl ?? this.ctaUrl,
     );
   }
 }
 
-enum VideoType {
-  tutorial,
-  ad,
-}
+enum VideoType { tutorial, ad }
 
 enum VideoSourceType {
   uploaded, // Video file uploaded to Firebase Storage
-  youtube,  // YouTube video link
+  youtube, // YouTube video link
 }

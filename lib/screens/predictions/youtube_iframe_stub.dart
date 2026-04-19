@@ -2,7 +2,15 @@
 // This file is used when dart.library.html is not available
 
 /// Stub function for registering YouTube iframe (non-web platforms)
-void registerYouTubeIframe(String viewType, String videoId, bool isMuted, {void Function()? onVideoEnd}) {
+void registerYouTubeIframe(
+  String viewType,
+  int playerId,
+  String videoId,
+  bool isMuted, {
+  void Function()? onVideoEnd,
+  void Function(int)? onStateChange,
+  void Function(double, double)? onProgress,
+}) {
   // No-op on non-web platforms
 }
 
@@ -20,4 +28,3 @@ void toggleYouTubeMute(String viewType, bool shouldMute) {
 void resumeYouTubePlayback(String viewType) {
   // No-op on non-web platforms
 }
-

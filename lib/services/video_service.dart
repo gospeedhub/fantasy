@@ -352,5 +352,25 @@ class VideoService {
       return false;
     }
   }
+
+  // --- AD TRACKING & ANALYTICS ---
+
+  /// Track when an ad impression starts
+  Future<void> trackAdImpression(String videoId) async {
+    print('[AdTracking] Impression recorded for: $videoId');
+    // Implement Firestore increment or external analytics call here
+  }
+
+  /// Track when a user clicks/taps an ad (Visit Site/CTA)
+  Future<void> trackAdClick(String videoId) async {
+    print('[AdTracking] Click recorded for: $videoId');
+    // Implement Firestore increment or external analytics call here
+  }
+
+  /// Track when a user skips an ad
+  Future<void> trackAdSkip(String videoId, int secondsWatched) async {
+    print('[AdTracking] Skip recorded for: $videoId after ${secondsWatched}s');
+    // Implement Firestore increment or external analytics call here
+  }
 }
 
