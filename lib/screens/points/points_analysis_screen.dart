@@ -404,7 +404,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Overview tab with comprehensive data
   Widget _buildOverviewTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -623,7 +626,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Performance tab with team scores data
   Widget _buildPerformanceTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -676,6 +682,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
               // Performance Chart
               PerformanceChartWidget(
                 weeklyPerformance: analysisData.weeklyPerformance,
+                currentGameweek: analysisData.currentGameweek,
               ),
 
               SizedBox(
@@ -751,7 +758,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds History tab with transaction history
   Widget _buildHistoryTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -854,7 +864,10 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
   /// Builds Analytics tab with charts
   Widget _buildAnalyticsTab(analysis.PointsAnalysisModel analysisData) {
     return SingleChildScrollView(
-      padding: Responsive.responsivePadding(context),
+      padding: Responsive.responsivePadding(context).copyWith(
+        bottom: Responsive.responsivePadding(context).bottom + 
+                MediaQuery.of(context).padding.bottom + 24.0,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(

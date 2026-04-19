@@ -463,9 +463,10 @@ class _WeeklyMatchPredictionScreenState
                                 _buildMatchesList()
                               else
                                 _buildWindowClosedMessage(),
-                              // Add padding at the bottom for the sticky bar
                               if (_dirtyMatchIds.isNotEmpty)
-                                const SizedBox(height: 100),
+                                const SizedBox(height: 100)
+                              else
+                                SizedBox(height: MediaQuery.of(context).padding.bottom + 24.0),
                             ],
                           ),
                         ),

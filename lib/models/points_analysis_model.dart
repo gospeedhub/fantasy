@@ -5,6 +5,7 @@ class PointsAnalysisModel {
   final List<WeeklyPerformance> weeklyPerformance;
   final PointsComparison comparison;
   final List<InsightItem> insights;
+  final int currentGameweek;
 
   PointsAnalysisModel({
     required this.totalPoints,
@@ -13,11 +14,13 @@ class PointsAnalysisModel {
     required this.weeklyPerformance,
     required this.insights,
     required this.comparison,
+    this.currentGameweek = 1,
   });
 
   factory PointsAnalysisModel.fromJson(Map<String, dynamic> json) {
     return PointsAnalysisModel(
       totalPoints: json['totalPoints'] ?? 0,
+      currentGameweek: json['currentGameweek'] ?? 1,
       breakdown: PointsBreakdown.fromJson(json['breakdown'] ?? {}),
       transactions:
           (json['transactions'] as List?)
@@ -41,6 +44,7 @@ class PointsAnalysisModel {
   Map<String, dynamic> toJson() {
     return {
       'totalPoints': totalPoints,
+      'currentGameweek': currentGameweek,
       'breakdown': breakdown.toJson(),
       'transactions': transactions.map((e) => e.toJson()).toList(),
       'weeklyPerformance': weeklyPerformance.map((e) => e.toJson()).toList(),

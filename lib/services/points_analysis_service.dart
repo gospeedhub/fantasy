@@ -224,6 +224,7 @@ class PointsAnalysisService extends GetxService {
         userPoints.rank,
       ),
       comparison: comparison,
+      currentGameweek: _gameweekService?.currentGameweek ?? 1,
     );
   }
 
