@@ -431,12 +431,31 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Usage Logs',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
+                      RichText(
+                        text: const TextSpan(
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                          children: [
+                            TextSpan(text: 'Usage Logs'),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: EdgeInsets.only(left: 8),
+                                child: Tooltip(
+                                  message:
+                                      'These logs show activity from the past 24 hours.',
+                                  child: Icon(
+                                    Icons.help_outline,
+                                    size: 18,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       IconButton(
