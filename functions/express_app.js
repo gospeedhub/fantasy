@@ -287,7 +287,7 @@ app.get("/firebase-status", (req, res) => {
   });
 });
 
-const SUPPORT_EMAIL = "support@gospeedhub.com";
+const SUPPORT_EMAIL = "gospeedhub@gmail.com";
 
 const resolveSuspendedUntil = (value) => {
   if (!value) return null;

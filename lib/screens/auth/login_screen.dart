@@ -18,6 +18,7 @@ import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 import '../../services/deep_link_service.dart';
+import 'account_restriction_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool isDialog;
@@ -958,10 +959,33 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _navigateToRestrictionScreenIfPresent() {
+    if (!mounted) return;
+    final details = _authService.blockedAccountDetails.value;
+    if (details == null) {
+      _applyBlockedInlineErrorIfPresent();
+      return;
+    }
+
+    if (widget.isDialog) {
+      Navigator.of(context).pop();
+    }
+
+    Get.offAll(
+      () => AccountRestrictionScreen(
+        details: details,
+        onBackToLogin: () {
+          _authService.clearBlockedAccountPresentation();
+          Get.offAllNamed(AppRoutes.auth);
+        },
+      ),
+    );
+  }
+
   Future<void> _openSupportEmail() async {
     final emailUri = Uri(
       scheme: 'mailto',
-      path: 'support@gospeedhub.com',
+      path: 'gospeedhub@gmail.com',
       query: 'subject=Account Access Support',
     );
     final launched = await launchUrl(emailUri);
@@ -971,7 +995,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   List<InlineSpan> _buildSupportInlineSpans(BuildContext context, String message) {
-    const supportEmail = 'support@gospeedhub.com';
+    const supportEmail = 'gospeedhub@gmail.com';
     final index = message.indexOf(supportEmail);
     if (index < 0) {
       return [TextSpan(text: message)];
@@ -1035,7 +1059,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (result != null) {
         Get.find<DeepLinkService>().consumePendingInviteCode();
       } else {
-        _applyBlockedInlineErrorIfPresent();
+        _navigateToRestrictionScreenIfPresent();
       }
       print('LoginScreen: Current route: ${Get.currentRoute}'); // Debug print
 
@@ -1056,6 +1080,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       print('LoginScreen: Auth error: ${e.code}');
       if (!mounted) return;
+      if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        _navigateToRestrictionScreenIfPresent();
+        return;
+      }
       setState(() {
         switch (e.code) {
           case 'user-not-found':
@@ -1215,11 +1243,11 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } else {
         // Sign-in cancelled or failed
-        _applyBlockedInlineErrorIfPresent();
+        _navigateToRestrictionScreenIfPresent();
       }
     } catch (e) {
       print('Google Sign-in error: $e');
-      _applyBlockedInlineErrorIfPresent();
+      _navigateToRestrictionScreenIfPresent();
     } finally {
       // Reset loading state
       if (mounted) {
@@ -1385,12 +1413,9 @@ class _LoginScreenState extends State<LoginScreen> {
         print(
           'LoginScreen: OTP sign in failed - no result returned',
         ); // Debug print
+        _navigateToRestrictionScreenIfPresent();
         final blockedMessage = _authService.blockedAccountMessage.value;
-        if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
-          setState(() {
-            _authInlineError = blockedMessage;
-          });
-        } else {
+        if (blockedMessage == null || blockedMessage.trim().isEmpty) {
           ToastService.showError(
             'Sign in failed. Please check your code and try again.',
           );
@@ -1399,12 +1424,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       if (e.code == 'account-banned' || e.code == 'account-suspended') {
         if (!mounted) return;
-        setState(() {
-          _authInlineError = e.message ??
-              (e.code == 'account-banned'
-                  ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact support@gospeedhub.com"
-                  : 'Your account is temporarily suspended. If you have questions, feel free to contact support@gospeedhub.com');
-        });
+        _navigateToRestrictionScreenIfPresent();
       } else {
         ToastService.showError('Sign in failed. Please try again.');
       }

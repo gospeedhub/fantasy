@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/account_restriction_details.dart';
 import '../theme/theme.dart';
 
-const _supportEmail = 'support@gospeedhub.com';
+const _supportEmail = 'gospeedhub@gmail.com';
 
 /// Rich card UI for banned vs suspended accounts (mockup-aligned).
 class AccountRestrictionPanel extends StatelessWidget {
@@ -45,9 +45,18 @@ class AccountRestrictionPanel extends StatelessWidget {
         isBanned ? cs.errorContainer : const Color(0xFFFFF3CD);
     final chipFg =
         isBanned ? cs.onErrorContainer : const Color(0xFF856404);
-    final iconBg =
-        isBanned ? cs.error : AppTheme.accentColor;
-    final onIcon = isBanned ? cs.onError : Colors.white;
+    final warningRed = cs.error;
+    final iconBg = warningRed.withValues(
+      alpha: isBanned
+          ? (isDark ? 0.24 : 0.14)
+          : (isDark ? 0.18 : 0.1),
+    );
+    final iconBorder = warningRed.withValues(
+      alpha: isBanned
+          ? (isDark ? 0.65 : 0.55)
+          : (isDark ? 0.45 : 0.4),
+    );
+    final onIcon = warningRed;
     final cardBg = AppTheme.getSurfaceColor(context);
     final borderColor = isDark ? cs.outline : const Color(0xFFE0E0E0);
     final titleColor = AppTheme.getOnSurfaceColor(context);
@@ -94,6 +103,7 @@ class AccountRestrictionPanel extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: iconBg,
                   shape: BoxShape.circle,
+                  border: Border.all(color: iconBorder, width: 1.5),
                 ),
                 child: Icon(
                   isBanned ? Icons.block : Icons.priority_high_rounded,
