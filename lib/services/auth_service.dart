@@ -138,6 +138,7 @@ class AuthService extends GetxController {
   final Rxn<AccountRestrictionDetails> _blockedAccountDetails =
       Rxn<AccountRestrictionDetails>();
   String? _lastProcessedUid;
+  bool _isEnforcingRestrictionFromSnapshot = false;
 
   /// Snapshot-driven gate for referral profile + mandatory app tutorial.
   final Rx<FirestoreUserGate> firestoreUserGate =
@@ -272,6 +273,15 @@ class AuthService extends GetxController {
     _blockedAccountMessage.value = message;
     _blockedAccountDetails.value = details;
 
+    if (!Get.testMode) {
+      try {
+        // Force a visible redirect even when AuthWrapper is not the active route.
+        Get.offAllNamed(AppRoutes.accountRestriction);
+      } catch (e) {
+        print('[WARNING] AuthService: Failed to navigate to restriction route: $e');
+      }
+    }
+
     try {
       await _googleSignIn.signOut();
     } catch (_) {}
@@ -318,6 +328,7 @@ class AuthService extends GetxController {
         _handleUserLogin(user);
       } else {
         _lastProcessedUid = null;
+        _isEnforcingRestrictionFromSnapshot = false;
         _userDocSub?.cancel();
         _userDocSub = null;
         firestoreUserGate.value = FirestoreUserGate.loggedOut();
@@ -339,8 +350,39 @@ class AuthService extends GetxController {
         .doc(uid)
         .snapshots()
         .listen(
-          (snap) {
+          (snap) async {
             firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
+            final data = snap.data();
+            if (data == null || _isEnforcingRestrictionFromSnapshot) return;
+
+            final isBanned = data['isBanned'] == true;
+            final isSuspended = data['isSuspended'] == true;
+            final suspendedUntil = _parseFirestoreInstant(data['suspendedUntil']);
+            final now = DateTime.now();
+            final isActiveSuspension =
+                isSuspended &&
+                (suspendedUntil == null || suspendedUntil.isAfter(now));
+
+            if (!isBanned && !isActiveSuspension) return;
+
+            final currentUser = _auth.currentUser;
+            if (currentUser == null || currentUser.uid != uid) return;
+
+            _isEnforcingRestrictionFromSnapshot = true;
+            try {
+              // Enforce immediately when admin updates account status mid-session.
+              await _enforceUserAccountAccessAfterSignIn(currentUser);
+            } on FirebaseAuthException catch (e) {
+              if (e.code == 'account-banned' || e.code == 'account-suspended') {
+                print('[INFO] AuthService: Restriction enforced from user snapshot');
+              } else {
+                print('[ERROR] AuthService: Snapshot restriction FirebaseAuthException: $e');
+              }
+            } catch (e) {
+              print('[ERROR] AuthService: Snapshot restriction enforcement failed: $e');
+            } finally {
+              _isEnforcingRestrictionFromSnapshot = false;
+            }
           },
           onError: (Object e) {
             print('[AuthService] User doc subscription error: $e');
