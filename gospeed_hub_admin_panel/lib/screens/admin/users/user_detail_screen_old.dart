@@ -179,7 +179,7 @@ class UserDetailScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.block, color: Colors.red),
                   SizedBox(width: 8),
-                  Text('Ban User'),
+                  Text('Block User'),
                 ],
               ),
             ),
@@ -1146,12 +1146,12 @@ class UserDetailScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ban User'),
+        title: const Text('Block User'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Are you sure you want to permanently ban ${controller.getDisplayName()}?',
+              'Are you sure you want to block ${controller.getDisplayName()}?',
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),
@@ -1159,7 +1159,7 @@ class UserDetailScreen extends StatelessWidget {
               controller: reasonController,
               decoration: const InputDecoration(
                 labelText: 'Reason (required)',
-                hintText: 'Enter reason for ban',
+                hintText: 'Enter reason for block',
               ),
               maxLines: 3,
             ),

@@ -9,6 +9,8 @@ import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/onboarding_tutorial_screen.dart';
 import '../screens/auth/tutorial_preview_screen.dart';
+import '../screens/auth/account_restriction_screen.dart';
+import '../services/auth_service.dart';
 // import '../screens/home/home_screen.dart'; // Mapped to MainScreen
 
 import '../screens/fantasy_team/team_builder_screen.dart';
@@ -107,12 +109,30 @@ class AppRoutes {
   static const aboutApp = '/support/about';
   static const teamCreation = '/team/create';
   static const landing = '/landing';
+  static const accountRestriction = '/accountrestriction';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
     GetPage(name: onboarding, page: () => const OnboardingScreen()),
     GetPage(name: auth, page: () => const AuthWrapper()),
     GetPage(name: login, page: () => const LoginScreen()),
+    GetPage(
+      name: accountRestriction,
+      page: () {
+        final authService = Get.find<AuthService>();
+        final details = authService.blockedAccountDetails.value;
+        if (details == null) {
+          return const LoginScreen();
+        }
+        return AccountRestrictionScreen(
+          details: details,
+          onBackToLogin: () {
+            authService.clearBlockedAccountPresentation();
+            Get.offAllNamed(AppRoutes.auth);
+          },
+        );
+      },
+    ),
     GetPage(name: register, page: () => const RegisterScreen()),
     GetPage(name: forgotPassword, page: () => const ForgotPasswordScreen()),
     GetPage(name: resetPassword, page: () => const ResetPasswordScreen()),

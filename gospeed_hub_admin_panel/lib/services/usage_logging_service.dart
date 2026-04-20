@@ -60,12 +60,16 @@ class UsageLoggingService extends GetxService {
 
       final deviceInfo = _deviceInfo ?? {'platform': 'unknown'};
       final platform = deviceInfo['platform'] ?? 'unknown';
+      final expiresAt = Timestamp.fromDate(
+        DateTime.now().toUtc().add(const Duration(hours: 24)),
+      );
       
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
         'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
+        'expiresAt': expiresAt,
         'activityType': 'screen_view',
         'screen': screenName,
         'success': true,
@@ -87,12 +91,16 @@ class UsageLoggingService extends GetxService {
 
       final deviceInfo = _deviceInfo ?? {'platform': 'unknown'};
       final platform = deviceInfo['platform'] ?? 'unknown';
+      final expiresAt = Timestamp.fromDate(
+        DateTime.now().toUtc().add(const Duration(hours: 24)),
+      );
       
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
         'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
+        'expiresAt': expiresAt,
         'activityType': 'action',
         'action': action,
         'screen': screen,
@@ -115,12 +123,16 @@ class UsageLoggingService extends GetxService {
 
       final deviceInfo = _deviceInfo ?? {'platform': 'unknown'};
       final platform = deviceInfo['platform'] ?? 'unknown';
+      final expiresAt = Timestamp.fromDate(
+        DateTime.now().toUtc().add(const Duration(hours: 24)),
+      );
       
       await _firestore.collection('usageLogs').add({
         'logId': _firestore.collection('usageLogs').doc().id,
         'userId': user.userId,
         'sessionId': _sessionTracking.currentSessionId ?? 'legacy_${DateTime.now().millisecondsSinceEpoch}',
         'timestamp': FieldValue.serverTimestamp(),
+        'expiresAt': expiresAt,
         'activityType': 'error',
         'screen': screen,
         'action': action,

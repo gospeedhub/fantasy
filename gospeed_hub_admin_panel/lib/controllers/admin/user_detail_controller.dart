@@ -383,22 +383,22 @@ class UserDetailController extends GetxController {
   Future<bool> banUser(String reason) async {
     try {
       if (!canManageUser) {
-        ToastService.showError('You cannot ban yourself');
+        ToastService.showError('You cannot block yourself');
         return false;
       }
       isPerformingAction.value = true;
       final success = await _service.banUser(userId, reason);
       if (success) {
-        ToastService.showSuccess('User banned successfully');
+        ToastService.showSuccess('User blocked successfully');
         await loadUserData(); // Reload to get updated status
         return true;
       } else {
-        ToastService.showError('Failed to ban user');
+        ToastService.showError('Failed to block user');
         return false;
       }
     } catch (e) {
       print('Error banning user: $e');
-      ToastService.showError('Failed to ban user: ${e.toString()}');
+      ToastService.showError('Failed to block user: ${e.toString()}');
       return false;
     } finally {
       isPerformingAction.value = false;
@@ -411,16 +411,16 @@ class UserDetailController extends GetxController {
       isPerformingAction.value = true;
       final success = await _service.unbanUser(userId);
       if (success) {
-        ToastService.showSuccess('User unbanned successfully');
+        ToastService.showSuccess('User unblocked successfully');
         await loadUserData(); // Reload to get updated status
         return true;
       } else {
-        ToastService.showError('Failed to unban user');
+        ToastService.showError('Failed to unblock user');
         return false;
       }
     } catch (e) {
       print('Error unbanning user: $e');
-      ToastService.showError('Failed to unban user: ${e.toString()}');
+      ToastService.showError('Failed to unblock user: ${e.toString()}');
       return false;
     } finally {
       isPerformingAction.value = false;

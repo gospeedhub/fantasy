@@ -20,6 +20,7 @@ import 'usage_logging_service.dart';
 import 'toast_service.dart';
 import 'presence_service.dart';
 import '../routes/app_router.dart';
+import '../models/account_restriction_details.dart';
 
 /// Firestore `users/{uid}` fields that drive post-auth routing (tutorial vs home).
 class FirestoreUserGate {
@@ -134,7 +135,10 @@ class AuthService extends GetxController {
   final RxBool _isLoggingOut = false.obs;
   final RxnString _blockedAccountMessage = RxnString();
   final RxnString _blockedAccountCode = RxnString();
+  final Rxn<AccountRestrictionDetails> _blockedAccountDetails =
+      Rxn<AccountRestrictionDetails>();
   String? _lastProcessedUid;
+  bool _isEnforcingRestrictionFromSnapshot = false;
 
   /// Snapshot-driven gate for referral profile + mandatory app tutorial.
   final Rx<FirestoreUserGate> firestoreUserGate =
@@ -149,6 +153,11 @@ class AuthService extends GetxController {
   RxBool get isLoggingOut => _isLoggingOut;
   RxnString get blockedAccountMessage => _blockedAccountMessage;
   RxnString get blockedAccountCode => _blockedAccountCode;
+  Rxn<AccountRestrictionDetails> get blockedAccountDetails =>
+      _blockedAccountDetails;
+
+  /// Clears ban/suspension state used by UI presentation.
+  void clearBlockedAccountPresentation() => _clearBlockedAccountState();
 
   ToastService get _toast => _toastService;
   StateClearService get _stateClear => _stateClearService;
@@ -189,9 +198,10 @@ class AuthService extends GetxController {
   void _clearBlockedAccountState() {
     _blockedAccountMessage.value = null;
     _blockedAccountCode.value = null;
+    _blockedAccountDetails.value = null;
   }
 
-  DateTime? _parseSuspendedUntil(dynamic value) {
+  DateTime? _parseFirestoreInstant(dynamic value) {
     if (value == null) return null;
     if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
@@ -208,6 +218,15 @@ class AuthService extends GetxController {
   String _formatSuspendedUntilForUser(DateTime date) =>
       DateFormat.yMMMMd('en_US').format(date.toLocal());
 
+  String? _formatDisplayDate(DateTime? date) =>
+      date == null ? null : DateFormat.yMMMMd('en_US').format(date.toLocal());
+
+  String? _sanitizeReason(dynamic value) {
+    final text = value?.toString().trim();
+    if (text == null || text.isEmpty) return null;
+    return text;
+  }
+
   Future<void> _enforceUserAccountAccessAfterSignIn(User? user) async {
     if (user == null) return;
 
@@ -221,7 +240,7 @@ class AuthService extends GetxController {
     final data = userDoc.data()!;
     final isBanned = data['isBanned'] == true;
     final isSuspended = data['isSuspended'] == true;
-    final suspendedUntil = _parseSuspendedUntil(data['suspendedUntil']);
+    final suspendedUntil = _parseFirestoreInstant(data['suspendedUntil']);
     final now = DateTime.now();
     final isActiveSuspension =
         isSuspended && (suspendedUntil == null || suspendedUntil.isAfter(now));
@@ -229,14 +248,39 @@ class AuthService extends GetxController {
     if (!isBanned && !isActiveSuspension) return;
 
     final message = isBanned
-        ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact gospeedhub@gmail.com"
+        ? 'Your account is blocked. If you think this is a mistake, contact gospeedhub@gmail.com'
         : (suspendedUntil != null
               ? 'Your account is temporarily suspended until ${_formatSuspendedUntilForUser(suspendedUntil)}. If you have questions, feel free to contact gospeedhub@gmail.com'
               : 'Your account is temporarily suspended. If you have questions, feel free to contact gospeedhub@gmail.com');
     final code = isBanned ? 'account-banned' : 'account-suspended';
+    final details = isBanned
+        ? AccountRestrictionDetails.banned(
+            summaryMessage: message,
+            bannedOnDisplay:
+                _formatDisplayDate(_parseFirestoreInstant(data['bannedAt'])),
+            reason: _sanitizeReason(data['banReason']),
+          )
+        : AccountRestrictionDetails.suspended(
+            summaryMessage: message,
+            suspendedOnDisplay:
+                _formatDisplayDate(_parseFirestoreInstant(data['suspendedAt'])),
+            liftsOnDisplay:
+                suspendedUntil == null ? null : _formatDisplayDate(suspendedUntil),
+            reason: _sanitizeReason(data['suspensionReason']),
+          );
 
     _blockedAccountCode.value = code;
     _blockedAccountMessage.value = message;
+    _blockedAccountDetails.value = details;
+
+    if (!Get.testMode) {
+      try {
+        // Force a visible redirect even when AuthWrapper is not the active route.
+        Get.offAllNamed(AppRoutes.accountRestriction);
+      } catch (e) {
+        print('[WARNING] AuthService: Failed to navigate to restriction route: $e');
+      }
+    }
 
     try {
       await _googleSignIn.signOut();
@@ -290,6 +334,7 @@ class AuthService extends GetxController {
         _handleUserLogin(user);
       } else {
         _lastProcessedUid = null;
+        _isEnforcingRestrictionFromSnapshot = false;
         _userDocSub?.cancel();
         _userDocSub = null;
         firestoreUserGate.value = FirestoreUserGate.loggedOut();
@@ -311,8 +356,39 @@ class AuthService extends GetxController {
         .doc(uid)
         .snapshots()
         .listen(
-          (snap) {
+          (snap) async {
             firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
+            final data = snap.data();
+            if (data == null || _isEnforcingRestrictionFromSnapshot) return;
+
+            final isBanned = data['isBanned'] == true;
+            final isSuspended = data['isSuspended'] == true;
+            final suspendedUntil = _parseFirestoreInstant(data['suspendedUntil']);
+            final now = DateTime.now();
+            final isActiveSuspension =
+                isSuspended &&
+                (suspendedUntil == null || suspendedUntil.isAfter(now));
+
+            if (!isBanned && !isActiveSuspension) return;
+
+            final currentUser = _auth.currentUser;
+            if (currentUser == null || currentUser.uid != uid) return;
+
+            _isEnforcingRestrictionFromSnapshot = true;
+            try {
+              // Enforce immediately when admin updates account status mid-session.
+              await _enforceUserAccountAccessAfterSignIn(currentUser);
+            } on FirebaseAuthException catch (e) {
+              if (e.code == 'account-banned' || e.code == 'account-suspended') {
+                print('[INFO] AuthService: Restriction enforced from user snapshot');
+              } else {
+                print('[ERROR] AuthService: Snapshot restriction FirebaseAuthException: $e');
+              }
+            } catch (e) {
+              print('[ERROR] AuthService: Snapshot restriction enforcement failed: $e');
+            } finally {
+              _isEnforcingRestrictionFromSnapshot = false;
+            }
           },
           onError: (Object e) {
             print('[AuthService] User doc subscription error: $e');

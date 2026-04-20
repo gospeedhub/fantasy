@@ -41,8 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
   late final ReferralController _referralController;
   final accent = AppTheme.accentColor;
   bool useOtp = false;
-  bool showGoogleSignInDialog = false;
-  bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
@@ -897,44 +895,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleSignInDialog() {
-    print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
-    final dialogStopwatch = Stopwatch()..start();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => GoogleSignInDialog(
-        isSignUpFlow: false,
-        initialIs18: is18,
-        initialShowReferralField: showReferralField,
-        initialInviteCode: null,
-        referralCodeController: referralCodeController,
-        referralController: _referralController,
-        accent: accent,
-        onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
-          final dialogTime = dialogStopwatch.elapsedMilliseconds;
-          print(
-            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
-          );
-
-          if (!mounted) return;
-          setState(() {
-            is18 = confirmedIs18;
-            showReferralField = confirmedShowReferral;
-          });
-
-          print(
-            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
-          );
-          // Close the modal before starting async auth flow so UI doesn't appear stuck.
-          if (Get.isBottomSheetOpen ?? false) {
-            Get.back();
-          }
-          await _handleGoogleSignIn();
-        },
-      ),
-    );
+    // Login should not ask for age/referral again; proceed directly.
+    _handleGoogleSignIn();
   }
 
   void _validateReferralCode(String code) async {
@@ -956,6 +918,21 @@ class _LoginScreenState extends State<LoginScreen> {
         _authInlineError = blockedMessage;
       });
     }
+  }
+
+  void _navigateToRestrictionScreenIfPresent() {
+    if (!mounted) return;
+    final details = _authService.blockedAccountDetails.value;
+    if (details == null) {
+      _applyBlockedInlineErrorIfPresent();
+      return;
+    }
+
+    if (widget.isDialog) {
+      Navigator.of(context).pop();
+    }
+
+    Get.offAllNamed(AppRoutes.accountRestriction);
   }
 
   Future<void> _openSupportEmail() async {
@@ -1035,7 +1012,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (result != null) {
         Get.find<DeepLinkService>().consumePendingInviteCode();
       } else {
-        _applyBlockedInlineErrorIfPresent();
+        _navigateToRestrictionScreenIfPresent();
       }
       print('LoginScreen: Current route: ${Get.currentRoute}'); // Debug print
 
@@ -1056,6 +1033,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       print('LoginScreen: Auth error: ${e.code}');
       if (!mounted) return;
+      if (e.code == 'account-banned' || e.code == 'account-suspended') {
+        _navigateToRestrictionScreenIfPresent();
+        return;
+      }
       setState(() {
         switch (e.code) {
           case 'user-not-found':
@@ -1113,12 +1094,6 @@ class _LoginScreenState extends State<LoginScreen> {
   /// the authentication process
   Future<void> _handleGoogleSignIn() async {
     print('[INFO] [LoginScreen] Starting Google Sign-In handler...');
-
-    if (!is18) {
-      print('[ERROR] [LoginScreen] Age verification failed');
-      ToastService.showError('You must be 18 years or older to sign in.');
-      return;
-    }
 
     // Set loading state to show spinner on Google button
     setState(() {
@@ -1215,11 +1190,11 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } else {
         // Sign-in cancelled or failed
-        _applyBlockedInlineErrorIfPresent();
+        _navigateToRestrictionScreenIfPresent();
       }
     } catch (e) {
       print('Google Sign-in error: $e');
-      _applyBlockedInlineErrorIfPresent();
+      _navigateToRestrictionScreenIfPresent();
     } finally {
       // Reset loading state
       if (mounted) {
@@ -1385,12 +1360,9 @@ class _LoginScreenState extends State<LoginScreen> {
         print(
           'LoginScreen: OTP sign in failed - no result returned',
         ); // Debug print
+        _navigateToRestrictionScreenIfPresent();
         final blockedMessage = _authService.blockedAccountMessage.value;
-        if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
-          setState(() {
-            _authInlineError = blockedMessage;
-          });
-        } else {
+        if (blockedMessage == null || blockedMessage.trim().isEmpty) {
           ToastService.showError(
             'Sign in failed. Please check your code and try again.',
           );
@@ -1399,12 +1371,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on FirebaseAuthException catch (e) {
       if (e.code == 'account-banned' || e.code == 'account-suspended') {
         if (!mounted) return;
-        setState(() {
-          _authInlineError = e.message ??
-              (e.code == 'account-banned'
-                  ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact gospeedhub@gmail.com"
-                  : 'Your account is temporarily suspended. If you have questions, feel free to contact gospeedhub@gmail.com');
-        });
+        _navigateToRestrictionScreenIfPresent();
       } else {
         ToastService.showError('Sign in failed. Please try again.');
       }
