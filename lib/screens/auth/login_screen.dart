@@ -18,7 +18,6 @@ import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 import '../../services/deep_link_service.dart';
-import 'account_restriction_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool isDialog;
@@ -971,15 +970,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.of(context).pop();
     }
 
-    Get.offAll(
-      () => AccountRestrictionScreen(
-        details: details,
-        onBackToLogin: () {
-          _authService.clearBlockedAccountPresentation();
-          Get.offAllNamed(AppRoutes.auth);
-        },
-      ),
-    );
+    Get.offAllNamed(AppRoutes.accountRestriction);
   }
 
   Future<void> _openSupportEmail() async {

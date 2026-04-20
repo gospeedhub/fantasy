@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -18,20 +19,45 @@ class AccountRestrictionPanel extends StatelessWidget {
   final AccountRestrictionDetails details;
   final VoidCallback onBackToLogin;
 
-  Future<void> _launchMailto({required String subject, String? body}) async {
-    final query = <String, String>{'subject': subject};
-    if (body != null && body.isNotEmpty) {
-      query['body'] = body;
-    }
+  Future<void> _launchMailto() async {
     final uri = Uri(
       scheme: 'mailto',
       path: _supportEmail,
-      queryParameters: query,
+      queryParameters: const {'subject': 'Account Access Support'},
     );
     final ok = await launchUrl(uri);
     if (!ok) {
       debugPrint('AccountRestrictionPanel: could not launch mailto');
     }
+  }
+
+  List<InlineSpan> _buildSupportInlineSpans({
+    required BuildContext context,
+    required String message,
+    required TextStyle baseStyle,
+    required Color accentLink,
+  }) {
+    final index = message.indexOf(_supportEmail);
+    if (index < 0) {
+      return [TextSpan(text: message)];
+    }
+
+    final before = message.substring(0, index);
+    final after = message.substring(index + _supportEmail.length);
+
+    return [
+      TextSpan(text: before),
+      TextSpan(
+        text: _supportEmail,
+        style: baseStyle.copyWith(
+          color: accentLink,
+          fontWeight: FontWeight.w600,
+          decoration: TextDecoration.underline,
+        ),
+        recognizer: TapGestureRecognizer()..onTap = _launchMailto,
+      ),
+      TextSpan(text: after),
+    ];
   }
 
   @override
@@ -87,7 +113,7 @@ class AccountRestrictionPanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    isBanned ? 'Banned — permanent' : 'Suspended — temporary',
+                    isBanned ? 'Blocked' : 'Suspended — temporary',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -114,7 +140,7 @@ class AccountRestrictionPanel extends StatelessWidget {
               const SizedBox(height: 20),
               Text(
                 isBanned
-                    ? 'Account permanently banned'
+                    ? 'Account blocked'
                     : 'Account suspended',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
@@ -125,54 +151,31 @@ class AccountRestrictionPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                details.summaryMessage,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: bodyColor,
-                  height: 1.45,
+              SelectableText.rich(
+                TextSpan(
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: bodyColor,
+                    height: 1.45,
+                  ),
+                  children: _buildSupportInlineSpans(
+                    context: context,
+                    message: details.summaryMessage,
+                    baseStyle: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: bodyColor,
+                      height: 1.45,
+                    ),
+                    accentLink: accentLink,
+                  ),
                 ),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               _MetaBlock(details: details),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark
-                        ? AppTheme.darkPrimaryColor
-                        : AppTheme.accentColor,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    if (isBanned) {
-                      _launchMailto(subject: 'Account access — banned account');
-                    } else {
-                      _launchMailto(
-                        subject: 'Account suspension appeal',
-                        body:
-                            'Please include the email you use to sign in and any details that may help our team review your case.\n',
-                      );
-                    }
-                  },
-                  child: Text(
-                    isBanned ? 'Contact support' : 'Submit an appeal',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
               TextButton(
                 onPressed: onBackToLogin,
                 child: Text(
@@ -221,7 +224,7 @@ class _MetaBlock extends StatelessWidget {
       }
     } else {
       if (details.bannedOnDisplay != null) {
-        rows.add(MapEntry('Banned on', details.bannedOnDisplay!));
+        rows.add(MapEntry('Blocked on', details.bannedOnDisplay!));
       }
     }
 

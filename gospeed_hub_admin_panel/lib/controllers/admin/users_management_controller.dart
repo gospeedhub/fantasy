@@ -308,7 +308,7 @@ class UsersManagementController extends GetxController {
     try {
       final success = await _service.banUser(userId, reason);
       if (success) {
-        ToastService.showSuccess('User banned successfully');
+        ToastService.showSuccess('User blocked successfully');
         final idx = users.indexWhere((u) => u['id'] == userId);
         if (idx != -1) {
           users[idx] = {
@@ -318,11 +318,11 @@ class UsersManagementController extends GetxController {
           };
         }
       } else {
-        ToastService.showError('Failed to ban user');
+        ToastService.showError('Failed to block user');
       }
       return success;
     } catch (e) {
-      ToastService.showError('Error banning user: $e');
+      ToastService.showError('Error blocking user: $e');
       return false;
     }
   }
