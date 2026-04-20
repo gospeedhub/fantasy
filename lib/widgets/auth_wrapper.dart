@@ -9,6 +9,7 @@ import '../services/app_launch_service.dart';
 import '../routes/app_router.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/auth/account_restriction_screen.dart';
 import '../screens/landing/landing_page_screen.dart';
 
 class AuthWrapper extends StatelessWidget {
@@ -24,6 +25,7 @@ class AuthWrapper extends StatelessWidget {
       final user = authService.user.value;
       final isLoggingOut = authService.isLoggingOut.value;
       final gate = authService.firestoreUserGate.value;
+      final blockedDetails = authService.blockedAccountDetails.value;
 
       print(
         'AuthWrapper: User state changed - user: ${user?.email}, isLoggingOut: $isLoggingOut',
@@ -31,6 +33,15 @@ class AuthWrapper extends StatelessWidget {
 
       if (isLoggingOut) {
         return kIsWeb ? const LandingPageScreen() : const LoginScreen();
+      }
+
+      if (blockedDetails != null) {
+        return AccountRestrictionScreen(
+          details: blockedDetails,
+          onBackToLogin: () {
+            authService.clearBlockedAccountPresentation();
+          },
+        );
       }
 
       Widget loadingScaffold(String message) {

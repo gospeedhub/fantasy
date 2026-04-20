@@ -236,7 +236,7 @@ app.get('/firebase-status', (req, res) => {
   });
 });
 
-const SUPPORT_EMAIL = 'support@gospeedhub.com';
+const SUPPORT_EMAIL = 'gospeedhub@gmail.com';
 
 const resolveSuspendedUntil = (value) => {
   if (!value) return null;
@@ -262,7 +262,7 @@ const getAccountRestriction = async (uid) => {
   if (isBanned) {
     return {
       code: 'ACCOUNT_BANNED',
-      error: `We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact ${SUPPORT_EMAIL}`,
+      error: `Your account is blocked. If you think this is a mistake, contact ${SUPPORT_EMAIL}`,
       supportEmail: SUPPORT_EMAIL,
     };
   }

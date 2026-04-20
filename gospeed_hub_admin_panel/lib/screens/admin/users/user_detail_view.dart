@@ -156,7 +156,7 @@ class UserDetailView extends StatelessWidget {
                       children: [
                         Icon(Icons.lock_open, color: Colors.green),
                         SizedBox(width: 8),
-                        Text('Unban User'),
+                        Text('Unblock User'),
                       ],
                     ),
                   ),
@@ -179,7 +179,7 @@ class UserDetailView extends StatelessWidget {
                       children: [
                         Icon(Icons.block, color: Colors.red),
                         SizedBox(width: 8),
-                        Text('Ban User'),
+                        Text('Block User'),
                       ],
                     ),
                   ),
@@ -202,7 +202,7 @@ class UserDetailView extends StatelessWidget {
                       children: [
                         Icon(Icons.block, color: Colors.red),
                         SizedBox(width: 8),
-                        Text('Ban User'),
+                        Text('Block User'),
                       ],
                     ),
                   ),
@@ -575,7 +575,7 @@ class UserDetailView extends StatelessWidget {
                     IconData statusIcon = Icons.check_circle;
 
                     if (controller.isBanned) {
-                      statusText = 'Banned';
+                      statusText = 'Blocked';
                       statusColor = Colors.red;
                       statusIcon = Icons.block;
                     } else if (controller.isSuspended) {
@@ -1697,12 +1697,12 @@ class UserDetailView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ban User'),
+        title: const Text('Block User'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Are you sure you want to permanently ban ${controller.getDisplayName()}?',
+              'Are you sure you want to block ${controller.getDisplayName()}?',
               style: const TextStyle(color: Colors.red),
             ),
             const SizedBox(height: 16),
@@ -1710,7 +1710,7 @@ class UserDetailView extends StatelessWidget {
               controller: reasonController,
               decoration: const InputDecoration(
                 labelText: 'Reason (required)',
-                hintText: 'Enter reason for ban',
+                hintText: 'Enter reason for block',
               ),
               maxLines: 3,
             ),
@@ -1731,7 +1731,7 @@ class UserDetailView extends StatelessWidget {
               await controller.banUser(reasonController.text.trim());
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Ban Permanently'),
+            child: const Text('Block User'),
           ),
         ],
       ),
@@ -1745,9 +1745,9 @@ class UserDetailView extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unban User'),
+        title: const Text('Unblock User'),
         content: Text(
-          'Are you sure you want to unban ${controller.getDisplayName()}?',
+          'Are you sure you want to unblock ${controller.getDisplayName()}?',
         ),
         actions: [
           TextButton(
@@ -1760,7 +1760,7 @@ class UserDetailView extends StatelessWidget {
               await controller.unbanUser();
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-            child: const Text('Unban'),
+            child: const Text('Unblock'),
           ),
         ],
       ),
