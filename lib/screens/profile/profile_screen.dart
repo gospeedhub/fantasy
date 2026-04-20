@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/legal_links_widget.dart';
 import '../../services/auth_service.dart';
 import '../../services/profile_picture_service.dart';
 import '../../services/toast_service.dart';
@@ -367,6 +368,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? 24.0
                         : 32.0,
                   ),
+                  const LegalLinksWidget(),
+                  const SizedBox(height: 24),
                 ],
               );
             }),

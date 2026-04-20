@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../controllers/settings_controller.dart';
 import '../../utils/responsive.dart';
+import 'package:url_launcher/url_launcher.dart';
 // import '../support/rate_app_dialog.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -25,7 +26,9 @@ class SettingsScreen extends StatelessWidget {
         hideSettingsOption: true,
         useProfileAsBack: useProfileAsBack, // Use back logic if from profile
         showBackWhenNoStack: true,
-        fallbackBackRoute: useProfileAsBack ? AppRoutes.profile : AppRoutes.home,
+        fallbackBackRoute: useProfileAsBack
+            ? AppRoutes.profile
+            : AppRoutes.home,
       ),
       body: Scrollbar(
         child: SingleChildScrollView(
@@ -335,16 +338,20 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'Read our terms and conditions',
             color: Colors.orange,
             trailing: Icon(
-              Icons.chevron_right,
+              Icons.open_in_new,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: Responsive.isMobile(context)
-                  ? 24.0
+                  ? 20.0
                   : Responsive.isTablet(context)
-                  ? 28.0
-                  : 32.0,
+                  ? 24.0
+                  : 28.0,
             ),
             onTap: () {
-              Get.toNamed(AppRoutes.termsOfService);
+              launchUrl(
+                Uri.parse('https://gospeedhub.com/blogs/terms-of-service/'),
+                mode: LaunchMode.inAppBrowserView,
+                webOnlyWindowName: '_blank',
+              );
             },
           ),
           _buildDivider(context),
@@ -355,16 +362,20 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'Learn how we protect your data',
             color: Colors.red,
             trailing: Icon(
-              Icons.chevron_right,
+              Icons.open_in_new,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: Responsive.isMobile(context)
-                  ? 24.0
+                  ? 20.0
                   : Responsive.isTablet(context)
-                  ? 28.0
-                  : 32.0,
+                  ? 24.0
+                  : 28.0,
             ),
             onTap: () {
-              Get.toNamed(AppRoutes.privacyPolicy);
+              launchUrl(
+                Uri.parse('https://gospeedhub.com/blogs/privacy/'),
+                mode: LaunchMode.inAppBrowserView,
+                webOnlyWindowName: '_blank',
+              );
             },
           ),
           _buildDivider(context),
@@ -375,16 +386,20 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'How to request data deletion',
             color: Colors.grey,
             trailing: Icon(
-              Icons.chevron_right,
+              Icons.open_in_new,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               size: Responsive.isMobile(context)
-                  ? 24.0
+                  ? 20.0
                   : Responsive.isTablet(context)
-                  ? 28.0
-                  : 32.0,
+                  ? 24.0
+                  : 28.0,
             ),
             onTap: () {
-              Get.toNamed(AppRoutes.dataDeletion);
+              launchUrl(
+                Uri.parse('https://gospeedhub.com/blogs/data-deletion/'),
+                mode: LaunchMode.inAppBrowserView,
+                webOnlyWindowName: '_blank',
+              );
             },
           ),
         ],

@@ -6,7 +6,7 @@ class AppConfig {
       'https://play.google.com/store/apps/details?id=com.ifemwireless.gospeedhub';
 
   // Web landing page URL
-  static const String webLandingPageUrl = 'https://gospeedhub.com';
+  static const String webLandingPageUrl = 'https://gospeedhub.com/';
 
   // Redirection paths
   static const String androidVanityPath = '/get-app';
@@ -141,7 +141,14 @@ class AppConfig {
 
   // Download URL
   static String getVanityDownloadUrl(String? inviteCode) {
-    var url = '$dynamicBaseUrl$androidVanityPath';
+    // Ensure the base has a trailing slash for intent-filter matching
+    var url = dynamicBaseUrl;
+    if (!url.endsWith('/')) url += '/';
+    
+    url += androidVanityPath.startsWith('/') 
+        ? androidVanityPath.substring(1) 
+        : androidVanityPath;
+
     if (inviteCode != null && inviteCode.isNotEmpty) {
       url += '?code=$inviteCode';
     }

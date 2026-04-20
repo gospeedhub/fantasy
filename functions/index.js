@@ -108,6 +108,7 @@ exports.sendWeeklySummary = scheduler.sendWeeklySummary;
 exports.aggregateApiUsage = scheduler.aggregateApiUsage;
 exports.liveFixtureHeartbeat = scheduler.liveFixtureHeartbeat;
 exports.dynamicSchedulerWatchdog = scheduler.dynamicSchedulerWatchdog;
+exports.systemHealthAggregator = scheduler.systemHealthAggregator;
 
 
 const OTP_COLLECTION = "emailOtps";

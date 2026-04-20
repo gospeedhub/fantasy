@@ -58,7 +58,7 @@ class TermsOfServiceScreen extends StatelessWidget {
         LegalDocumentSection(
           title: '10. Contact Us',
           content:
-              'In order to resolve a complaint or to receive further information regarding use of the App, please contact us at:\n\nGoSpeed Hub\n[support@gospeedhub.com]',
+              'In order to resolve a complaint or to receive further information regarding use of the App, please contact us at:\n\nGoSpeed Hub\n[gospeedhub@gmail.com]',
         ),
       ],
     );
