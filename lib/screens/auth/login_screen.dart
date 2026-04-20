@@ -41,8 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
   late final ReferralController _referralController;
   final accent = AppTheme.accentColor;
   bool useOtp = false;
-  bool showGoogleSignInDialog = false;
-  bool is18 = false;
   bool showReferralField = false;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
@@ -897,44 +895,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleSignInDialog() {
-    print('[INFO] [LoginScreen] Opening Google Sign-In dialog...');
-    final dialogStopwatch = Stopwatch()..start();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => GoogleSignInDialog(
-        isSignUpFlow: false,
-        initialIs18: is18,
-        initialShowReferralField: showReferralField,
-        initialInviteCode: null,
-        referralCodeController: referralCodeController,
-        referralController: _referralController,
-        accent: accent,
-        onContinue: (bool confirmedIs18, bool confirmedShowReferral) async {
-          final dialogTime = dialogStopwatch.elapsedMilliseconds;
-          print(
-            '[TIMING] [LoginScreen] Dialog interaction completed in ${dialogTime}ms',
-          );
-
-          if (!mounted) return;
-          setState(() {
-            is18 = confirmedIs18;
-            showReferralField = confirmedShowReferral;
-          });
-
-          print(
-            '[INFO] [LoginScreen] Dialog closed, proceeding with Google Sign-In...',
-          );
-          // Close the modal before starting async auth flow so UI doesn't appear stuck.
-          if (Get.isBottomSheetOpen ?? false) {
-            Get.back();
-          }
-          await _handleGoogleSignIn();
-        },
-      ),
-    );
+    // Login should not ask for age/referral again; proceed directly.
+    _handleGoogleSignIn();
   }
 
   void _validateReferralCode(String code) async {
@@ -1132,12 +1094,6 @@ class _LoginScreenState extends State<LoginScreen> {
   /// the authentication process
   Future<void> _handleGoogleSignIn() async {
     print('[INFO] [LoginScreen] Starting Google Sign-In handler...');
-
-    if (!is18) {
-      print('[ERROR] [LoginScreen] Age verification failed');
-      ToastService.showError('You must be 18 years or older to sign in.');
-      return;
-    }
 
     // Set loading state to show spinner on Google button
     setState(() {
