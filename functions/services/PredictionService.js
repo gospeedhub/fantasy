@@ -780,8 +780,11 @@ class PredictionService {
       const matchDataWithStats = matchDoc.exists ? matchDoc.data() : {};
 
       // Priority: use document data if scores exist, otherwise fallback to arguments
-      const homeScore = matchDataWithStats.homeScore !== undefined ? matchDataWithStats.homeScore : actualHomeScore;
-      const awayScore = matchDataWithStats.awayScore !== undefined ? matchDataWithStats.awayScore : actualAwayScore;
+      // Unified: Prioritize homeTeamScore/awayTeamScore as the single source of truth
+      const homeScore = matchDataWithStats.homeTeamScore !== undefined ? matchDataWithStats.homeTeamScore : 
+                        (matchDataWithStats.homeScore !== undefined ? matchDataWithStats.homeScore : actualHomeScore);
+      const awayScore = matchDataWithStats.awayTeamScore !== undefined ? matchDataWithStats.awayTeamScore : 
+                        (matchDataWithStats.awayScore !== undefined ? matchDataWithStats.awayScore : actualAwayScore);
       let finalResult = matchDataWithStats.actualResult || actualResult;
 
       // Normalization: Deriving result from confirmed scores
@@ -792,7 +795,7 @@ class PredictionService {
       // Get all predictions for this match
       // Support both raw numeric IDs, "match_" prefixed IDs, and both String/Number types
       const possibleIds = [matchId.toString()];
-      
+
       // Add numeric version if applicable (Firestore is type-sensitive)
       const matchNumericId = parseInt(matchId.toString().replace("match_", ""));
       if (!isNaN(matchNumericId)) {
@@ -829,6 +832,13 @@ class PredictionService {
       // Update each prediction with enhanced scoring
       const updatePromises = predictions.map(async (prediction) => {
         try {
+         
+          // Idempotency: Skip already processed predictions
+          if (prediction.processedAt) {
+            console.log(`[INFO] Prediction ${prediction.id} already processed. Skipping.`);
+            return;
+          }
+
           const scoringResult = await this.calculateEnhancedPoints(prediction, {
             actualResult: finalResult,
             actualHomeScore: homeScore,

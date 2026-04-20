@@ -15,17 +15,15 @@ class ServerHeatmapChart extends StatelessWidget {
     super.key,
     required this.metrics,
     this.metricType = 'cpu',
-    this.maxDataPoints = 60, // Show last 60 data points (10 minutes at 10s intervals)
+    this.maxDataPoints =
+        60, // Show last 60 data points (10 minutes at 10s intervals)
   });
 
   @override
   Widget build(BuildContext context) {
     if (metrics.isEmpty) {
       return const Center(
-        child: Text(
-          'No data available',
-          style: TextStyle(color: Colors.grey),
-        ),
+        child: Text('No data available', style: TextStyle(color: Colors.grey)),
       );
     }
 
@@ -49,16 +47,28 @@ class ServerHeatmapChart extends StatelessWidget {
     final spots = recentMetrics
         .asMap()
         .entries
-        .map((entry) => FlSpot(
-              entry.key.toDouble(),
-              getMetricValue(entry.value),
-            ))
+        .map(
+          (entry) => FlSpot(entry.key.toDouble(), getMetricValue(entry.value)),
+        )
         .toList();
 
-    // Calculate max value for Y-axis
-    final maxValue = recentMetrics.isNotEmpty
-        ? (recentMetrics.map(getMetricValue).reduce((a, b) => a > b ? a : b) * 1.1).clamp(0.0, 100.0)
-        : 100.0;
+    // Calculate max value for Y-axis dynamically (don't clamp to 100 for latency)
+    double calculatedMax;
+    if (recentMetrics.isNotEmpty) {
+      final highest = recentMetrics
+          .map(getMetricValue)
+          .reduce((a, b) => a > b ? a : b);
+      calculatedMax = highest == 0
+          ? 100.0
+          : highest * 1.5; // Always give headroom
+      if (metricType == 'memory') {
+        // Error Rate % should ideally cap at 100 visually
+        calculatedMax = calculatedMax.clamp(0.0, 100.0);
+      }
+    } else {
+      calculatedMax = 100.0;
+    }
+    final maxValue = calculatedMax;
 
     // Get color based on current value
     final currentValue = recentMetrics.isNotEmpty
@@ -85,10 +95,7 @@ class ServerHeatmapChart extends StatelessWidget {
             } else {
               lineColor = Colors.red.withOpacity(0.2);
             }
-            return FlLine(
-              color: lineColor,
-              strokeWidth: 1,
-            );
+            return FlLine(color: lineColor, strokeWidth: 1);
           },
         ),
         titlesData: FlTitlesData(
@@ -96,19 +103,30 @@ class ServerHeatmapChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
+              interval: (recentMetrics.length / 3).ceil().toDouble().clamp(
+                1.0,
+                double.infinity,
+              ),
               getTitlesWidget: (value, meta) {
+                // Ensure we only render a title for exact integers to prevent decimal overlaps
+                if (value != value.toInt()) return const SizedBox.shrink();
+
                 final index = value.toInt();
                 if (index < 0 || index >= recentMetrics.length) {
                   return const SizedBox.shrink();
                 }
-                // Show time labels for first, middle, and last points
+
+                // Only show a specific number of labels to prevent clustering
+
                 if (index == 0 ||
                     index == recentMetrics.length ~/ 2 ||
                     index == recentMetrics.length - 1) {
                   return Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      DateFormat('HH:mm:ss').format(recentMetrics[index].timestamp),
+                      DateFormat(
+                        'HH:mm:ss',
+                      ).format(recentMetrics[index].timestamp),
                       style: const TextStyle(
                         fontSize: 9,
                         color: Colors.black54,
@@ -124,17 +142,22 @@ class ServerHeatmapChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 40,
-              interval: 20,
               getTitlesWidget: (value, meta) {
+                // Determine a reasonable interval based on the max value
+                final intervalSize = (maxValue / 5).ceil();
                 final intValue = value.toInt();
-                if (intValue % 20 == 0 && intValue >= 0 && intValue <= 100) {
+
+                if (intervalSize > 0 && intValue % intervalSize == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(right: 4),
                     child: Text(
-                      '$intValue%',
+                      metricType == 'cpu' ? '${intValue}ms' : '$intValue%',
                       style: TextStyle(
                         fontSize: 10,
-                        color: _getThresholdColor(intValue.toDouble()),
+                        color: _getThresholdColor(
+                          intValue.toDouble(),
+                          isCpu: metricType == 'cpu',
+                        ),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -176,10 +199,13 @@ class ServerHeatmapChart extends StatelessWidget {
                   value,
                   isCpu: metricType == 'cpu',
                 );
-                final metricLabel = metricType.toUpperCase();
-                
+                final metricLabel = metricType == 'cpu'
+                    ? 'APP SPEED'
+                    : 'FAILURE RATE';
+                final unit = metricType == 'cpu' ? 'ms' : '%';
+
                 return LineTooltipItem(
-                  '$metricLabel: ${value.toStringAsFixed(1)}%\n$time\nStatus: $status',
+                  '$metricLabel: ${value.toStringAsFixed(1)}$unit\n$time\nStatus: $status',
                   const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -189,30 +215,31 @@ class ServerHeatmapChart extends StatelessWidget {
               }).toList();
             },
           ),
-          getTouchedSpotIndicator: (LineChartBarData barData, List<int> spotIndexes) {
-            return spotIndexes.map((spotIndex) {
-              final spot = barData.spots[spotIndex];
-              final value = spot.y;
-              final dotColor = ServerMetricsController.getHealthColor(
-                value,
-                isCpu: metricType == 'cpu',
-              );
-              
-              return TouchedSpotIndicatorData(
-                FlLine(color: dotColor, strokeWidth: 2),
-                FlDotData(
-                  getDotPainter: (spot, percent, barData, index) {
-                    return FlDotCirclePainter(
-                      radius: 6,
-                      color: Colors.white,
-                      strokeWidth: 3,
-                      strokeColor: dotColor,
-                    );
-                  },
-                ),
-              );
-            }).toList();
-          },
+          getTouchedSpotIndicator:
+              (LineChartBarData barData, List<int> spotIndexes) {
+                return spotIndexes.map((spotIndex) {
+                  final spot = barData.spots[spotIndex];
+                  final value = spot.y;
+                  final dotColor = ServerMetricsController.getHealthColor(
+                    value,
+                    isCpu: metricType == 'cpu',
+                  );
+
+                  return TouchedSpotIndicatorData(
+                    FlLine(color: dotColor, strokeWidth: 2),
+                    FlDotData(
+                      getDotPainter: (spot, percent, barData, index) {
+                        return FlDotCirclePainter(
+                          radius: 6,
+                          color: Colors.white,
+                          strokeWidth: 3,
+                          strokeColor: dotColor,
+                        );
+                      },
+                    ),
+                  );
+                }).toList();
+              },
           touchSpotThreshold: 50, // Distance in pixels to detect touch
         ),
         lineBarsData: [
@@ -241,10 +268,15 @@ class ServerHeatmapChart extends StatelessWidget {
   }
 
   /// Get color based on threshold value
-  static Color _getThresholdColor(double value) {
-    if (value < 50) return Colors.green;
-    if (value < 80) return Colors.orange;
-    return Colors.red;
+  static Color _getThresholdColor(double value, {bool isCpu = false}) {
+    if (isCpu) {
+      if (value < 500) return Colors.green;
+      if (value < 1500) return Colors.orange;
+      return Colors.red;
+    } else {
+      if (value < 1.0) return Colors.green;
+      if (value < 5.0) return Colors.orange;
+      return Colors.red;
+    }
   }
 }
-

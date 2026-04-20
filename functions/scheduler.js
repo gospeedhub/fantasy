@@ -11,7 +11,8 @@ const ExecutionBridgeService = require("./services/ExecutionBridgeService");
 exports.draftReminders = onSchedule({
   schedule: "0 10 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("draft-reminders");
@@ -31,7 +32,8 @@ exports.draftCleanup = onSchedule({
 exports.inactivityReminders = onSchedule({
   schedule: "0 12 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("inactivity-reminders");
@@ -51,7 +53,8 @@ exports.inactivityCleanup = onSchedule({
 exports.predictionOpenNotifications = onSchedule({
   schedule: "0 9 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("prediction-open-notifications");
@@ -71,7 +74,8 @@ exports.dailyGameweekUpdate = onSchedule({
 exports.dataHealthMonitoring = onSchedule({
   schedule: "0 1 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("data-health-monitoring");
@@ -81,7 +85,8 @@ exports.dataHealthMonitoring = onSchedule({
 exports.realtimeScoringCheck = onSchedule({
   schedule: "0 14 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("realtime-scoring-check");
@@ -91,7 +96,8 @@ exports.realtimeScoringCheck = onSchedule({
 exports.fixtureCompletionCheck = onSchedule({
   schedule: "0 16 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("fixture-completion-check");
@@ -112,7 +118,8 @@ exports.gameweekAutoProcessing = onSchedule({
 exports.sendWeeklySummary = onSchedule({
   schedule: "0 9 * * 1",
   timeZone: "Europe/London",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("send-weekly-summary");
@@ -122,7 +129,8 @@ exports.sendWeeklySummary = onSchedule({
 exports.aggregateApiUsage = onSchedule({
   schedule: "0 5 * * *",
   timeZone: "UTC",
-  memory: "256MiB",
+  memory: "512MiB",
+  timeoutSeconds: 540,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("aggregate-api-usage");
@@ -139,14 +147,40 @@ exports.gameweekFinalization = onSchedule({
   await bridge.execute("gameweek-finalization");
 });
 
+
 // 14. Live Fixture Heartbeat - Every 1 Minute
 // This job checks if any matches are live. API calls only happen during active match windows.
 exports.liveFixtureHeartbeat = onSchedule({
+  schedule: "* * * * *",
+  timeZone: "UTC",
+  memory: "512MiB",
+  timeoutSeconds: 55,
+}, async (event) => {
+  const bridge = ExecutionBridgeService.getInstance();
+  await bridge.execute("live-fixture-sync");
+});
+
+// 15. Dynamic Scheduler Watchdog - Every 1 Minute
+// Checks Firestore for jobs scheduled by the Admin for a specific manualNextExecutionTime.
+exports.dynamicSchedulerWatchdog = onSchedule({
   schedule: "* * * * *",
   timeZone: "UTC",
   memory: "256MiB",
   timeoutSeconds: 55,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
-  await bridge.execute("live-fixture-sync");
+  // We execute it through the bridge so that it logs its own heartbeat in Firestore
+  await bridge.execute("dynamic-scheduler-watchdog");
+});
+
+// 16. System Health Aggregator - Every 5 Minutes
+// Synthesizes raw telemetry and cloud metrics into the dashboard.
+exports.systemHealthAggregator = onSchedule({
+  schedule: "*/5 * * * *",
+  timeZone: "UTC",
+  memory: "256MiB",
+  timeoutSeconds: 120,
+}, async (event) => {
+  const bridge = ExecutionBridgeService.getInstance();
+  await bridge.execute("system-health-aggregator");
 });

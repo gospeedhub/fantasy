@@ -55,7 +55,7 @@ router.get("/scorable-gameweeks", async (req, res) => {
   try {
     const predictionService = new PredictionService();
     const scorableGameweeks = await predictionService.getScorableGameweeks();
-    
+
     res.json({
       success: true,
       data: scorableGameweeks,
@@ -103,16 +103,37 @@ router.get("/fixtures/:leagueId", async (req, res) => {
 // Get live match updates
 router.get("/live-matches", async (req, res) => {
   try {
-    const predictionService = new PredictionService();
-    const liveMatches = await predictionService.getLiveMatchUpdates();
+    const fixtureService = new FixtureProcessingService();
+    const liveMatches = await fixtureService.getLiveMatchUpdates();
 
     res.json({
       success: true,
       data: liveMatches,
-      message: "Live matches retrieved successfully",
+      message: "Live match updates retrieved successfully",
     });
   } catch (error) {
-    console.error("Error getting live matches:", error);
+    console.error("Error getting live match updates:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get match results for a specific week
+router.get("/match-results", async (req, res) => {
+  try {
+    const { week } = req.query;
+    const fixtureService = new FixtureProcessingService();
+    const results = await fixtureService.getMatchResults(week);
+
+    res.json({
+      success: true,
+      data: results,
+      message: "Match results retrieved successfully",
+    });
+  } catch (error) {
+    console.error("Error getting match results:", error);
     res.status(500).json({
       success: false,
       error: error.message,

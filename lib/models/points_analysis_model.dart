@@ -4,12 +4,14 @@ class PointsAnalysisModel {
   final List<PointsTransaction> transactions;
   final List<WeeklyPerformance> weeklyPerformance;
   final PointsComparison comparison;
+  final List<InsightItem> insights;
 
   PointsAnalysisModel({
     required this.totalPoints,
     required this.breakdown,
     required this.transactions,
     required this.weeklyPerformance,
+    required this.insights,
     required this.comparison,
   });
 
@@ -17,12 +19,21 @@ class PointsAnalysisModel {
     return PointsAnalysisModel(
       totalPoints: json['totalPoints'] ?? 0,
       breakdown: PointsBreakdown.fromJson(json['breakdown'] ?? {}),
-      transactions: (json['transactions'] as List?)
-          ?.map((e) => PointsTransaction.fromJson(e))
-          .toList() ?? [],
-      weeklyPerformance: (json['weeklyPerformance'] as List?)
-          ?.map((e) => WeeklyPerformance.fromJson(e))
-          .toList() ?? [],
+      transactions:
+          (json['transactions'] as List?)
+              ?.map((e) => PointsTransaction.fromJson(e))
+              .toList() ??
+          [],
+      weeklyPerformance:
+          (json['weeklyPerformance'] as List?)
+              ?.map((e) => WeeklyPerformance.fromJson(e))
+              .toList() ??
+          [],
+      insights:
+          (json['insights'] as List?)
+              ?.map((e) => InsightItem.fromJson(e))
+              .toList() ??
+          [],
       comparison: PointsComparison.fromJson(json['comparison'] ?? {}),
     );
   }
@@ -33,6 +44,7 @@ class PointsAnalysisModel {
       'breakdown': breakdown.toJson(),
       'transactions': transactions.map((e) => e.toJson()).toList(),
       'weeklyPerformance': weeklyPerformance.map((e) => e.toJson()).toList(),
+      'insights': insights.map((e) => e.toJson()).toList(),
       'comparison': comparison.toJson(),
     };
   }
@@ -55,7 +67,13 @@ class PointsBreakdown {
     required this.otherPoints,
   });
 
-  int get total => teamPoints + signupBonus + draftBonus + referralPoints + predictionPoints + otherPoints;
+  int get total =>
+      teamPoints +
+      signupBonus +
+      draftBonus +
+      referralPoints +
+      predictionPoints +
+      otherPoints;
 
   factory PointsBreakdown.fromJson(Map<String, dynamic> json) {
     return PointsBreakdown(
@@ -220,20 +238,15 @@ class WeeklyPerformance {
     };
   }
 }
-
 class PointsComparison {
   final int userRank;
   final int totalUsers;
   final double percentile;
-  final int pointsAboveAverage;
-  final int pointsBelowLeader;
 
   PointsComparison({
     required this.userRank,
     required this.totalUsers,
     required this.percentile,
-    required this.pointsAboveAverage,
-    required this.pointsBelowLeader,
   });
 
   factory PointsComparison.fromJson(Map<String, dynamic> json) {
@@ -241,8 +254,6 @@ class PointsComparison {
       userRank: json['userRank'] ?? 0,
       totalUsers: json['totalUsers'] ?? 0,
       percentile: (json['percentile'] ?? 0).toDouble(),
-      pointsAboveAverage: json['pointsAboveAverage'] ?? 0,
-      pointsBelowLeader: json['pointsBelowLeader'] ?? 0,
     );
   }
 
@@ -251,8 +262,42 @@ class PointsComparison {
       'userRank': userRank,
       'totalUsers': totalUsers,
       'percentile': percentile,
-      'pointsAboveAverage': pointsAboveAverage,
-      'pointsBelowLeader': pointsBelowLeader,
+    };
+  }
+}
+
+class InsightItem {
+  final String title;
+  final String value;
+  final String description;
+  final String icon; // Icon name or category
+  final String color; // Hex color or category
+
+  InsightItem({
+    required this.title,
+    required this.value,
+    required this.description,
+    required this.icon,
+    required this.color,
+  });
+
+  factory InsightItem.fromJson(Map<String, dynamic> json) {
+    return InsightItem(
+      title: json['title'] ?? '',
+      value: json['value'] ?? '',
+      description: json['description'] ?? '',
+      icon: json['icon'] ?? 'info',
+      color: json['color'] ?? 'blue',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'title': title,
+      'value': value,
+      'description': description,
+      'icon': icon,
+      'color': color,
     };
   }
 }

@@ -932,15 +932,7 @@ class LeaderboardsAdminScreen extends StatelessWidget {
                 color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              controller.errorMessage.value,
-              style: TextStyle(
-                fontSize: Responsive.responsiveFontSize(context),
-                color: Colors.black54,
-              ),
-              textAlign: TextAlign.center,
-            ),
+          
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () => controller.refresh(),

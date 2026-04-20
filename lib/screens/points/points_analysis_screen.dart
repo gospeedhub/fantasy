@@ -132,22 +132,22 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                 ? 12.0
                 : 16.0,
           ),
-          Padding(
-            padding: Responsive.responsiveHorizontalPadding(context),
-            child: Text(
-              _controller.errorMessage.value,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: Responsive.responsiveFontSize(
-                  context,
-                  mobile: 14,
-                  tablet: 15,
-                  desktop: 16,
-                ),
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+          // Padding(
+          //   padding: Responsive.responsiveHorizontalPadding(context),
+          //   child: Text(
+          //     _controller.errorMessage.value,
+          //     textAlign: TextAlign.center,
+          //     style: GoogleFonts.poppins(
+          //       fontSize: Responsive.responsiveFontSize(
+          //         context,
+          //         mobile: 14,
+          //         tablet: 15,
+          //         desktop: 16,
+          //       ),
+          //       color: Theme.of(context).colorScheme.onSurfaceVariant,
+          //     ),
+          //   ),
+          // ),
           SizedBox(
             height: Responsive.isMobile(context)
                 ? 16.0
@@ -381,23 +381,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                   Colors.orange[600]!,
                 ),
               ),
-
-              // // Divider
-              // Container(
-              //   height: 30,
-              //   width: 1,
-              //   color: Theme.of(context).colorScheme.outline,
-              // ),
-
-              // // Percentile Section
-              // Expanded(
-              //   child: _buildHeaderItem(
-              //     'Percentile',
-              //     '${analysisData.comparison.percentile.toStringAsFixed(1)}%',
-              //     Icons.trending_up,
-              //     Colors.green[600]!,
-              //   ),
-              // ),
             ],
           ),
         ),
@@ -502,16 +485,7 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
                     : 32.0,
               ),
 
-              // Ranking Information
-              _buildRankingInfo(analysisData),
 
-              SizedBox(
-                height: Responsive.isMobile(context)
-                    ? 20.0
-                    : Responsive.isTablet(context)
-                    ? 24.0
-                    : 32.0,
-              ),
 
               // Points Breakdown
               _buildPointsBreakdown(analysisData),
@@ -585,63 +559,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
     );
   }
 
-  /// Builds ranking information section
-  Widget _buildRankingInfo(analysis.PointsAnalysisModel analysisData) {
-    return Container(
-      padding: Responsive.responsivePadding(context),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.black.withOpacity(0.3)
-                : Colors.black.withOpacity(0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Ranking Information',
-            style: GoogleFonts.poppins(
-              fontSize: Responsive.responsiveFontSize(
-                context,
-                mobile: 16,
-                tablet: 17,
-                desktop: 18,
-              ),
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          SizedBox(
-            height: Responsive.isMobile(context)
-                ? 12.0
-                : Responsive.isTablet(context)
-                ? 16.0
-                : 20.0,
-          ),
-          // InfoRow(label: 'Total Users', value: '${analysisData.comparison.totalUsers}'),
-          InfoRow(
-            label: 'Points Above Average',
-            value: '${analysisData.comparison.pointsAboveAverage}',
-          ),
-          InfoRow(
-            label: 'Points Below Leader',
-            value: '${analysisData.comparison.pointsBelowLeader}',
-          ),
-        ],
-      ),
-    );
-  }
 
   /// Builds points breakdown section
   Widget _buildPointsBreakdown(analysis.PointsAnalysisModel analysisData) {
@@ -716,12 +633,6 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
             points: analysisData.breakdown.predictionPoints,
             icon: Icons.psychology,
             color: Colors.red,
-          ),
-          BreakdownItem(
-            label: 'Other Points',
-            points: analysisData.breakdown.otherPoints,
-            icon: Icons.more_horiz,
-            color: Colors.grey,
           ),
         ],
       ),
@@ -1073,30 +984,72 @@ class _PointsAnalysisScreenState extends State<PointsAnalysisScreen>
             ),
           ),
           const SizedBox(height: 12),
-          _buildInsightItem(
-            'Primary Source',
-            'Team Performance',
-            'Most of your points come from team performance',
-            Icons.sports_soccer,
-            Colors.blue,
-          ),
-          _buildInsightItem(
-            'Consistency',
-            'Above Average',
-            'Your weekly performance is consistent',
-            Icons.trending_up,
-            Colors.green,
-          ),
-          _buildInsightItem(
-            'Ranking Trend',
-            'Improving',
-            'Your ranking has been improving over time',
-            Icons.emoji_events,
-            Colors.orange,
-          ),
+          if (analysisData.insights.isEmpty)
+            _buildInsightItem(
+              'Getting Started',
+              'Calculating...',
+              'Participate more to see your personal trends',
+              Icons.stars,
+              Colors.blue,
+            )
+          else
+            ...analysisData.insights.map(
+              (insight) => _buildInsightItem(
+                insight.title,
+                insight.value,
+                insight.description,
+                _getInsightIcon(insight.icon),
+                _getInsightColor(insight.color),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  IconData _getInsightIcon(String iconName) {
+    switch (iconName) {
+      case 'sports_soccer':
+        return Icons.sports_soccer;
+      case 'card_giftcard':
+        return Icons.card_giftcard;
+      case 'edit':
+        return Icons.edit;
+      case 'share':
+        return Icons.share;
+      case 'psychology':
+        return Icons.psychology;
+      case 'trending_up':
+      case 'chart_line_up':
+        return Icons.trending_up;
+      case 'chart_line_down':
+        return Icons.trending_down;
+      case 'horizontal_rule':
+        return Icons.horizontal_rule;
+      case 'stars':
+        return Icons.stars;
+      default:
+        return Icons.info;
+    }
+  }
+
+  Color _getInsightColor(String colorName) {
+    switch (colorName.toLowerCase()) {
+      case 'blue':
+        return Colors.blue;
+      case 'green':
+        return Colors.green;
+      case 'orange':
+        return Colors.orange;
+      case 'purple':
+        return Colors.purple;
+      case 'red':
+        return Colors.red;
+      case 'grey':
+        return Colors.grey;
+      default:
+        return Colors.blue;
+    }
   }
 
   /// Builds insight item

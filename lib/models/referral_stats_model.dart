@@ -6,6 +6,7 @@ class ReferralNetworkModel {
   final List<String> level2;
   final List<String> level3;
   final Map<String, String> userNames;
+  final Map<String, String> invitedBy; // childUid -> directInviterUid
   final int total;
 
   ReferralNetworkModel({
@@ -13,6 +14,7 @@ class ReferralNetworkModel {
     required this.level2,
     required this.level3,
     required this.userNames,
+    required this.invitedBy,
     required this.total,
   });
 
@@ -30,12 +32,16 @@ class ReferralNetworkModel {
     final names = map['userNames'] is Map
         ? Map<String, String>.from(map['userNames'])
         : <String, String>{};
+    final invitedBy = map['invitedBy'] is Map
+        ? Map<String, String>.from(map['invitedBy'])
+        : <String, String>{};
 
     return ReferralNetworkModel(
       level1: l1,
       level2: l2,
       level3: l3,
       userNames: names,
+      invitedBy: invitedBy,
       total: map['total'] ?? (l1.length + l2.length + l3.length),
     );
   }

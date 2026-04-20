@@ -281,14 +281,12 @@ class ActivityChartWidget extends StatelessWidget {
                 String label;
                 switch (selectedRange) {
                   case 'hourly':
-                    // Show hour: "2 PM" or "14:00"
+                  case 'daily':
+                    // Show hour for both Last 24h and Today
                     label = DateFormat('h a').format(date); // "2 PM"
                     break;
-                  case 'daily':
-                    label = DateFormat('MMM d').format(date); // "Dec 3"
-                    break;
                   case 'weekly':
-                    label = DateFormat('MMM d').format(date); // "Dec 1"
+                    label = DateFormat('MMM d').format(date); 
                     break;
                   case 'monthly':
                     label = DateFormat(
@@ -517,15 +515,11 @@ class ActivityChartWidget extends StatelessWidget {
     // Adjust interval based on selected range
     switch (selectedRange) {
       case 'hourly':
-        // For hourly, show every 2-3 hours (24 hours total)
+      case 'daily':
+        // For hourly views (Today or Last 24h), show every 2-3 hours
         if (length <= 12) return 1;
         if (length <= 24) return 2;
         return 3;
-      case 'daily':
-        // For daily, show every day if <= 7, otherwise every 2-3 days
-        if (length <= 7) return 1;
-        if (length <= 14) return 2;
-        return (length / 7).ceilToDouble();
       case 'weekly':
         // For weekly, show every day (7 days)
         return 1;

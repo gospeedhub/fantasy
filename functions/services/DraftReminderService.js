@@ -27,59 +27,58 @@ class DraftReminderService {
 
       console.log(`[DEBUG] [DraftReminderService] Found ${incompleteDraftsQuery.docs.length} incomplete draft teams to check`);
 
+      // Process in parallel chunks to handle high scale (1M users)
+      const docs = incompleteDraftsQuery.docs;
+      const CHUNK_SIZE = 50; // Process 50 users in parallel at a time
       let remindersSent = 0;
       let remindersSkipped = 0;
       let remindersFiltered = 0;
 
-      for (const doc of incompleteDraftsQuery.docs) {
-        const userId = doc.id;
-        const draftData = doc.data();
+      for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+        const chunk = docs.slice(i, i + CHUNK_SIZE);
+        
+        // Execute chunk in parallel
+        const results = await Promise.all(chunk.map(async (doc) => {
+          const userId = doc.id;
+          const draftData = doc.data();
 
-        console.log(`[DEBUG] [DraftReminderService] Processing incomplete draft for user ${userId}:`);
-        console.log(`   - Players: ${draftData.selectedPlayerIds?.length || 0}`);
-        console.log(`   - Last saved: ${draftData.lastSavedAt?.toDate?.()?.toISOString() || "Unknown"}`);
+          try {
+            // Check if the draft exists and is older than 15 minutes
+            if (draftData.lastSavedAt && 
+                typeof draftData.lastSavedAt.toDate === "function" && 
+                draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
+              const playerCount = draftData.selectedPlayerIds ? draftData.selectedPlayerIds.length : 0;
 
+              // Check if we already sent a reminder recently (within last 30 minutes)
+              const lastReminderSent = draftData.lastReminderSent;
+              const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
 
-        try {
-          // Check if the draft exists and is older than 15 minutes
-          if (draftData.lastSavedAt && 
-              typeof draftData.lastSavedAt.toDate === "function" && 
-              draftData.lastSavedAt.toDate() < fifteenMinutesAgo.toDate()) {
-            const playerCount = draftData.selectedPlayerIds ? draftData.selectedPlayerIds.length : 0;
+              if (lastReminderSent && lastReminderSent.toDate() > thirtyMinutesAgo) {
+                return { type: "filtered", reason: "recent_reminder" };
+              }
 
-            // Check if we already sent a reminder recently (within last 30 minutes)
-            const lastReminderSent = draftData.lastReminderSent;
-            const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-
-            if (lastReminderSent && lastReminderSent.toDate() > thirtyMinutesAgo) {
-              console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - reminder already sent recently`);
-              remindersFiltered++;
-              continue;
-            }
-
-            // Only send reminders for incomplete teams (1-10 players, not 0 or 11)
-            if (playerCount > 0 && playerCount < 11) {
-              console.log(`[INFO] [DraftReminderService] Sending reminder to user ${userId} (${playerCount} players - incomplete team)`);
-
-              await this.sendReminderNotification(userId, draftData);
-              remindersSent++;
-            } else if (playerCount === 0) {
-              console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - no players selected`);
-              remindersSkipped++;
-            } else if (playerCount === 11) {
-              console.log(`[SUCCESS] [DraftReminderService] Skipping user ${userId} - team is complete (11 players)`);
-              remindersSkipped++;
+              // Only send reminders for incomplete teams (1-10 players, not 0 or 11)
+              if (playerCount > 0 && playerCount < 11) {
+                await this.sendReminderNotification(userId, draftData);
+                return { type: "sent" };
+              } else {
+                return { type: "skipped", reason: "invalid_count", count: playerCount };
+              }
             } else {
-              console.log(`[WARNING] [DraftReminderService] Skipping user ${userId} - invalid player count: ${playerCount}`);
-              remindersSkipped++;
+              return { type: "filtered", reason: "too_fresh" };
             }
-          } else {
-            console.log(`[SKIP] [DraftReminderService] Skipping user ${userId} - draft too recent`);
-            remindersFiltered++;
+          } catch (error) {
+            console.error(`[ERROR] [DraftReminderService] Error processing user ${userId}:`, error);
+            return { type: "error" };
           }
-        } catch (error) {
-          console.error(`[ERROR] [DraftReminderService] Error processing user ${userId}:`, error);
-        }
+        }));
+
+        // Aggregate results for this chunk
+        results.forEach(res => {
+          if (res.type === "sent") remindersSent++;
+          else if (res.type === "skipped") remindersSkipped++;
+          else if (res.type === "filtered") remindersFiltered++;
+        });
       }
 
       console.log("[SUCCESS] [DraftReminderService] Reminder check completed:");

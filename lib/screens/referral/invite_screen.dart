@@ -11,8 +11,15 @@ import '../../services/smart_invite_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 
-class InviteScreen extends StatelessWidget {
+class InviteScreen extends StatefulWidget {
   const InviteScreen({super.key});
+
+  @override
+  State<InviteScreen> createState() => _InviteScreenState();
+}
+
+class _InviteScreenState extends State<InviteScreen> {
+  final GlobalKey _qrKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -545,51 +552,61 @@ class InviteScreen extends StatelessWidget {
                                         ? 20.0
                                         : 24.0,
                                   ),
-                                  Container(
-                                    padding: Responsive.responsivePadding(
-                                      context,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: Colors.grey.shade300,
-                                      ),
-                                    ),
-                                    child:
-                                        (stats.inviteCode != null &&
-                                            stats.inviteCode!.isNotEmpty)
-                                        ? QrImageView(
-                                            data: Get.find<SmartInviteService>()
-                                                .generateQRCodeData(
+                                    RepaintBoundary(
+                                      key: _qrKey,
+                                      child: Container(
+                                        padding: Responsive.responsivePadding(
+                                          context,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: Colors.grey.shade300,
+                                          ),
+                                        ),
+                                        child: (stats.inviteCode != null &&
+                                                stats.inviteCode!.isNotEmpty)
+                                            ? QrImageView(
+                                                data: Get.find<
+                                                        SmartInviteService>()
+                                                    .generateQRCodeData(
                                                   stats.inviteCode!,
                                                 ),
-                                            version: QrVersions.auto,
-                                            size: Responsive.isMobile(context)
-                                                ? 160.0
-                                                : Responsive.isTablet(context)
-                                                ? 200.0
-                                                : 240.0,
-                                            backgroundColor: Colors.white,
-                                            foregroundColor: Colors.black,
-                                          )
-                                        : SizedBox(
-                                            width: Responsive.isMobile(context)
-                                                ? 160.0
-                                                : Responsive.isTablet(context)
-                                                ? 200.0
-                                                : 240.0,
-                                            height: Responsive.isMobile(context)
-                                                ? 160.0
-                                                : Responsive.isTablet(context)
-                                                ? 200.0
-                                                : 240.0,
-                                            child: const Center(
-                                              child:
-                                                  CircularProgressIndicator(),
-                                            ),
-                                          ),
-                                  ),
+                                                version: QrVersions.auto,
+                                                size: Responsive.isMobile(
+                                                        context)
+                                                    ? 160.0
+                                                    : Responsive.isTablet(
+                                                            context)
+                                                    ? 200.0
+                                                    : 240.0,
+                                                backgroundColor: Colors.white,
+                                                foregroundColor: Colors.black,
+                                              )
+                                            : SizedBox(
+                                                width: Responsive.isMobile(
+                                                        context)
+                                                    ? 160.0
+                                                    : Responsive.isTablet(
+                                                            context)
+                                                    ? 200.0
+                                                    : 240.0,
+                                                height: Responsive.isMobile(
+                                                        context)
+                                                    ? 160.0
+                                                    : Responsive.isTablet(
+                                                            context)
+                                                    ? 200.0
+                                                    : 240.0,
+                                                child: const Center(
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                ),
+                                              ),
+                                      ),
+                                    ),
                                   SizedBox(
                                     height: Responsive.isMobile(context)
                                         ? 12.0
@@ -611,6 +628,46 @@ class InviteScreen extends StatelessWidget {
                                       ).colorScheme.onSurfaceVariant,
                                     ),
                                     textAlign: TextAlign.center,
+                                  ),
+                                  SizedBox(
+                                    height: Responsive.isMobile(context)
+                                        ? 16.0
+                                        : Responsive.isTablet(context)
+                                        ? 20.0
+                                        : 24.0,
+                                  ),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 48,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () =>
+                                          Get.find<SmartInviteService>()
+                                              .captureAndShareQRCode(_qrKey),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.accentColor,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        elevation: 0,
+                                      ),
+                                      icon: Icon(
+                                        GetPlatform.isWeb
+                                            ? Icons.copy
+                                            : Icons.share,
+                                        size: 20,
+                                      ),
+                                      label: Text(
+                                        GetPlatform.isWeb
+                                            ? 'Copy QR Code'
+                                            : 'Share QR Code',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),

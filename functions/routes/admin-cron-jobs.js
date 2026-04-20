@@ -362,23 +362,17 @@ router.post("/:jobId/trigger", async (req, res) => {
 
     const jobData = jobDoc.data();
 
-    const CronSchedulerManager = require("../services/CronSchedulerManager");
-    const schedulerManager = CronSchedulerManager.getInstance();
+    const pubSubService = require("../services/PubSubService");
+    await pubSubService.publishMessage("cron-manual-triggers", { 
+      jobId, 
+      isManual: true,
+      timestamp: Date.now()
+    });
 
-    const result = await schedulerManager.triggerJob(jobId);
-
-    if (result.success) {
-      res.json({
-        success: true,
-        message: `Task '${jobId}' triggered successfully via Native Bridge`,
-        queued: result.queued || false,
-      });
-    } else {
-      res.status(500).json({
-        success: false,
-        error: result.error || "Failed to trigger cron job",
-      });
-    }
+    res.json({
+      success: true,
+      message: `Job '${jobId}' has been started.`,
+    });
   } catch (error) {
     console.error("[ADMIN CRON JOBS] Error triggering cron job:", error);
     res.status(500).json({

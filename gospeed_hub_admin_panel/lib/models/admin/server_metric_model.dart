@@ -7,9 +7,11 @@ class ServerMetric {
   final int networkIn; // Bytes
   final int networkOut; // Bytes
   final int databaseQueries;
-  final double apiResponseTime; // Milliseconds
+  final double apiResponseTime; // p50 Latency (ms)
+  final double p95Latency; // Peak Latency (ms)
   final double errorRate; // Percentage
-  final int activeConnections;
+  final int activeConnections; // Cold Starts Detected
+  final int totalInvocations;
   final Map<String, dynamic>? metadata;
 
   ServerMetric({
@@ -22,8 +24,10 @@ class ServerMetric {
     required this.networkOut,
     required this.databaseQueries,
     required this.apiResponseTime,
+    required this.p95Latency,
     required this.errorRate,
     required this.activeConnections,
+    required this.totalInvocations,
     this.metadata,
   });
 
@@ -33,13 +37,14 @@ class ServerMetric {
     final timestampValue = json['timestamp'];
     if (timestampValue is String) {
       timestamp = DateTime.parse(timestampValue);
-    } else if (timestampValue != null && timestampValue.toString().contains('toDate')) {
+    } else if (timestampValue != null &&
+        timestampValue.toString().contains('toDate')) {
       // Firestore Timestamp
       timestamp = (timestampValue as dynamic).toDate();
     } else {
       timestamp = DateTime.now();
     }
-    
+
     return ServerMetric(
       metricId: json['metricId'] as String,
       timestamp: timestamp,
@@ -50,8 +55,10 @@ class ServerMetric {
       networkOut: json['networkOut'] as int? ?? 0,
       databaseQueries: json['databaseQueries'] as int? ?? 0,
       apiResponseTime: (json['apiResponseTime'] as num?)?.toDouble() ?? 0.0,
+      p95Latency: (json['p95Latency'] as num?)?.toDouble() ?? 0.0,
       errorRate: (json['errorRate'] as num?)?.toDouble() ?? 0.0,
       activeConnections: json['activeConnections'] as int? ?? 0,
+      totalInvocations: json['totalInvocations'] as int? ?? 0,
       metadata: json['metadata'] as Map<String, dynamic>?,
     );
   }
@@ -67,15 +74,18 @@ class ServerMetric {
       'networkOut': networkOut,
       'databaseQueries': databaseQueries,
       'apiResponseTime': apiResponseTime,
+      'p95Latency': p95Latency,
       'errorRate': errorRate,
       'activeConnections': activeConnections,
+      'totalInvocations': totalInvocations,
       'metadata': metadata,
     };
   }
 
   String get formattedMemoryAvailable {
     if (memoryAvailable < 1024) return '$memoryAvailable B';
-    if (memoryAvailable < 1024 * 1024) return '${(memoryAvailable / 1024).toStringAsFixed(2)} KB';
+    if (memoryAvailable < 1024 * 1024)
+      return '${(memoryAvailable / 1024).toStringAsFixed(2)} KB';
     if (memoryAvailable < 1024 * 1024 * 1024) {
       return '${(memoryAvailable / (1024 * 1024)).toStringAsFixed(2)} MB';
     }
@@ -104,13 +114,14 @@ class ServerHealth {
     final lastCheckValue = json['lastCheck'];
     if (lastCheckValue is String) {
       lastCheck = DateTime.parse(lastCheckValue);
-    } else if (lastCheckValue != null && lastCheckValue.toString().contains('toDate')) {
+    } else if (lastCheckValue != null &&
+        lastCheckValue.toString().contains('toDate')) {
       // Firestore Timestamp
       lastCheck = (lastCheckValue as dynamic).toDate();
     } else {
       lastCheck = DateTime.now();
     }
-    
+
     return ServerHealth(
       isHealthy: json['isHealthy'] as bool? ?? true,
       uptime: (json['uptime'] as num?)?.toDouble() ?? 100.0,
@@ -130,4 +141,3 @@ class ServerHealth {
     };
   }
 }
-

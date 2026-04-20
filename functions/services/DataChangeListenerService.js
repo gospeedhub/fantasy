@@ -37,7 +37,7 @@ class DataChangeListenerService {
     this.eventHandlers.set("seasonal_rankings_change", this.handleSeasonalRankingsChange.bind(this));
     this.eventHandlers.set("user_points_change", this.handleUserPointsChange.bind(this));
     this.eventHandlers.set("points_transaction_change", this.handlePointsTransactionChange.bind(this));
-    // CRITICAL FIX: Add UserPoints update triggers for data source changes
+    //  Add UserPoints update triggers for data source changes
     this.eventHandlers.set("team_scores_change", this.handleTeamScoresChange.bind(this));
     this.eventHandlers.set("referrals_change", this.handleReferralsChange.bind(this));
     this.eventHandlers.set("predictions_change", this.handlePredictionsChange.bind(this));
@@ -141,7 +141,7 @@ class DataChangeListenerService {
     this.startUserChangeListener();
     this.startScoringRulesetListener();
 
-    // CRITICAL FIX: Start UserPoints synchronization listeners
+    //  Start UserPoints synchronization listeners
     this.startTeamScoresListener();
     this.startReferralsListener();
     this.startPredictionsListener();
@@ -303,20 +303,20 @@ class DataChangeListenerService {
           // Detect transition to FT or new FT match
           if (change.type === "added" || change.type === "modified") {
             const data = change.doc.data();
-            
+
             // Only process if status is FT
             if (data.status !== "FT") return;
 
             // Extract season from path: fixtures/{seasonId}/matches/{matchId}
             const pathSegments = change.doc.ref.path.split("/");
             let season = data.season;
-            
+
             if (pathSegments.length >= 2 && pathSegments[0] === "fixtures") {
               season = pathSegments[1].replace(/_/g, "/"); // Convert back to display format
             }
 
-            const matchData = { 
-              ...data, 
+            const matchData = {
+              ...data,
               matchId: data.matchId || change.doc.id,
               season: season
             };
@@ -811,7 +811,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Handle team scores collection changes to trigger UserPoints updates
+   *  Handle team scores collection changes to trigger UserPoints updates
    */
   async handleTeamScoresChange(changeData) {
     try {
@@ -843,7 +843,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Handle referrals collection changes to trigger UserPoints updates
+   *  Handle referrals collection changes to trigger UserPoints updates
    */
   async handleReferralsChange(changeData) {
     try {
@@ -874,7 +874,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Handle predictions collection changes to trigger UserPoints updates
+   *  Handle predictions collection changes to trigger UserPoints updates
    */
   async handlePredictionsChange(changeData) {
     try {
@@ -906,7 +906,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Handle users collection changes to trigger UserPoints updates
+   *  Handle users collection changes to trigger UserPoints updates
    */
   async handleUsersChange(changeData) {
     try {
@@ -937,7 +937,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Start team scores collection listener for UserPoints synchronization
+   *  Start team scores collection listener for UserPoints synchronization
    */
   startTeamScoresListener() {
     try {
@@ -990,7 +990,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Start referrals collection listener for UserPoints synchronization
+   *  Start referrals collection listener for UserPoints synchronization
    */
   startReferralsListener() {
     try {
@@ -1043,7 +1043,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Start predictions collection listener for UserPoints synchronization
+   *  Start predictions collection listener for UserPoints synchronization
    */
   startPredictionsListener() {
     try {
@@ -1097,7 +1097,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Start users collection listener for UserPoints synchronization
+   *  Start users collection listener for UserPoints synchronization
    * NOTE: This is separate from startUserChangeListener() which handles displayName changes
    * FIXED: Only triggers recalculation when bonus fields actually change, not on login/logout session updates
    */
@@ -1203,7 +1203,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Trigger UserPoints recalculation for a user
+   *  Trigger UserPoints recalculation for a user
    */
   async triggerUserPointsRecalculation(userId, changeType, changeData) {
     try {
@@ -1228,7 +1228,7 @@ class DataChangeListenerService {
   }
 
   /**
-   * CRITICAL FIX: Log UserPoints trigger event for monitoring and debugging
+   *  Log UserPoints trigger event for monitoring and debugging
    */
   async logUserPointsTriggerEvent(userId, changeType, changeData, result = null, error = null) {
     try {

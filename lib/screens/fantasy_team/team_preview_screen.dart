@@ -99,7 +99,7 @@ class _TeamPreviewScreenState extends State<TeamPreviewScreen> {
                 );
                 synced = true;
 
-                // CRITICAL: Clear loading flags because we now have the data
+                //  Clear loading flags because we now have the data
                 teamController.isTeamDataLoading.value = false;
                 teamController.isPlayerDataLoading.value = false;
               } else {

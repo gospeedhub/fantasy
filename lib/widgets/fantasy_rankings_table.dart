@@ -979,7 +979,7 @@ class _RealTimeFantasyRankingsTableState
       children: [
         Expanded(
           child: Text(
-            rank.toString().padLeft(2, '0'),
+            rank == 0 ? "--" : rank.toString().padLeft(2, '0'),
             style: GoogleFonts.poppins(
               color: isCurrentUser
                   ? Colors.green[700]

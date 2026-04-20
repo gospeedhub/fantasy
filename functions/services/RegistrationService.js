@@ -139,6 +139,7 @@ class RegistrationService {
           level2: [],
           level3: [],
           userNames: {},
+          invitedBy: {},
           totalNetwork: 0,
           updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });

@@ -43,8 +43,8 @@ class DateRangeFilterService extends GetxService {
         return {'startDate': startDate, 'endDate': endDate};
 
       case 'daily':
-        // 'Daily' means Today (Since midnight to end of day)
-        endDate = _endOfDay(baseEndDate);
+        // 'Daily' means Today (Since midnight to end of day/current time)
+        endDate = baseEndDate;
         startDate = _startOfDay(baseEndDate);
         break;
 

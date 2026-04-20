@@ -320,7 +320,7 @@ class UserPointsService {
         teamName = teamData.teamName || `Team ${userId.substring(0, 8)}`;
       }
 
-      // LOGIC FIX: Calculate delta to allow idempotent updates
+      // Calculate delta to allow idempotent updates
       // Instead of blindly incrementing, we check the previous value for this gameweek/source
       // and only add the difference. This solves the "double counting" issue on re-runs.
 
@@ -539,15 +539,11 @@ class UserPointsService {
         _version: admin.firestore.FieldValue.increment(1)
       });
 
-      // CRITICAL: Fix any inconsistent gameweek points totals
+      //  Fix any inconsistent gameweek points totals
       console.log(`[FIX] Recalculating gameweek points totals for user ${userId}...`);
       await this.recalculateAllGameweekPointsTotals(userId, season);
 
-      // CRITICAL: Recalculate gameweek ranks for all gameweeks after points change
-      // OPTIMIZATION: Disabled to prevent massive Firestore writes on every update
-      // console.log(`[RANK_RECALC] Recalculating gameweek ranks for user ${userId} after points change...`);
-      // await this.recalculateUserGameweekRanks(userId, season);
-
+    
       // Invalidate cache
       this.invalidateUserCache(userId);
 
@@ -990,7 +986,7 @@ class UserPointsService {
         const gameweekData = userData.gameweekBreakdown?.[gameweek];
 
         if (gameweekData) {
-          // CRITICAL FIX: Recalculate total points from all sources to ensure consistency
+          //  Recalculate total points from all sources to ensure consistency
           const breakdown = {
             teamPerformance: gameweekData.teamPerformance || 0,
             signupBonus: gameweekData.signupBonus || 0,
@@ -1320,7 +1316,7 @@ class UserPointsService {
 
       console.log(`[SUCCESS] Stored gameweek rankings for Gameweek ${gameweek}: ${rankings.length} users`);
 
-      // CRITICAL: Update all users' gameweek ranks in userPoints collection
+      //  Update all users' gameweek ranks in userPoints collection
       console.log(`[GAMEWEEK_RANK_UPDATE] Updating gameweek ranks for all users in userPoints collection`);
       await this.updateAllUsersGameweekRanks(gameweek, season);
 

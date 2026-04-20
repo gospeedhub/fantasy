@@ -33,8 +33,8 @@ class AnalyticsService extends GetxController {
     final startDate = dateRange['startDate']!;
     final endDate = dateRange['endDate']!;
 
-    // For hourly, aggregate by hour; otherwise aggregate by day
-    final isHourly = range == 'hourly';
+    // For hourly or today: aggregate by hour; otherwise aggregate by day
+    final isHourly = range == 'hourly' || range == 'daily';
 
     try {
       final DateTime queryStart;
@@ -42,23 +42,29 @@ class AnalyticsService extends GetxController {
       final Map<String, UserActivityData> activityMap = {};
 
       if (isHourly) {
-        // For hourly: create data points for each hour in the last 24 hours
-        queryStart = DateTime(
-          endDate.year,
-          endDate.month,
-          endDate.day,
-          endDate.hour,
-        ).subtract(const Duration(hours: 24));
-        queryEnd = DateTime(
-          endDate.year,
-          endDate.month,
-          endDate.day,
-          endDate.hour,
-        );
+        // Enforce strict boundaries for hourly/daily views to prevent future zeros
+        final now = DateTime.now();
+        
+        if (range == 'daily') {
+          // "Today": From midnight (00:00) of today until exactly now
+          queryStart = DateTime(startDate.year, startDate.month, startDate.day);
+          queryEnd = now;
+        } else {
+          // "Last 24 Hours": Rolling window ending exactly now
+          // We use the precise current time for queryEnd to end the chart correctly at the right edge
+          queryEnd = now;
+          queryStart = queryEnd.subtract(const Duration(hours: 24));
+        }
 
-        // Initialize activity map for all hours
-        for (int i = 0; i < 24; i++) {
+        // Generate data points for each hour in the calculated window
+        // This ensures the list only contains hours that have actually occurred/elapsed
+        final hoursToGenerate = queryEnd.difference(queryStart).inHours + 1;
+        
+        for (int i = 0; i < hoursToGenerate; i++) {
           final hour = queryStart.add(Duration(hours: i));
+          // Only add the hour if it's not in the future (safety check)
+          if (hour.isAfter(now)) continue;
+          
           final hourKey =
               '${hour.year}-${hour.month.toString().padLeft(2, '0')}-${hour.day.toString().padLeft(2, '0')}-${hour.hour.toString().padLeft(2, '0')}';
           activityMap[hourKey] = UserActivityData(
@@ -69,7 +75,7 @@ class AnalyticsService extends GetxController {
           );
         }
       } else {
-        // For daily/weekly/monthly: create data points for each day
+        // For weekly/monthly: create data points for each day in the window
         queryStart = DateTime(startDate.year, startDate.month, startDate.day);
         queryEnd = DateTime(
           endDate.year,

@@ -1,8 +1,10 @@
 import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:convert';
+import 'package:get/get.dart';
 import '../../utils/network_config.dart';
 import 'admin_error_handler.dart';
+import 'admin_auth_service.dart';
 
 /// Service for handling all admin API calls
 /// Separates data layer from UI and business logic
@@ -52,6 +54,14 @@ class AdminApiService {
           throw Exception('Invalid response format from server.');
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         // Try to parse error message from response
         String errorMessage;
         try {
@@ -123,6 +133,14 @@ class AdminApiService {
           };
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
@@ -190,6 +208,89 @@ class AdminApiService {
           return {'success': true, 'message': 'Updated successfully'};
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
+        String errorMessage;
+        try {
+          final responseBody =
+              jsonDecode(response.body) as Map<String, dynamic>;
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage:
+                responseBody['error'] ??
+                responseBody['message'] ??
+                'Failed to update',
+          );
+        } catch (_) {
+          errorMessage = AdminErrorHandler.getApiErrorMessage(
+            response,
+            defaultMessage: 'Failed to update data',
+          );
+        }
+        throw Exception(errorMessage);
+      }
+    } on Exception catch (e) {
+      if (e.toString().contains('timed out') ||
+          e.toString().contains('session has expired') ||
+          e.toString().contains('authenticate')) {
+        rethrow;
+      }
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
+    } catch (e) {
+      throw Exception(
+        AdminErrorHandler.getErrorMessage(e, context: 'update data'),
+      );
+    }
+  }
+
+  /// Generic PATCH request
+  Future<Map<String, dynamic>> patch(
+    String endpoint,
+    Map<String, dynamic>? body,
+  ) async {
+    try {
+      final headers = await _getHeaders();
+      final response = await http
+          .patch(
+            Uri.parse('$baseUrl$endpoint'),
+            headers: headers,
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(
+            const Duration(seconds: 300),
+            onTimeout: () {
+              throw Exception('Request timed out. Please try again.');
+            },
+          );
+
+      // Check for successful response
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.body.isEmpty) {
+          return {'success': true, 'message': 'Updated successfully'};
+        }
+        try {
+          return jsonDecode(response.body) as Map<String, dynamic>;
+        } catch (e) {
+          // If JSON decode fails but status is success, return success
+          return {'success': true, 'message': 'Updated successfully'};
+        }
+      } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =
@@ -250,6 +351,14 @@ class AdminApiService {
           return {'success': true, 'message': 'Deleted successfully'};
         }
       } else {
+        if (response.statusCode == 401) {
+          try {
+            if (Get.isRegistered<AdminAuthService>()) {
+              Get.find<AdminAuthService>().logout();
+            }
+          } catch (_) {}
+        }
+        
         String errorMessage;
         try {
           final responseBody =

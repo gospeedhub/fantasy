@@ -190,7 +190,7 @@ class UserPointsService {
       // Handle user bonuses from users collection
       if (userDocResult.status === "fulfilled" && userDocResult.value.exists) {
         const userData = userDocResult.value.data();
-        
+
         // Handle numerical or legacy boolean values for signup bonus (30 pts)
         if (userData.signupBonus === true || userData.hasReceivedSignupBonus === true) {
           breakdown.signupBonus = 30;
@@ -423,7 +423,7 @@ class UserPointsService {
         if (data.gameweekBreakdown &&
           data.gameweekBreakdown[gameweek] &&
           data.gameweekBreakdown[gameweek][gameweekFieldName] !== undefined) {
-          
+
           if (isAdditive) {
             delta = points;
             previousPoints = data.gameweekBreakdown[gameweek][gameweekFieldName] || 0;
@@ -1017,7 +1017,7 @@ class UserPointsService {
         const gameweekData = userData.gameweekBreakdown?.[gameweek];
 
         if (gameweekData) {
-          // CRITICAL FIX: Recalculate total points from all sources to ensure consistency
+          //  Recalculate total points from all sources to ensure consistency
           const breakdown = {
             teamPerformance: gameweekData.teamPerformance || 0,
             signupBonus: gameweekData.signupBonus || 0,
@@ -1244,6 +1244,7 @@ class UserPointsService {
 
   /**
    * Get team performance points for a specific gameweek
+   */
   async getTeamPerformancePointsForGameweek(userId, gameweek, season = appConfig.getCurrentSeasonString()) {
     try {
       const safeSeason = season.replace(/\//g, "-");
@@ -1284,7 +1285,7 @@ class UserPointsService {
       for (const player of substitutes) {
         const playerId = typeof player === "string" ? player : (player.id || player.playerId);
         if (!playerId) continue;
-        
+
         const playerPoints = await this.getPlayerPointsForGameweek(playerId, gameweek, season);
         totalPoints += Math.floor(playerPoints * 0.5); // Substitutes get 50% points
       }
@@ -1388,7 +1389,7 @@ class UserPointsService {
 
       console.log(`[SUCCESS] Stored gameweek rankings for Gameweek ${gameweek}: ${rankings.length} users`);
 
-      // CRITICAL: Update all users' gameweek ranks in userPoints collection
+      //  Update all users' gameweek ranks in userPoints collection
       console.log("[GAMEWEEK_RANK_UPDATE] Updating gameweek ranks for all users in userPoints collection");
       await this.updateAllUsersGameweekRanks(gameweek, season);
     } catch (error) {

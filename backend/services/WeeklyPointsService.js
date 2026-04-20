@@ -648,7 +648,7 @@ class WeeklyPointsService {
             // Save weekly performance
             await this.saveWeeklyPerformance(userPerformance.data);
 
-            // CRITICAL FIX: Update UserPoints collection to sync with weekly performance
+            //  Update UserPoints collection to sync with weekly performance
             try {
               const UserPointsService = require('./UserPointsService');
               const userPointsService = new UserPointsService();

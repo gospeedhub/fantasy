@@ -45,7 +45,9 @@ class DirectFirestoreService extends GetxService {
         final newSeason = data['season'] as String?;
         if (newSeason != null && newSeason.isNotEmpty) {
           currentSeason.value = newSeason;
-          print('[INFO] DirectFirestoreService: Current season resolved: $newSeason');
+          print(
+            '[INFO] DirectFirestoreService: Current season resolved: $newSeason',
+          );
         }
       }
     } catch (e) {
@@ -234,7 +236,7 @@ class DirectFirestoreService extends GetxService {
               final normalizedData = Map<String, dynamic>.from(data);
 
               // ---------------------------------------------------------
-              // CRITICAL FIX: OVERWRITE WITH AUTHORITATIVE TEAM DATA
+              //  OVERWRITE WITH AUTHORITATIVE TEAM DATA
               // ---------------------------------------------------------
               normalizedData['teamName'] = authTeamName;
               normalizedData['teamShortName'] = authTeamShortName;
@@ -430,7 +432,9 @@ class DirectFirestoreService extends GetxService {
 
       final targetSeason = season ?? currentSeason.value;
       if (targetSeason.isEmpty) {
-        throw Exception('Season not provided and currentSeason not yet initialized');
+        throw Exception(
+          'Season not provided and currentSeason not yet initialized',
+        );
       }
 
       for (final id in playerIds) {
@@ -464,7 +468,9 @@ class DirectFirestoreService extends GetxService {
     try {
       final targetSeason = season ?? currentSeason.value;
       if (targetSeason.isEmpty) {
-        throw Exception('Season not provided and currentSeason not yet initialized');
+        throw Exception(
+          'Season not provided and currentSeason not yet initialized',
+        );
       }
 
       final cacheKey = 'playerStats_${playerId}_$targetSeason';
@@ -754,9 +760,11 @@ class DirectFirestoreService extends GetxService {
     try {
       final targetSeason = season ?? currentSeason.value;
       if (targetSeason.isEmpty) {
-        throw Exception('Season not provided and currentSeason not yet initialized');
+        throw Exception(
+          'Season not provided and currentSeason not yet initialized',
+        );
       }
-      
+
       print(
         '[INFO] DirectFirestoreService: Fetching league standings (season: $targetSeason)',
       );
@@ -796,7 +804,9 @@ class DirectFirestoreService extends GetxService {
     try {
       final targetSeason = season ?? currentSeason.value;
       if (targetSeason.isEmpty) {
-        throw Exception('Season not provided and currentSeason not yet initialized');
+        throw Exception(
+          'Season not provided and currentSeason not yet initialized',
+        );
       }
 
       print(

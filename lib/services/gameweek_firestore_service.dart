@@ -10,6 +10,7 @@ class GameweekFirestoreService extends GetxService {
 
   // Reactive variables (proxied from UnifiedPointsService)
   final RxInt _currentGameweek = 1.obs;
+  final RxInt _maxResultsWeek = 1.obs;
   final RxString _currentSeason = ''.obs;
   final RxString _lastUpdated = ''.obs;
   final RxString _source = 'Unified'.obs;
@@ -17,6 +18,7 @@ class GameweekFirestoreService extends GetxService {
 
   // Getters
   int get currentGameweek => _currentGameweek.value;
+  int get maxResultsWeek => _maxResultsWeek.value;
   String get currentSeason => _currentSeason.value;
   String get lastUpdated => _lastUpdated.value;
   String get source => _source.value;
@@ -24,6 +26,7 @@ class GameweekFirestoreService extends GetxService {
 
   // Reactive getters for UI
   RxInt get currentGameweekRx => _currentGameweek;
+  RxInt get maxResultsWeekRx => _maxResultsWeek;
   RxString get currentSeasonRx => _currentSeason;
   RxString get lastUpdatedRx => _lastUpdated;
   RxString get sourceRx => _source;
@@ -62,6 +65,7 @@ class GameweekFirestoreService extends GetxService {
 
     // init values
     _currentGameweek.value = _unifiedPointsService!.currentGameweek.value;
+    _maxResultsWeek.value = _unifiedPointsService!.maxResultsWeek.value;
     _currentSeason.value = _unifiedPointsService!.currentSeason.value;
     _source.value = 'UnifiedPointsService';
     _lastUpdated.value = DateTime.now().toString();
@@ -71,6 +75,11 @@ class GameweekFirestoreService extends GetxService {
       _currentGameweek.value = gw;
       _lastUpdated.value = DateTime.now().toString();
       debugPrint('[INFO] GameweekFirestoreService: Synced gameweek to $gw');
+    });
+
+    ever(_unifiedPointsService!.maxResultsWeek, (int mw) {
+      _maxResultsWeek.value = mw;
+      debugPrint('[INFO] GameweekFirestoreService: Synced maxResultsWeek to $mw');
     });
 
     ever(_unifiedPointsService!.currentSeason, (String season) {

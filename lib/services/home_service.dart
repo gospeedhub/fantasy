@@ -224,11 +224,9 @@ class HomeService extends GetxService {
       return {'showCard': false};
     }
 
-    // User has a team but not in view mode (editing mode) - hide card
-    // Team management should be accessed via bottom navigation "My Team" tab
-    if (hasTeam && !isViewMode) {
+    if (hasTeam) {
       print(
-        '[DEBUG] Card hidden: Team exists but not in view mode - access via bottom nav',
+        '[DEBUG] Card hidden: Team exists - prioritizing management over draft',
       );
       return {'showCard': false};
     }

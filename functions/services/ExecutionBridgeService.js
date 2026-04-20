@@ -157,10 +157,22 @@ class ExecutionBridgeService {
         const service = new (require("./AutomationService"))();
         return () => service.runLiveFixtureSync();
       }
+      case "system-observability-aggregator": {
+        const SystemHealthAggregator = require("./SystemHealthAggregator");
+        return () => SystemHealthAggregator.runAggregation();
+      }
+      case "team-performance-updates": {
+        const service = new (require("./AutomationService"))();
+        return () => service.runTeamPerformanceUpdates();
+      }
+      case "dynamic-scheduler-watchdog": {
+        return () => this.processDynamicSchedules();
+      }
       default:
         return null;
     }
   }
+
 
   async _updateJobStatus(jobId, data) {
     try {
@@ -187,8 +199,55 @@ class ExecutionBridgeService {
       logger.error(`[BRIDGE] Failed to finalize execution for ${jobId}: ${err.message}`);
     }
   }
+
+  /**
+   * Scans Firestore for jobs with a manualNextExecutionTime that has passed.
+   * This is what makes your Admin Panel scheduling work "lively".
+   */
+  async processDynamicSchedules() {
+    try {
+      const now = Timestamp.now();
+      logger.info(`[DYNAMIC BRIDGE] Checking for pending manual schedules at ${now.toDate().toISOString()}...`);
+
+      // Query jobs where manualNextExecutionTime <= now
+      const pendingJobsQuery = await this.db.collection("cronJobs")
+        .where("manualNextExecutionTime", "<=", now)
+        .get();
+
+      if (pendingJobsQuery.empty) {
+        return { success: true, count: 0 };
+      }
+
+      logger.info(`[DYNAMIC BRIDGE] Found ${pendingJobsQuery.size} pending dynamic tasks.`);
+
+      const jobs = pendingJobsQuery.docs;
+      for (const doc of jobs) {
+        const jobId = doc.id;
+        
+        // 1. CLEAR the manual trigger IMMEDIATELY to prevent duplicate triggers by the next watchdog run
+        // We do this BEFORE the async execution call.
+        await this._updateJobStatus(jobId, { 
+          manualNextExecutionTime: null,
+          lastManualTriggerTime: now,
+          lastTriggerSource: "watchdog_manual"
+        });
+
+        // 2. Trigger execution
+        this.execute(jobId, { isManual: true }).catch(err => {
+          logger.error(`[DYNAMIC BRIDGE] Task ${jobId} failed:`, err);
+        });
+      }
+
+      return { success: true, count: pendingJobsQuery.size };
+    } catch (error) {
+      logger.error("[DYNAMIC BRIDGE] Error processing dynamic schedules:", error);
+      return { success: false, error: error.message };
+    }
+  }
 }
 
 ExecutionBridgeService.instance = null;
+
+const { Timestamp } = require("firebase-admin/firestore");
 
 module.exports = ExecutionBridgeService;

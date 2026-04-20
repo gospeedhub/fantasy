@@ -12,11 +12,9 @@ class UnifiedPointsService extends GetxService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  UnifiedPointsService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  UnifiedPointsService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Observables
   final Rx<UnifiedUserPoints?> currentUserPoints = Rx<UnifiedUserPoints?>(null);
@@ -29,6 +27,7 @@ class UnifiedPointsService extends GetxService {
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
   final RxInt currentGameweek = 1.obs;
+  final RxInt maxResultsWeek = 1.obs;
   final RxString currentSeason = ''.obs;
 
   // Connection & Updates
@@ -65,7 +64,7 @@ class UnifiedPointsService extends GetxService {
     // Setup global listeners (Gameweek Config)
     _setupGameweekListener();
 
-    // CRITICAL: Fetch gameweek config directly on init to avoid "Week 1" delay
+    //  Fetch gameweek config directly on init to avoid "Week 1" delay
     fetchGameweekConfigDirectly();
 
     // Set up listeners based on auth state
@@ -108,22 +107,26 @@ class UnifiedPointsService extends GetxService {
                 if (data != null) {
                   final newGameweek =
                       (data['currentGameweek'] as num?)?.toInt() ?? 1;
+                  final newMaxResultsWeek =
+                      (data['maxResultsWeek'] as num?)?.toInt() ?? 1;
                   final newSeason = data['season'] as String?;
                   if (newSeason != null && newSeason.isNotEmpty) {
                     currentSeason.value = newSeason;
                   }
 
                   debugPrint(
-                    '[DEBUG] Gameweek Listener: Parsed GW: $newGameweek, Season: $newSeason',
+                    '[DEBUG] Gameweek Listener: Parsed GW: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
                   );
 
                   if (newSeason != null && newSeason.isNotEmpty) {
                     if (currentGameweek.value != newGameweek ||
+                        maxResultsWeek.value != newMaxResultsWeek ||
                         currentSeason.value != newSeason) {
                       currentGameweek.value = newGameweek;
+                      maxResultsWeek.value = newMaxResultsWeek;
                       currentSeason.value = newSeason;
                       debugPrint(
-                        '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, Season: $newSeason',
+                        '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
                       );
 
                       // If we have a user and gameweek changed, we might want to reload gameweek rankings
@@ -167,14 +170,18 @@ class UnifiedPointsService extends GetxService {
       if (docCount.exists && docCount.data() != null) {
         final data = docCount.data()!;
         final newGameweek = (data['currentGameweek'] as num?)?.toInt() ?? 1;
+        final newMaxResultsWeek =
+            (data['maxResultsWeek'] as num?)?.toInt() ?? 1;
         final newSeason = data['season'] as String?;
         if (newSeason != null && newSeason.isNotEmpty) {
           if (currentGameweek.value != newGameweek ||
+              maxResultsWeek.value != newMaxResultsWeek ||
               currentSeason.value != newSeason) {
             currentGameweek.value = newGameweek;
+            maxResultsWeek.value = newMaxResultsWeek;
             currentSeason.value = newSeason;
             debugPrint(
-              '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, Season: $newSeason',
+              '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
             );
 
             // Force reload rankings if week changed
@@ -349,7 +356,6 @@ class UnifiedPointsService extends GetxService {
     _transactionsStream = null;
   }
 
-
   /// Clear all data
   void clearData() {
     _cleanupUserListeners();
@@ -374,7 +380,7 @@ class UnifiedPointsService extends GetxService {
 
     debugPrint('[INFO] UnifiedPointsService: Manual refresh requested');
 
-    // CRITICAL: Fetch freshest gameweek config on pull-to-refresh
+    //  Fetch freshest gameweek config on pull-to-refresh
     await fetchGameweekConfigDirectly();
 
     // If streams are active, we might not need to do anything for points/seasonal.
