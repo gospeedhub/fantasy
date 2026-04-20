@@ -248,7 +248,7 @@ class AuthService extends GetxController {
     if (!isBanned && !isActiveSuspension) return;
 
     final message = isBanned
-        ? "We're unable to sign you in because your account has been blocked. If you think this is a mistake, contact gospeedhub@gmail.com"
+        ? 'Your account is blocked. If you think this is a mistake, contact gospeedhub@gmail.com'
         : (suspendedUntil != null
               ? 'Your account is temporarily suspended until ${_formatSuspendedUntilForUser(suspendedUntil)}. If you have questions, feel free to contact gospeedhub@gmail.com'
               : 'Your account is temporarily suspended. If you have questions, feel free to contact gospeedhub@gmail.com');
