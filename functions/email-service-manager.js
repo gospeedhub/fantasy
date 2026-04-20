@@ -1,21 +1,26 @@
 const EmailService = require("./email-service");
 const SendGridService = require("./sendgrid-service");
+const TurboSmtpService = require("./turbo-smtp-service");
 
 class EmailServiceManager {
   constructor() {
     this.gmailService = new EmailService();
     this.sendGridService = new SendGridService();
+    this.turboSmtpService = new TurboSmtpService();
     this.currentService = this.getDefaultService();
 
     console.log("=== EMAIL SERVICE MANAGER INITIALIZED ===");
     console.log("Gmail Service configured:", this.gmailService.isConfigured());
     console.log("SendGrid Service configured:", this.sendGridService.isConfigured());
+    console.log("turboSMTP Service configured:", this.turboSmtpService.isConfigured());
     console.log("Current service:", this.currentService);
   }
 
   getDefaultService() {
-    // Prefer native Gmail transporter first; fall back to SendGrid
-    if (this.gmailService.isConfigured()) {
+    // Priority: turboSMTP > Gmail > SendGrid
+    if (this.turboSmtpService.isConfigured()) {
+      return "turbosmtp";
+    } else if (this.gmailService.isConfigured()) {
       return "gmail";
     } else if (this.sendGridService.isConfigured()) {
       return "sendgrid";
@@ -24,7 +29,11 @@ class EmailServiceManager {
   }
 
   setService(serviceName) {
-    if (serviceName === "sendgrid" && this.sendGridService.isConfigured()) {
+    if (serviceName === "turbosmtp" && this.turboSmtpService.isConfigured()) {
+      this.currentService = "turbosmtp";
+      console.log("✅ Switched to turboSMTP service");
+      return true;
+    } else if (serviceName === "sendgrid" && this.sendGridService.isConfigured()) {
       this.currentService = "sendgrid";
       console.log("✅ Switched to SendGrid service");
       return true;
@@ -45,6 +54,10 @@ class EmailServiceManager {
   getServiceStatus() {
     return {
       current: this.currentService,
+      turbosmtp: {
+        configured: this.turboSmtpService.isConfigured(),
+        available: this.turboSmtpService.isConfigured(),
+      },
       gmail: {
         configured: this.gmailService.isConfigured(),
         available: this.gmailService.isConfigured(),
@@ -58,14 +71,16 @@ class EmailServiceManager {
   }
 
   isAnyServiceConfigured() {
-    return this.gmailService.isConfigured() || this.sendGridService.isConfigured();
+    return this.turboSmtpService.isConfigured() || this.gmailService.isConfigured() || this.sendGridService.isConfigured();
   }
 
   async sendOTP(email, otp, displayName = "User") {
     console.log(`📧 Sending OTP to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendOTP(email, otp, displayName);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendOTP(email, otp, displayName);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendOTP(email, otp, displayName);
@@ -82,7 +97,9 @@ class EmailServiceManager {
     console.log(`📧 Sending password reset OTP to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendPasswordResetOTP(email, otp);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendPasswordResetOTP(email, otp);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendPasswordResetOTP(email, otp);
@@ -98,7 +115,9 @@ class EmailServiceManager {
   async sendAdminInvite(email, inviteLink, role = "admin") {
     console.log(`📧 Sending admin invite to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendAdminInvite(email, inviteLink, role);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendAdminInvite(email, inviteLink, role);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendAdminInvite(email, inviteLink, role);
@@ -114,7 +133,9 @@ class EmailServiceManager {
   async sendAdminAccountDetails(email, password, role = "admin", displayName = "Admin", baseUrl = null) {
     console.log(`📧 Sending admin account details to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendAdminAccountDetails(email, password, role, displayName, baseUrl);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendAdminAccountDetails(email, password, role, displayName, baseUrl);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendAdminAccountDetails(email, password, role, displayName, baseUrl);
@@ -130,7 +151,9 @@ class EmailServiceManager {
   async sendPasswordResetLink(email, resetLink, displayName = "Admin") {
     console.log(`📧 Sending password reset link to ${email} using ${this.currentService} service`);
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendPasswordResetLink(email, resetLink, displayName);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendPasswordResetLink(email, resetLink, displayName);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendPasswordResetLink(email, resetLink, displayName);
@@ -155,6 +178,7 @@ class EmailServiceManager {
   // Get available services
   getAvailableServices() {
     const services = [];
+    if (this.turboSmtpService.isConfigured()) services.push("turbosmtp");
     if (this.gmailService.isConfigured()) services.push("gmail");
     if (this.sendGridService.isConfigured()) services.push("sendgrid");
     return services;
@@ -172,7 +196,9 @@ class EmailServiceManager {
     console.log(`📧 Sending weekly summary to ${email} using ${this.currentService} service`);
 
     try {
-      if (this.currentService === "sendgrid") {
+      if (this.currentService === "turbosmtp") {
+        return await this.turboSmtpService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
+      } else if (this.currentService === "sendgrid") {
         return await this.sendGridService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
       } else if (this.currentService === "gmail") {
         return await this.gmailService.sendWeeklySummary(email, displayName, htmlContent, textContent, subject);
