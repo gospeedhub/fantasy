@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../../widgets/legal_links_widget.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter_animate/flutter_animate.dart';
@@ -263,7 +264,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               _buildHeroSection(context),
               _buildFeaturesSection(context),
               _buildReferralSection(context),
-              const SliverToBoxAdapter(child: SizedBox(height: 120)),
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
+              const SliverToBoxAdapter(child: LegalLinksWidget(isWebFooter: true)),
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
           ),
 

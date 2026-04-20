@@ -1706,180 +1706,180 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                       ),
 
                       if (showReferralField) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: widget.accent.withOpacity(0.05),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: widget.accent.withOpacity(0.2),
+                        const SizedBox(height: 16),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: widget.accent.withOpacity(0.05),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: widget.accent.withOpacity(0.2),
+                            ),
                           ),
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.redeem,
-                                  color: widget.accent,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Referral Code',
-                                  style: TextStyle(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.redeem,
                                     color: widget.accent,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
+                                    size: 16,
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CustomTextField(
-                                    controller: widget.referralCodeController,
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Referral Code',
+                                    style: TextStyle(
+                                      color: widget.accent,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: CustomTextField(
+                                      controller: widget.referralCodeController,
                                     label: 'Enter 8-character code (Optional)',
-                                    icon: Icons.code,
-                                    keyboardType: TextInputType.text,
-                                    textCapitalization:
-                                        TextCapitalization.characters,
-                                    maxLength: 8,
-                                    onChanged: (value) {
-                                      if (value.length == 8) {
-                                        _validateReferralCode(value);
-                                      } else {
-                                        try {
-                                          widget.referralController
-                                              .clearValidationResult();
-                                        } catch (e) {
-                                          print(
-                                            'Error clearing validation result: $e',
-                                          );
+                                      icon: Icons.code,
+                                      keyboardType: TextInputType.text,
+                                      textCapitalization:
+                                          TextCapitalization.characters,
+                                      maxLength: 8,
+                                      onChanged: (value) {
+                                        if (value.length == 8) {
+                                          _validateReferralCode(value);
+                                        } else {
+                                          try {
+                                            widget.referralController
+                                                .clearValidationResult();
+                                          } catch (e) {
+                                            print(
+                                              'Error clearing validation result: $e',
+                                            );
+                                          }
                                         }
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                // Show validation status based on local state
-                                if (widget
-                                    .referralController
-                                    .isValidatingCode
-                                    .value)
-                                  const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                                      },
                                     ),
-                                  )
-                                else if (_isReferralCodeValid)
-                                  Icon(
-                                    Icons.check_circle,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    size: 24,
-                                  )
-                                else if (_validatedReferralCode.isEmpty &&
-                                    widget
-                                        .referralCodeController
-                                        .text
-                                        .isNotEmpty)
-                                  Icon(
-                                    Icons.error,
-                                    color: Theme.of(context).colorScheme.error,
-                                    size: 24,
-                                  )
-                                else
-                                  const SizedBox(width: 24),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Show referrer info when code is valid
-                      if (_isReferralCodeValid) ...[
-                        Obx(() {
-                          try {
-                            final result = widget
-                                .referralController
-                                .codeValidationResult
-                                .value;
-                            if (result != null &&
-                                result['valid'] == true &&
-                                result['referrer'] != null) {
-                              final referrer = result['referrer'];
-                              return Container(
-                                margin: const EdgeInsets.only(top: 12),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary.withOpacity(0.3),
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 16,
-                                      backgroundImage:
-                                          referrer['photoURL'] != null
-                                          ? NetworkImage(referrer['photoURL'])
-                                          : null,
-                                      child: referrer['photoURL'] == null
-                                          ? Icon(
-                                              Icons.person,
-                                              size: 16,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                            )
-                                          : null,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Invited by ${referrer['displayName']}',
-                                        style: TextStyle(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 12,
-                                        ),
+                                  const SizedBox(width: 12),
+                                  // Show validation status based on local state
+                                  if (widget
+                                      .referralController
+                                      .isValidatingCode
+                                      .value)
+                                    const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
                                       ),
-                                    ),
+                                    )
+                                  else if (_isReferralCodeValid)
                                     Icon(
-                                      Icons.verified,
+                                      Icons.check_circle,
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.primary,
-                                      size: 16,
+                                      size: 24,
+                                    )
+                                  else if (_validatedReferralCode.isEmpty &&
+                                      widget
+                                          .referralCodeController
+                                          .text
+                                          .isNotEmpty)
+                                    Icon(
+                                      Icons.error,
+                                    color: Theme.of(context).colorScheme.error,
+                                      size: 24,
+                                    )
+                                  else
+                                    const SizedBox(width: 24),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Show referrer info when code is valid
+                        if (_isReferralCodeValid) ...[
+                          Obx(() {
+                            try {
+                              final result = widget
+                                  .referralController
+                                  .codeValidationResult
+                                  .value;
+                              if (result != null &&
+                                  result['valid'] == true &&
+                                  result['referrer'] != null) {
+                                final referrer = result['referrer'];
+                                return Container(
+                                  margin: const EdgeInsets.only(top: 12),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary.withOpacity(0.3),
                                     ),
-                                  ],
-                                ),
-                              );
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundImage:
+                                            referrer['photoURL'] != null
+                                            ? NetworkImage(referrer['photoURL'])
+                                            : null,
+                                        child: referrer['photoURL'] == null
+                                            ? Icon(
+                                                Icons.person,
+                                                size: 16,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                              )
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Invited by ${referrer['displayName']}',
+                                          style: TextStyle(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                            fontWeight: FontWeight.w500,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.verified,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            } catch (e) {
+                              print('Error accessing referral controller: $e');
+                              return const SizedBox.shrink();
                             }
-                            return const SizedBox.shrink();
-                          } catch (e) {
-                            print('Error accessing referral controller: $e');
-                            return const SizedBox.shrink();
-                          }
-                        }),
+                          }),
+                        ],
                       ],
-                    ],
                     ],
                   ],
                 ),

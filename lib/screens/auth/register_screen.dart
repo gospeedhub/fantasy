@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:async';
 import 'package:flutter/services.dart'; // Added for FilteringTextInputFormatter
 import 'package:flutter_svg/flutter_svg.dart';
+import '../../widgets/legal_links_widget.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../controllers/referral_controller.dart';
 import '../../services/auth_service.dart';
@@ -934,6 +935,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 16),
+                        const LegalLinksWidget(isAuthScreen: true),
                         const SizedBox(height: 16),
                         CustomButton(
                           key: const Key('register_button'),

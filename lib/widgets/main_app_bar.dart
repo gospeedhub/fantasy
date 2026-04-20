@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:get/get.dart';
@@ -57,10 +58,12 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final bool canPop = Navigator.of(context).canPop();
-    final bool canUseFallbackBack = showBackWhenNoStack &&
+    final bool canUseFallbackBack =
+        showBackWhenNoStack &&
         fallbackBackRoute != null &&
         fallbackBackRoute!.isNotEmpty;
-    final bool canShowBackButton = showLeading && (canPop || canUseFallbackBack);
+    final bool canShowBackButton =
+        showLeading && (canPop || canUseFallbackBack);
 
     // Use safe lookup for controllers
     final homeController = Get.isRegistered<HomeController>()
@@ -104,10 +107,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 leading: isHome
                     ? Padding(
                         padding: const EdgeInsets.only(left: 24.0),
-                        child: buildLogo(
-                          context,
-                          iconOnly: false,
-                        ),
+                        child: buildLogo(context, iconOnly: false),
                       )
                     : (Responsive.isMobile(context) && canPop && !showLeading)
                     ? null
@@ -134,10 +134,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 ),
                               ),
                             if (!Responsive.isMobile(context) || !canPop)
-                              buildLogo(
-                                context,
-                                iconOnly: isMobile && canPop,
-                              ),
+                              buildLogo(context, iconOnly: isMobile && canPop),
                           ],
                         ),
                       ),
@@ -196,10 +193,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget buildLogo(
-    BuildContext context, {
-    bool iconOnly = false,
-  }) {
+  Widget buildLogo(BuildContext context, {bool iconOnly = false}) {
     final bool isTablet = Responsive.isTablet(context);
     final bool isMobile = Responsive.isMobile(context);
     // Show text if not explicitly iconOnly and not on mobile (except if it's home)
@@ -443,9 +437,12 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (await canLaunchUrl(url)) {
                   await launchUrl(url, webOnlyWindowName: '_self');
                 }
-              } else if (value == 'toggle_theme' && settingsController != null) {
+              } else if (value == 'toggle_theme' &&
+                  settingsController != null) {
                 final bool isDark = settingsController.currentTheme == 'dark';
-                await settingsController.setThemeMode(isDark ? 'light' : 'dark');
+                await settingsController.setThemeMode(
+                  isDark ? 'light' : 'dark',
+                );
               }
             },
             child: Stack(
@@ -551,6 +548,99 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                   color: Colors.redAccent,
                 ),
               ),
+              if (kIsWeb) const PopupMenuDivider(),
+              if (kIsWeb)
+                PopupMenuItem(
+                  enabled: false,
+                  value: 'legal',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          launchUrl(
+                            Uri.parse('https://gospeedhub.com/blogs/privacy/'),
+                            mode: LaunchMode.inAppBrowserView,
+                            webOnlyWindowName: '_blank',
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4.0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.open_in_new,
+                                size: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Privacy Policy',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          launchUrl(
+                            Uri.parse(
+                              'https://gospeedhub.com/blogs/terms-of-service/',
+                            ),
+                            mode: LaunchMode.inAppBrowserView,
+                            webOnlyWindowName: '_blank',
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4.0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.open_in_new,
+                                size: 12,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Terms of Service',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           );
         }),

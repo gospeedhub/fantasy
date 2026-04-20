@@ -131,7 +131,7 @@ class LegalDocumentScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             SelectableText(
-                              'support@gospeedhub.com',
+                              'gospeedhub@gmail.com',
                               style: GoogleFonts.poppins(
                                 color: Theme.of(context).colorScheme.secondary,
                                 fontWeight: FontWeight.w500,

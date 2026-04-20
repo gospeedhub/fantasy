@@ -182,5 +182,5 @@ exports.systemHealthAggregator = onSchedule({
   timeoutSeconds: 120,
 }, async (event) => {
   const bridge = ExecutionBridgeService.getInstance();
-  await bridge.execute("system-health-aggregator");
+  await bridge.execute("system-observability-aggregator");
 });

@@ -309,18 +309,24 @@ class AuthService extends GetxController {
           await _enforceUserAccountAccessAfterSignIn(user);
         } on FirebaseAuthException catch (e) {
           if (e.code == 'account-banned' || e.code == 'account-suspended') {
-            print('[INFO] AuthService: Blocked account detected during auth stream');
+            print(
+              '[INFO] AuthService: Blocked account detected during auth stream',
+            );
             return;
           }
           print('[ERROR] AuthService: Auth stream FirebaseAuthException: $e');
           return;
         } catch (e) {
-          print('[ERROR] AuthService: Failed account access enforcement in auth stream: $e');
+          print(
+            '[ERROR] AuthService: Failed account access enforcement in auth stream: $e',
+          );
           return;
         }
 
         if (user.uid == _lastProcessedUid) {
-          print('AuthService: User UID unchanged (${user.uid}), skipping re-initialization');
+          print(
+            'AuthService: User UID unchanged (${user.uid}), skipping re-initialization',
+          );
           return;
         }
         _lastProcessedUid = user.uid;

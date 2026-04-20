@@ -86,10 +86,11 @@ class ReferralService {
             createdAt: FieldValue.serverTimestamp(),
         });
 
-        // 3. Update referral hierarchy (legacy structure support)
+        // 3. Update referral hierarchy (legacy structure support & scalable counts)
         const hierarchyRef = this.db.collection("referralHierarchy").doc(referrerId);
         batch.set(hierarchyRef, {
             [`level${level}`]: FieldValue.arrayUnion(newUserId),
+            [`level${level}Count`]: FieldValue.increment(1),
             [`userNames.${newUserId}`]: displayName,
             // Store who invited this user (direct parent) so UIs don't rely on the users doc later.
             // This is safe to write into *all* ancestors' hierarchy docs because it is immutable per user.

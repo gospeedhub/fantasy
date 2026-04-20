@@ -77,7 +77,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Fill out the form below or email us directly at support@gospeedhub.com',
+                    'Fill out the form below or email us directly at gospeedhub@gmail.com',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,

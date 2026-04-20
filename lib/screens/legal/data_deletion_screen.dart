@@ -33,7 +33,7 @@ class DataDeletionScreen extends StatelessWidget {
         LegalDocumentSection(
           title: '5. Contact Us',
           content:
-              'If you have trouble deleting your account through the app or have questions about our data deletion practices, please contact us:\n\nEmail: [support@gospeedhub.com]\nSubject: Data Deletion Request',
+              'If you have trouble deleting your account through the app or have questions about our data deletion practices, please contact us:\n\nEmail: [gospeedhub@gmail.com]\nSubject: Data Deletion Request',
         ),
       ],
     );

@@ -154,8 +154,11 @@ class SmartInviteService extends GetxController {
 
   /// Link generation
   String generateSmartInviteLink(String inviteCode) {
-    // Dynamically resolved web link
-    return '${AppConfig.dynamicBaseUrl}?code=${Uri.encodeComponent(inviteCode)}';
+    // Ensure the base URL has a trailing slash for deep link intercepting
+    String baseUrl = AppConfig.dynamicBaseUrl;
+    if (!baseUrl.endsWith('/')) baseUrl += '/';
+    
+    return '$baseUrl?code=${Uri.encodeComponent(inviteCode)}';
   }
 
   /// Backward compatibility share method
@@ -204,9 +207,9 @@ class SmartInviteService extends GetxController {
         return;
       }
 
-      // Ensure the QR code is fully rendered
-      if (boundary.debugNeedsPaint) {
-        _log('Waiting for boundary to paint');
+      // Ensure the QR code is fully attached to the widget tree
+      if (boundary.attached == false) {
+        _log('Waiting for boundary to attach');
         await Future.delayed(const Duration(milliseconds: 50));
       }
 

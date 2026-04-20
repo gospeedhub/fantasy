@@ -21,6 +21,8 @@ class DeepLinkService extends GetxController {
   final GetStorage _storage;
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSubscription;
+  bool _hasHandledInitialLink = false;
+  bool _isRedirectingExternally = false;
 
   DeepLinkService({GetStorage? storage}) : _storage = storage ?? GetStorage();
 
@@ -67,7 +69,8 @@ class DeepLinkService extends GetxController {
     if (kIsWeb) return;
     try {
       final initialLink = await _appLinks.getInitialLink();
-      if (initialLink != null) {
+      if (initialLink != null && !_hasHandledInitialLink) {
+        _hasHandledInitialLink = true;
         _log('Captured initial app link: $initialLink');
         handleIncomingLink(initialLink.toString());
       }
@@ -359,6 +362,34 @@ class DeepLinkService extends GetxController {
     if (link == null) return;
     try {
       final uri = Uri.parse(link);
+
+      // If this is a blog link captured by the manifest, we redirect it 
+      // immediately to an in-app browser view. We use a guard and listener 
+      // pause to prevent an endless loop of app-to-browser-to-app.
+      if (uri.path.startsWith('/blogs')) {
+        if (_isRedirectingExternally) return;
+
+        _isRedirectingExternally = true;
+        _log('Redirecting blog link to loop-safe in-app browser');
+
+        // Temporarily pause the listener as an extra layer of protection
+        _linkSubscription?.pause();
+
+        Future.microtask(() async {
+          await launchUrl(
+            uri,
+            mode: LaunchMode.inAppBrowserView,
+          );
+
+          // Resume listening and reset guard after a short delay
+          Future.delayed(const Duration(seconds: 3), () {
+            _isRedirectingExternally = false;
+            _linkSubscription?.resume();
+            _log('App link listener resumed and redirected guard reset');
+          });
+        });
+        return;
+      }
       if (uri.scheme == _customScheme.replaceAll('://', '')) {
         _handleCustomSchemeLink(uri);
       } else if (uri.scheme == 'http' || uri.scheme == 'https') {
