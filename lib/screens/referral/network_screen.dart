@@ -57,44 +57,44 @@ class NetworkScreen extends GetView<ReferralController> {
                     _buildLevelHeader(
                       context,
                       1,
-                      network.level1.length,
+                      network.level1Count,
                       Colors.green,
                     ),
                     ...network.level1.take(controller.limitLevel1.value).map(
                       (uid) => _buildUserNode(context, uid, 1),
                     ),
-                    if (network.level1.length > 5 || controller.limitLevel1.value > 5)
-                      _buildPaginationButtons(context, 1, network.level1.length),
+                    if (network.level1Count > 5 || controller.limitLevel1.value > 5)
+                      _buildPaginationButtons(context, 1, network.level1Count),
 
 
 
                     // Secondary Referrals
-                    if (network.level2.isNotEmpty) ...[
+                    if (network.level2Count > 0) ...[
                       _buildLevelHeader(
                         context,
                         2,
-                        network.level2.length,
+                        network.level2Count,
                         Colors.orange,
                       ),
                       _buildNetworkTable(context, network.level2, 2),
-                      if (network.level2.length > 5 || controller.limitLevel2.value > 5)
-                        _buildPaginationButtons(context, 2, network.level2.length),
+                      if (network.level2Count > 5 || controller.limitLevel2.value > 5)
+                        _buildPaginationButtons(context, 2, network.level2Count),
 
 
                       const SizedBox(height: 24),
                     ],
 
                     // Tertiary Referrals
-                    if (network.level3.isNotEmpty) ...[
+                    if (network.level3Count > 0) ...[
                       _buildLevelHeader(
                         context,
                         3,
-                        network.level3.length,
+                        network.level3Count,
                         Colors.blue,
                       ),
                       _buildNetworkTable(context, network.level3, 3),
-                      if (network.level3.length > 5 || controller.limitLevel3.value > 5)
-                        _buildPaginationButtons(context, 3, network.level3.length),
+                      if (network.level3Count > 5 || controller.limitLevel3.value > 5)
+                        _buildPaginationButtons(context, 3, network.level3Count),
 
 
                       const SizedBox(height: 24),

@@ -8,6 +8,9 @@ class ReferralNetworkModel {
   final Map<String, String> userNames;
   final Map<String, String> invitedBy; // childUid -> directInviterUid
   final int total;
+  final int level1Count;
+  final int level2Count;
+  final int level3Count;
 
   ReferralNetworkModel({
     required this.level1,
@@ -16,6 +19,9 @@ class ReferralNetworkModel {
     required this.userNames,
     required this.invitedBy,
     required this.total,
+    this.level1Count = 0,
+    this.level2Count = 0,
+    this.level3Count = 0,
   });
 
   factory ReferralNetworkModel.fromMap(Map<String, dynamic> map) {
@@ -43,6 +49,9 @@ class ReferralNetworkModel {
       userNames: names,
       invitedBy: invitedBy,
       total: map['total'] ?? (l1.length + l2.length + l3.length),
+      level1Count: map['level1Count'] ?? l1.length,
+      level2Count: map['level2Count'] ?? l2.length,
+      level3Count: map['level3Count'] ?? l3.length,
     );
   }
 }

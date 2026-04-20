@@ -254,7 +254,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 1,
-                                    count: stats.network.level1.length,
+                                    count: stats.network.level1Count,
                                     points: referralController
                                         .getPointsForLevel(1),
                                     color: Colors.green,
@@ -269,7 +269,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 2,
-                                    count: stats.network.level2.length,
+                                    count: stats.network.level2Count,
                                     points: referralController
                                         .getPointsForLevel(2),
                                     color: Colors.orange,
@@ -284,7 +284,7 @@ class ReferralStatsScreen extends StatelessWidget {
                                   _buildNetworkLevel(
                                     context,
                                     level: 3,
-                                    count: stats.network.level3.length,
+                                    count: stats.network.level3Count,
                                     points: referralController
                                         .getPointsForLevel(3),
                                     color: Colors.blue,
