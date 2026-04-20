@@ -31,7 +31,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
   List<VideoModel> _tutorialVideos = [];
   List<VideoModel> _adVideos = [];
   bool _isLoading = false;
-  
+
   // Search and Filter State
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -179,8 +179,12 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                       selectedColor: AppTheme.accentColor.withOpacity(0.2),
                       checkmarkColor: AppTheme.accentColor,
                       labelStyle: TextStyle(
-                        color: isSelected ? AppTheme.accentColor : Colors.grey[700],
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        color: isSelected
+                            ? AppTheme.accentColor
+                            : Colors.grey[700],
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
                       backgroundColor: Colors.grey[100],
                     ),
@@ -203,10 +207,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
         indicatorWeight: 3,
         labelColor: AppTheme.accentColor,
         unselectedLabelColor: Colors.grey[600],
-        labelStyle: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         tabs: const [
           Tab(text: 'Tutorial Videos'),
           Tab(text: 'Ad Videos'),
@@ -217,16 +218,17 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
 
   List<VideoModel> _getFilteredVideos(List<VideoModel> videos) {
     return videos.where((v) {
-      final matchesSearch = v.title.toLowerCase().contains(_searchQuery) ||
+      final matchesSearch =
+          v.title.toLowerCase().contains(_searchQuery) ||
           v.description.toLowerCase().contains(_searchQuery);
-      
+
       bool matchesSource = true;
       if (_selectedSource == 'YouTube') {
         matchesSource = v.isYouTubeVideo;
       } else if (_selectedSource == 'Uploaded') {
         matchesSource = !v.isYouTubeVideo;
       }
-      
+
       return matchesSearch && matchesSource;
     }).toList();
   }
@@ -248,9 +250,13 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     }
 
     return GridView.builder(
-      padding: Responsive.responsivePadding(context).copyWith(left: 24, right: 24),
+      padding: Responsive.responsivePadding(
+        context,
+      ).copyWith(left: 24, right: 24),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: Responsive.isDesktop(context) ? 4 : (Responsive.isTablet(context) ? 2 : 1),
+        crossAxisCount: Responsive.isDesktop(context)
+            ? 4
+            : (Responsive.isTablet(context) ? 2 : 1),
         childAspectRatio: 0.7,
         crossAxisSpacing: 24,
         mainAxisSpacing: 24,
@@ -286,9 +292,13 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     }
 
     return GridView.builder(
-      padding: Responsive.responsivePadding(context).copyWith(left: 24, right: 24),
+      padding: Responsive.responsivePadding(
+        context,
+      ).copyWith(left: 24, right: 24),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: Responsive.isDesktop(context) ? 4 : (Responsive.isTablet(context) ? 2 : 1),
+        crossAxisCount: Responsive.isDesktop(context)
+            ? 4
+            : (Responsive.isTablet(context) ? 2 : 1),
         childAspectRatio: 0.7,
         crossAxisSpacing: 24,
         mainAxisSpacing: 24,
@@ -341,7 +351,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     return regExp.hasMatch(url.trim());
   }
 
-
   void _showUploadDialog(BuildContext context) {
     final isAdVideo = _tabController.index == 1;
     final titleController = TextEditingController();
@@ -376,68 +385,21 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
           ),
           content: SingleChildScrollView(
             child: SizedBox(
-              width: MediaQuery.of(context).size.width * 0.5, // Slightly decreased width
+              width:
+                  MediaQuery.of(context).size.width *
+                  0.5, // Slightly decreased width
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                const SizedBox(height: 8),
-                TextField(
-                  controller: titleController,
-                  style: const TextStyle(color: Colors.black87),
-                  decoration: InputDecoration(
-                    labelText: 'Title *',
-                    labelStyle: const TextStyle(color: Colors.black87),
-                    hintText: 'Enter video title',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                    ),
-                  ),
-                  onChanged: (value) {
-                    setDialogState(() {});
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: descriptionController,
-                  style: const TextStyle(color: Colors.black87),
-                  decoration: InputDecoration(
-                    labelText: 'Description *',
-                    labelStyle: const TextStyle(color: Colors.black87),
-                    hintText: 'Enter video description',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
-                    ),
-                  ),
-                  maxLines: 2,
-                  onChanged: (value) {
-                    setDialogState(() {});
-                  },
-                ),
-                const SizedBox(height: 16),
-                if (isAdVideo) ...[
+                  const SizedBox(height: 8),
                   TextField(
-                    controller: skipDelayController,
+                    controller: titleController,
                     style: const TextStyle(color: Colors.black87),
                     decoration: InputDecoration(
-                      labelText: 'Skip Delay (seconds)',
+                      labelText: 'Title *',
                       labelStyle: const TextStyle(color: Colors.black87),
+                      hintText: 'Enter video title',
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -447,19 +409,24 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                         borderSide: BorderSide(color: Colors.grey[300]!),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+                        borderSide: BorderSide(
+                          color: AppTheme.accentColor,
+                          width: 2,
+                        ),
                       ),
                     ),
-                    keyboardType: TextInputType.number,
+                    onChanged: (value) {
+                      setDialogState(() {});
+                    },
                   ),
                   const SizedBox(height: 16),
                   TextField(
-                    controller: priorityController,
+                    controller: descriptionController,
                     style: const TextStyle(color: Colors.black87),
                     decoration: InputDecoration(
-                      labelText: 'Priority (for random selection)',
+                      labelText: 'Description *',
                       labelStyle: const TextStyle(color: Colors.black87),
-                      hintText: 'Higher = more likely to show',
+                      hintText: 'Enter video description',
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(
@@ -469,333 +436,556 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                         borderSide: BorderSide(color: Colors.grey[300]!),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: AppTheme.accentColor, width: 2),
+                        borderSide: BorderSide(
+                          color: AppTheme.accentColor,
+                          width: 2,
+                        ),
                       ),
                     ),
-                    keyboardType: TextInputType.number,
+                    maxLines: 2,
+                    onChanged: (value) {
+                      setDialogState(() {});
+                    },
                   ),
                   const SizedBox(height: 16),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: RadioListTile<bool>(
-                        title: const Text('File Upload', style: TextStyle(color: Colors.black87)),
-                        value: false,
-                        groupValue: isYouTubeVideo,
-                        activeColor: AppTheme.accentColor,
-                        onChanged: isUploading ? null : (value) {
-                          setDialogState(() {
-                            isYouTubeVideo = false;
-                            youtubeUrlController.clear();
-                            selectedVideoFile = null;
-                            previewController?.dispose();
-                            previewController = null;
-                            ytPreviewController?.close();
-                            ytPreviewController = null;
-                          });
-                        },
+                  if (isAdVideo) ...[
+                    TextField(
+                      controller: skipDelayController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Skip Delay (seconds)',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
                       ),
+                      keyboardType: TextInputType.number,
                     ),
-                    Expanded(
-                      child: RadioListTile<bool>(
-                        title: const Text('YouTube Link', style: TextStyle(color: Colors.black87)),
-                        value: true,
-                        groupValue: isYouTubeVideo,
-                        activeColor: AppTheme.accentColor,
-                        onChanged: isUploading ? null : (value) {
-                          setDialogState(() {
-                            isYouTubeVideo = true;
-                            youtubeUrlController.clear();
-                            selectedVideoFile = null;
-                            previewController?.dispose();
-                            previewController = null;
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: priorityController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Priority (for random selection)',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        hintText: 'Higher = more likely to show',
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: AppTheme.accentColor,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: RadioListTile<bool>(
+                          title: const Text(
+                            'File Upload',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                          value: false,
+                          groupValue: isYouTubeVideo,
+                          activeColor: AppTheme.accentColor,
+                          onChanged: isUploading
+                              ? null
+                              : (value) {
+                                  setDialogState(() {
+                                    isYouTubeVideo = false;
+                                    youtubeUrlController.clear();
+                                    selectedVideoFile = null;
+                                    previewController?.dispose();
+                                    previewController = null;
+                                    ytPreviewController?.close();
+                                    ytPreviewController = null;
+                                  });
+                                },
+                        ),
+                      ),
+                      Expanded(
+                        child: RadioListTile<bool>(
+                          title: const Text(
+                            'YouTube Link',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                          value: true,
+                          groupValue: isYouTubeVideo,
+                          activeColor: AppTheme.accentColor,
+                          onChanged: isUploading
+                              ? null
+                              : (value) {
+                                  setDialogState(() {
+                                    isYouTubeVideo = true;
+                                    youtubeUrlController.clear();
+                                    selectedVideoFile = null;
+                                    previewController?.dispose();
+                                    previewController = null;
+                                    ytPreviewController?.close();
+                                    ytPreviewController = null;
+                                  });
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (isYouTubeVideo) ...[
+                    TextField(
+                      controller: youtubeUrlController,
+                      style: const TextStyle(color: Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'YouTube Video URL *',
+                        labelStyle: const TextStyle(color: Colors.black87),
+                        hintText: 'Paste link here...',
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setDialogState(() {
+                          if (value.isNotEmpty && _isValidYouTubeUrl(value)) {
+                            final videoId = VideoModel(
+                              id: '',
+                              title: '',
+                              description: '',
+                              videoUrl: value,
+                              type: VideoType.tutorial,
+                              sourceType: VideoSourceType.youtube,
+                              isActive: true,
+                              createdAt: DateTime.now(),
+                              updatedAt: DateTime.now(),
+                            ).youtubeVideoId;
+
+                            if (videoId != null) {
+                              if (ytPreviewController == null) {
+                                ytPreviewController =
+                                    YoutubePlayerController.fromVideoId(
+                                      videoId: videoId,
+                                      autoPlay: false,
+                                      params: YoutubePlayerParams(
+                                        showControls: true,
+                                        showVideoAnnotations: false,
+                                        mute: false,
+                                        origin:
+                                            Uri.base.origin.contains(
+                                                  'localhost',
+                                                ) ||
+                                                Uri.base.origin.contains(
+                                                  '127.0.0.1',
+                                                )
+                                            ? null
+                                            : Uri.base.origin,
+                                      ),
+                                    );
+                              } else {
+                                ytPreviewController!.loadVideoById(
+                                  videoId: videoId,
+                                );
+                              }
+                            }
+                          } else {
                             ytPreviewController?.close();
                             ytPreviewController = null;
-                          });
-                        },
+                          }
+                        });
+                      },
+                    ),
+                    if (ytPreviewController != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Video Review',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: YoutubePlayer(
+                                  controller: ytPreviewController!,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ] else ...[
+                    Center(
+                      child: Column(
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: isUploading
+                                ? null
+                                : () async {
+                                    final picked = await _imagePicker.pickVideo(
+                                      source: ImageSource.gallery,
+                                    );
+                                    if (picked != null) {
+                                      final controller =
+                                          VideoPlayerController.networkUrl(
+                                            Uri.parse(picked.path),
+                                          );
+                                      await controller.initialize();
+
+                                      // Setup playback range listener
+                                      controller.addListener(() {
+                                        if (controller.value.isPlaying) {
+                                          setDialogState(() {
+                                            currentPosition =
+                                                controller
+                                                    .value
+                                                    .position
+                                                    .inMilliseconds /
+                                                1000.0;
+                                          });
+
+                                          // Enforce Pause at End with Millisecond Precision
+                                          final endMs = (endTime * 1000)
+                                              .toInt();
+                                          if (controller
+                                                  .value
+                                                  .position
+                                                  .inMilliseconds >=
+                                              endMs) {
+                                            controller.pause();
+                                            controller.seekTo(
+                                              Duration(milliseconds: endMs),
+                                            );
+                                          }
+                                        }
+                                      });
+
+                                      setDialogState(() {
+                                        selectedVideoFile = picked;
+                                        previewController?.dispose();
+                                        previewController = controller;
+                                        totalDuration = controller
+                                            .value
+                                            .duration
+                                            .inSeconds
+                                            .toDouble();
+                                        startTime = 0.0;
+                                        endTime = totalDuration;
+                                        lastStartTime = 0.0;
+                                        lastEndTime = totalDuration;
+                                      });
+                                    }
+                                  },
+                            icon: const Icon(Icons.video_library),
+                            label: Text(
+                              selectedVideoFile == null
+                                  ? 'Select Video File'
+                                  : 'Change Video',
+                            ),
+                          ),
+                          if (selectedVideoFile != null &&
+                              previewController != null) ...[
+                            const SizedBox(height: 16),
+                            // Fixed-height container for stable layout
+                            Container(
+                              height: 350,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.black,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Center(
+                                    child: AspectRatio(
+                                      aspectRatio:
+                                          previewController!.value.aspectRatio,
+                                      child: VideoPlayer(previewController!),
+                                    ),
+                                  ),
+                                  if (!isUploading)
+                                    IconButton(
+                                      iconSize: 50,
+                                      icon: Icon(
+                                        previewController!.value.isPlaying
+                                            ? Icons.pause_circle_filled
+                                            : Icons.play_circle_filled,
+                                        color: Colors.white.withOpacity(0.8),
+                                      ),
+                                      onPressed: () async {
+                                        if (previewController!
+                                            .value
+                                            .isPlaying) {
+                                          await previewController!.pause();
+                                        } else {
+                                          // If at terminal end, restart from trim start
+                                          final currentMs = previewController!
+                                              .value
+                                              .position
+                                              .inMilliseconds;
+                                          final endMs = (endTime * 1000)
+                                              .toInt();
+                                          if (currentMs >= endMs - 100) {
+                                            // Await seek to ensure it completes before we try to play
+                                            await previewController!.seekTo(
+                                              Duration(
+                                                milliseconds: (startTime * 1000)
+                                                    .toInt(),
+                                              ),
+                                            );
+                                          }
+                                          await previewController!.play();
+                                        }
+                                        setDialogState(() {});
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (!isUploading) ...[
+                              const SizedBox(height: 16),
+                              // Formatting helper
+                              Builder(
+                                builder: (context) {
+                                  String formatDuration(double seconds) {
+                                    final duration = Duration(
+                                      milliseconds: (seconds * 1000).toInt(),
+                                    );
+                                    final minutes = duration.inMinutes;
+                                    final remainingSeconds =
+                                        duration.inSeconds % 60;
+                                    return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
+                                  }
+
+                                  return Column(
+                                    children: [
+                                      LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          // RangeSlider track has a default side padding of 24.0 for the thumb radius
+                                          const double horizontalPadding = 24.0;
+                                          final double trackWidth =
+                                              constraints.maxWidth -
+                                              (2 * horizontalPadding);
+                                          double safeProgress =
+                                              totalDuration > 0
+                                              ? (currentPosition /
+                                                    totalDuration)
+                                              : 0;
+                                          final double markerLeft =
+                                              horizontalPadding +
+                                              (safeProgress * trackWidth);
+
+                                          return Stack(
+                                            children: [
+                                              RangeSlider(
+                                                values: RangeValues(
+                                                  startTime,
+                                                  endTime,
+                                                ),
+                                                min: 0,
+                                                max: totalDuration,
+                                                activeColor:
+                                                    AppTheme.accentColor,
+                                                inactiveColor: Colors.grey[200],
+                                                divisions: totalDuration > 0
+                                                    ? (totalDuration * 10)
+                                                          .toInt()
+                                                    : 1,
+                                                onChangeStart: (_) {
+                                                  previewController?.pause();
+                                                },
+                                                onChangeEnd: (values) {
+                                                  previewController?.seekTo(
+                                                    Duration(
+                                                      milliseconds:
+                                                          (values.start * 1000)
+                                                              .toInt(),
+                                                    ),
+                                                  );
+                                                },
+                                                onChanged: (values) =>
+                                                    setDialogState(() {
+                                                      if (values.start !=
+                                                          lastStartTime) {
+                                                        previewController!.seekTo(
+                                                          Duration(
+                                                            milliseconds:
+                                                                (values.start *
+                                                                        1000)
+                                                                    .toInt(),
+                                                          ),
+                                                        );
+                                                      } else if (values.end !=
+                                                          lastEndTime) {
+                                                        previewController!.seekTo(
+                                                          Duration(
+                                                            milliseconds:
+                                                                (values.end *
+                                                                        1000)
+                                                                    .toInt(),
+                                                          ),
+                                                        );
+                                                      }
+                                                      startTime = values.start;
+                                                      endTime = values.end;
+                                                      lastStartTime = startTime;
+                                                      lastEndTime = endTime;
+                                                    }),
+                                              ),
+                                              if (currentPosition > 0)
+                                                Positioned(
+                                                  left: markerLeft - 1.5,
+                                                  top: 0,
+                                                  bottom: 0,
+                                                  child: IgnorePointer(
+                                                    child: Center(
+                                                      child: Container(
+                                                        width: 3,
+                                                        height: 24,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.red,
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                1.5,
+                                                              ),
+                                                          boxShadow: [
+                                                            BoxShadow(
+                                                              color: Colors
+                                                                  .black
+                                                                  .withOpacity(
+                                                                    0.4,
+                                                                  ),
+                                                              blurRadius: 3,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          );
+                                        },
+                                      ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            'Start: ${formatDuration(startTime)}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Current: ${formatDuration(currentPosition)}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.accentColor,
+                                            ),
+                                          ),
+                                          Text(
+                                            'End: ${formatDuration(endTime)}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ],
                       ),
                     ),
                   ],
-                ),
-                if (isYouTubeVideo) ...[
-                  TextField(
-                    controller: youtubeUrlController,
-                    style: const TextStyle(color: Colors.black87),
-                    decoration: InputDecoration(
-                      labelText: 'YouTube Video URL *',
-                      labelStyle: const TextStyle(color: Colors.black87),
-                      hintText: 'Paste link here...',
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(borderSide: BorderSide(color: Colors.grey[300]!)),
+                  if (isUploading) ...[
+                    const SizedBox(height: 16),
+                    LinearProgressIndicator(
+                      value: uploadProgress == 0.0 && isYouTubeVideo
+                          ? null
+                          : uploadProgress,
+                      backgroundColor: Colors.grey[200],
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        uploadProgress == 1.0
+                            ? Colors.green
+                            : AppTheme.accentColor,
+                      ),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
                     ),
-                    onChanged: (value) {
-                      setDialogState(() {
-                        if (value.isNotEmpty && _isValidYouTubeUrl(value)) {
-                          final videoId = VideoModel(
-                            id: '', title: '', description: '', videoUrl: value,
-                            type: VideoType.tutorial, sourceType: VideoSourceType.youtube,
-                            isActive: true, createdAt: DateTime.now(), updatedAt: DateTime.now()
-                          ).youtubeVideoId;
-
-                          if (videoId != null) {
-                            if (ytPreviewController == null) {
-                              ytPreviewController = YoutubePlayerController.fromVideoId(
-                                videoId: videoId,
-                                autoPlay: false,
-                                params: const YoutubePlayerParams(
-                                  showControls: true,
-                                  showVideoAnnotations: false,
-                                  mute: false,
-                                ),
-                              );
-                            } else {
-                              ytPreviewController!.loadVideoById(videoId: videoId);
-                            }
-                          }
-                        } else {
-                          ytPreviewController?.close();
-                          ytPreviewController = null;
-                        }
-                      });
-                    },
-                  ),
-                  if (ytPreviewController != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Video Review', 
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54)),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: AspectRatio(
-                              aspectRatio: 16 / 9,
-                              child: YoutubePlayer(controller: ytPreviewController!),
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 8),
+                    Text(
+                      uploadProgress == 1.0
+                          ? (isYouTubeVideo
+                                ? 'Saved Successfully!'
+                                : 'Upload Complete!')
+                          : (isYouTubeVideo
+                                ? (uploadProgress > 0
+                                      ? 'Processing Link... ${(uploadProgress * 100).toStringAsFixed(0)}%'
+                                      : 'Saving Video Details...')
+                                : 'Uploading: ${(uploadProgress * 100).toStringAsFixed(0)}%'),
+                      style: TextStyle(
+                        color: uploadProgress == 1.0
+                            ? Colors.green
+                            : Colors.black87,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ] else ...[
-                  Center(
-                    child: Column(
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: isUploading ? null : () async {
-                            final picked = await _imagePicker.pickVideo(source: ImageSource.gallery);
-                            if (picked != null) {
-                              final controller = VideoPlayerController.networkUrl(Uri.parse(picked.path));
-                              await controller.initialize();
-                              
-                              // Setup playback range listener
-                              controller.addListener(() {
-                                if (controller.value.isPlaying) {
-                                  setDialogState(() {
-                                    currentPosition = controller.value.position.inMilliseconds / 1000.0;
-                                  });
-                                  
-                                  // Enforce Pause at End with Millisecond Precision
-                                  final endMs = (endTime * 1000).toInt();
-                                  if (controller.value.position.inMilliseconds >= endMs) {
-                                    controller.pause();
-                                    controller.seekTo(Duration(milliseconds: endMs));
-                                  }
-                                }
-                              });
-
-                              setDialogState(() {
-                                selectedVideoFile = picked;
-                                previewController?.dispose();
-                                previewController = controller;
-                                totalDuration = controller.value.duration.inSeconds.toDouble();
-                                startTime = 0.0;
-                                endTime = totalDuration;
-                                lastStartTime = 0.0;
-                                lastEndTime = totalDuration;
-                              });
-                            }
-                          },
-                          icon: const Icon(Icons.video_library),
-                          label: Text(selectedVideoFile == null ? 'Select Video File' : 'Change Video'),
-                        ),
-                        if (selectedVideoFile != null && previewController != null) ...[
-                          const SizedBox(height: 16),
-                          // Fixed-height container for stable layout
-                          Container(
-                            height: 350,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: Colors.black,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Center(
-                                  child: AspectRatio(
-                                    aspectRatio: previewController!.value.aspectRatio,
-                                    child: VideoPlayer(previewController!),
-                                  ),
-                                ),
-                                if (!isUploading)
-                                  IconButton(
-                                    iconSize: 50,
-                                    icon: Icon(
-                                      previewController!.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                                      color: Colors.white.withOpacity(0.8),
-                                    ),
-                                    onPressed: () async {
-                                      if (previewController!.value.isPlaying) {
-                                        await previewController!.pause();
-                                      } else {
-                                        // If at terminal end, restart from trim start
-                                        final currentMs = previewController!.value.position.inMilliseconds;
-                                        final endMs = (endTime * 1000).toInt();
-                                        if (currentMs >= endMs - 100) {
-                                          // Await seek to ensure it completes before we try to play
-                                          await previewController!.seekTo(Duration(milliseconds: (startTime * 1000).toInt()));
-                                        }
-                                        await previewController!.play();
-                                      }
-                                      setDialogState(() {});
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (!isUploading) ...[
-                            const SizedBox(height: 16),
-                            // Formatting helper
-                            Builder(builder: (context) {
-                              String formatDuration(double seconds) {
-                                final duration = Duration(milliseconds: (seconds * 1000).toInt());
-                                final minutes = duration.inMinutes;
-                                final remainingSeconds = duration.inSeconds % 60;
-                                return '$minutes:${remainingSeconds.toString().padLeft(2, '0')}';
-                              }
-
-                              return Column(
-                                children: [
-                                  LayoutBuilder(builder: (context, constraints) {
-                                    // RangeSlider track has a default side padding of 24.0 for the thumb radius
-                                    const double horizontalPadding = 24.0;
-                                    final double trackWidth = constraints.maxWidth - (2 * horizontalPadding);
-                                    double safeProgress = totalDuration > 0 ? (currentPosition / totalDuration) : 0;
-                                    final double markerLeft = horizontalPadding + (safeProgress * trackWidth);
-
-                                    return Stack(
-                                      children: [
-                                        RangeSlider(
-                                          values: RangeValues(startTime, endTime),
-                                          min: 0,
-                                          max: totalDuration,
-                                          activeColor: AppTheme.accentColor,
-                                          inactiveColor: Colors.grey[200],
-                                          divisions: totalDuration > 0 ? (totalDuration * 10).toInt() : 1,
-                                          onChangeStart: (_) {
-                                            previewController?.pause();
-                                          },
-                                          onChangeEnd: (values) {
-                                            previewController?.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
-                                          },
-                                          onChanged: (values) => setDialogState(() {
-                                            if (values.start != lastStartTime) {
-                                              previewController!.seekTo(Duration(milliseconds: (values.start * 1000).toInt()));
-                                            } else if (values.end != lastEndTime) {
-                                              previewController!.seekTo(Duration(milliseconds: (values.end * 1000).toInt()));
-                                            }
-                                            startTime = values.start;
-                                            endTime = values.end;
-                                            lastStartTime = startTime;
-                                            lastEndTime = endTime;
-                                          }),
-                                        ),
-                                        if (currentPosition > 0)
-                                          Positioned(
-                                            left: markerLeft - 1.5,
-                                            top: 0,
-                                            bottom: 0,
-                                            child: IgnorePointer(
-                                              child: Center(
-                                                child: Container(
-                                                  width: 3,
-                                                  height: 24,
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.red,
-                                                    borderRadius: BorderRadius.circular(1.5),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black.withOpacity(0.4),
-                                                        blurRadius: 3,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  }),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text('Start: ${formatDuration(startTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                      Text('Current: ${formatDuration(currentPosition)}', style: TextStyle(fontSize: 12, color: AppTheme.accentColor)),
-                                      Text('End: ${formatDuration(endTime)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            }),
-                          ],
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-                if (isUploading) ...[
-                  const SizedBox(height: 16),
-                  LinearProgressIndicator(
-                    value: uploadProgress == 0.0 && isYouTubeVideo ? null : uploadProgress,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      uploadProgress == 1.0 ? Colors.green : AppTheme.accentColor,
-                    ),
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    uploadProgress == 1.0 
-                      ? (isYouTubeVideo ? 'Saved Successfully!' : 'Upload Complete!') 
-                      : (isYouTubeVideo 
-                          ? (uploadProgress > 0 ? 'Processing Link... ${(uploadProgress * 100).toStringAsFixed(0)}%' : 'Saving Video Details...') 
-                          : 'Uploading: ${(uploadProgress * 100).toStringAsFixed(0)}%'),
-                    style: TextStyle(
-                      color: uploadProgress == 1.0 ? Colors.green : Colors.black87, 
-                      fontWeight: FontWeight.w600
-                    ),
-                  ),
-                ],
+                  ],
                 ],
               ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: isUploading ? null : () => Navigator.pop(dialogContext),
+              onPressed: isUploading
+                  ? null
+                  : () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: isUploading || titleController.text.trim().isEmpty || descriptionController.text.trim().isEmpty || 
-                        (isYouTubeVideo && !_isValidYouTubeUrl(youtubeUrlController.text)) ||
-                        (!isYouTubeVideo && selectedVideoFile == null)
+              onPressed:
+                  isUploading ||
+                      titleController.text.trim().isEmpty ||
+                      descriptionController.text.trim().isEmpty ||
+                      (isYouTubeVideo &&
+                          !_isValidYouTubeUrl(youtubeUrlController.text)) ||
+                      (!isYouTubeVideo && selectedVideoFile == null)
                   ? null
                   : () async {
                       setDialogState(() => isUploading = true);
@@ -809,13 +999,21 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                           videoUrl = youtubeUrlController.text.trim();
                           sourceType = VideoSourceType.youtube;
                           // Brief delay for "realistic" progression feel
-                          await Future.delayed(const Duration(milliseconds: 400));
+                          await Future.delayed(
+                            const Duration(milliseconds: 400),
+                          );
                           setDialogState(() => uploadProgress = 0.6);
                         } else {
                           sourceType = VideoSourceType.uploaded;
                           final bytes = await selectedVideoFile!.readAsBytes();
-                          final name = 'video_${DateTime.now().millisecondsSinceEpoch}.mp4';
-                          final url = await _videoService.uploadVideoFile(bytes, name, onProgress: (p) => setDialogState(() => uploadProgress = p));
+                          final name =
+                              'video_${DateTime.now().millisecondsSinceEpoch}.mp4';
+                          final url = await _videoService.uploadVideoFile(
+                            bytes,
+                            name,
+                            onProgress: (p) =>
+                                setDialogState(() => uploadProgress = p),
+                          );
                           if (url == null) throw Exception('Upload failed');
                           videoUrl = url;
                         }
@@ -828,8 +1026,10 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                             description: descriptionController.text.trim(),
                             videoUrl: videoUrl,
                             createdBy: admin?.userId ?? '',
-                            skipDelaySeconds: int.tryParse(skipDelayController.text) ?? 10,
-                            priority: int.tryParse(priorityController.text) ?? 0,
+                            skipDelaySeconds:
+                                int.tryParse(skipDelayController.text) ?? 10,
+                            priority:
+                                int.tryParse(priorityController.text) ?? 0,
                             startTime: startTime,
                             endTime: endTime,
                             sourceType: sourceType,
@@ -848,14 +1048,21 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
 
                         if (result != null) {
                           setDialogState(() => uploadProgress = 1.0);
-                          await Future.delayed(const Duration(milliseconds: 300)); // Show 100% green briefly
+                          await Future.delayed(
+                            const Duration(milliseconds: 300),
+                          ); // Show 100% green briefly
                           ToastService.showSuccess('Video added successfully');
-                          _loadVideos(silent: true); // Start silent refresh before popping
+                          _loadVideos(
+                            silent: true,
+                          ); // Start silent refresh before popping
                           Navigator.pop(dialogContext);
                         }
                       } catch (e) {
-                         AdminErrorHandler.handleError(e, context: 'video upload');
-                         setDialogState(() => isUploading = false);
+                        AdminErrorHandler.handleError(
+                          e,
+                          context: 'video upload',
+                        );
+                        setDialogState(() => isUploading = false);
                       }
                     },
               child: const Text('Upload'),
@@ -883,10 +1090,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
         backgroundColor: Colors.white,
         title: const Text(
           'Delete Video',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w700),
         ),
         content: Text(
           'Are you sure you want to delete "${video.title}"?',
@@ -919,7 +1123,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
   }
 }
 
-
 class YoutubePreviewWidget extends StatefulWidget {
   final String url;
   final Function(YoutubePlayerController) onControllerInit;
@@ -944,10 +1147,15 @@ class _YoutubePreviewWidgetState extends State<YoutubePreviewWidget> {
     super.initState();
     final videoId = YoutubePlayerController.convertUrlToId(widget.url) ?? '';
     _controller = YoutubePlayerController(
-      params: const YoutubePlayerParams(
+      params: YoutubePlayerParams(
         showControls: true,
         showFullscreenButton: true,
         mute: true,
+        origin:
+            Uri.base.origin.contains('localhost') ||
+                Uri.base.origin.contains('127.0.0.1')
+            ? null
+            : Uri.base.origin,
       ),
     );
     widget.onControllerInit(_controller);
@@ -1002,15 +1210,21 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
     if (widget.video.isYouTubeVideo) {
       _ytVideoId = widget.video.youtubeVideoId;
       _ytController = YoutubePlayerController(
-        params: const YoutubePlayerParams(
+        params: YoutubePlayerParams(
           showControls: true,
           mute: false,
+          origin:
+              Uri.base.origin.contains('localhost') ||
+                  Uri.base.origin.contains('127.0.0.1')
+              ? null
+              : Uri.base.origin,
         ),
       );
-      
+
       // Listen for player state to hide thumbnail and loader
       _ytController!.listen((event) {
-        if (event.playerState == PlayerState.playing || event.playerState == PlayerState.paused) {
+        if (event.playerState == PlayerState.playing ||
+            event.playerState == PlayerState.paused) {
           if (mounted && !_isPlayerReady) {
             setState(() => _isPlayerReady = true);
           }
@@ -1024,9 +1238,11 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
       );
       setState(() => _isInit = true);
     } else {
-      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.video.videoUrl));
+      _videoController = VideoPlayerController.networkUrl(
+        Uri.parse(widget.video.videoUrl),
+      );
       await _videoController!.initialize();
-      
+
       _chewieController = ChewieController(
         videoPlayerController: _videoController!,
         autoPlay: true,
@@ -1034,7 +1250,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
         aspectRatio: _videoController!.value.aspectRatio,
         startAt: Duration(seconds: (widget.video.startTime ?? 0).toInt()),
       );
-      
+
       if (widget.video.endTime != null) {
         _videoController!.addListener(() {
           final currentMs = _videoController!.value.position.inMilliseconds;
@@ -1094,37 +1310,41 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
                 alignment: Alignment.center,
                 child: _isInit
                     ? (widget.video.isYouTubeVideo
-                        ? AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                // Thumbnail shown immediately
-                                if (_ytVideoId != null)
-                                  Image.network(
-                                    'https://img.youtube.com/vi/$_ytVideoId/hqdefault.jpg',
-                                    fit: BoxFit.cover,
-                                  ),
-                                // Player on top
-                                YoutubePlayer(controller: _ytController!),
-                                // Loader until ready
-                                if (!_isPlayerReady)
-                                  Container(
-                                    color: Colors.black45,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(color: AppTheme.accentColor),
+                          ? AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  // Thumbnail shown immediately
+                                  if (_ytVideoId != null)
+                                    Image.network(
+                                      'https://img.youtube.com/vi/$_ytVideoId/hqdefault.jpg',
+                                      fit: BoxFit.cover,
                                     ),
-                                  ),
-                              ],
-                            ),
-                          )
-                        : AspectRatio(
-                            aspectRatio: _videoController!.value.aspectRatio,
-                            child: Chewie(controller: _chewieController!),
-                          ))
+                                  // Player on top
+                                  YoutubePlayer(controller: _ytController!),
+                                  // Loader until ready
+                                  if (!_isPlayerReady)
+                                    Container(
+                                      color: Colors.black45,
+                                      child: const Center(
+                                        child: CircularProgressIndicator(
+                                          color: AppTheme.accentColor,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            )
+                          : AspectRatio(
+                              aspectRatio: _videoController!.value.aspectRatio,
+                              child: Chewie(controller: _chewieController!),
+                            ))
                     : const Padding(
                         padding: EdgeInsets.all(32.0),
-                        child: CircularProgressIndicator(color: AppTheme.accentColor),
+                        child: CircularProgressIndicator(
+                          color: AppTheme.accentColor,
+                        ),
                       ),
               ),
             ),
@@ -1186,13 +1406,17 @@ class _VideoGridItemState extends State<_VideoGridItem> {
 
   Future<void> _initPlayer() async {
     if (_isInit || widget.video.isYouTubeVideo) return;
-    
+
     try {
-      final controller = VideoPlayerController.networkUrl(Uri.parse(widget.video.videoUrl));
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse(widget.video.videoUrl),
+      );
       await controller.initialize();
       await controller.setVolume(0); // Ensure muted for preloading
       if (widget.video.startTime != null && widget.video.startTime! > 0) {
-        await controller.seekTo(Duration(seconds: widget.video.startTime!.toInt()));
+        await controller.seekTo(
+          Duration(seconds: widget.video.startTime!.toInt()),
+        );
       }
       if (mounted) {
         setState(() {
@@ -1220,7 +1444,9 @@ class _VideoGridItemState extends State<_VideoGridItem> {
           color: Colors.grey[100], // Darker background to stand out from screen
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: _isHovered ? AppTheme.accentColor.withOpacity(0.5) : Colors.grey[200]!,
+            color: _isHovered
+                ? AppTheme.accentColor.withOpacity(0.5)
+                : Colors.grey[200]!,
             width: _isHovered ? 2 : 1,
           ),
           boxShadow: [
@@ -1238,7 +1464,8 @@ class _VideoGridItemState extends State<_VideoGridItem> {
             // 1. Header Section: Badges + Title
             Container(
               padding: const EdgeInsets.all(12),
-              color: Colors.white, // White header for contrast against grey card
+              color:
+                  Colors.white, // White header for contrast against grey card
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1247,7 +1474,10 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                     children: [
                       // Source Badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withOpacity(0.05),
                           borderRadius: BorderRadius.circular(6),
@@ -1257,15 +1487,23 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              widget.video.isYouTubeVideo ? Icons.play_circle_filled : Icons.upload_file,
-                              color: widget.video.isYouTubeVideo ? Colors.red[700] : Colors.blue[700],
+                              widget.video.isYouTubeVideo
+                                  ? Icons.play_circle_filled
+                                  : Icons.upload_file,
+                              color: widget.video.isYouTubeVideo
+                                  ? Colors.red[700]
+                                  : Colors.blue[700],
                               size: 12,
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              widget.video.isYouTubeVideo ? 'YOUTUBE' : 'UPLOAD',
+                              widget.video.isYouTubeVideo
+                                  ? 'YOUTUBE'
+                                  : 'UPLOAD',
                               style: TextStyle(
-                                color: widget.video.isYouTubeVideo ? Colors.red[700] : Colors.blue[700],
+                                color: widget.video.isYouTubeVideo
+                                    ? Colors.red[700]
+                                    : Colors.blue[700],
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 0.5,
@@ -1276,17 +1514,32 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                       ),
                       // Status Badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          color: (widget.video.isActive ? Colors.green : Colors.grey).withOpacity(0.1),
+                          color:
+                              (widget.video.isActive
+                                      ? Colors.green
+                                      : Colors.grey)
+                                  .withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: (widget.video.isActive ? Colors.green : Colors.grey).withOpacity(0.2)),
+                          border: Border.all(
+                            color:
+                                (widget.video.isActive
+                                        ? Colors.green
+                                        : Colors.grey)
+                                    .withOpacity(0.2),
+                          ),
                         ),
                         child: Text(
                           widget.video.isActive ? 'ACTIVE' : 'INACTIVE',
                           style: TextStyle(
-                            color: widget.video.isActive ? Colors.green[700] : Colors.grey[700],
-                            fontSize: 9, 
+                            color: widget.video.isActive
+                                ? Colors.green[700]
+                                : Colors.grey[700],
+                            fontSize: 9,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                           ),
@@ -1338,7 +1591,11 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                       Container(
                         color: Colors.grey[100],
                         child: const Center(
-                          child: Icon(Icons.video_file_outlined, size: 40, color: Colors.grey),
+                          child: Icon(
+                            Icons.video_file_outlined,
+                            size: 40,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                   ] else ...[
@@ -1349,7 +1606,9 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                         if (loadingProgress == null) return child;
                         return Container(
                           color: Colors.grey[100],
-                          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                          child: const Center(
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
                         );
                       },
                       errorBuilder: (context, error, stackTrace) => Container(
@@ -1367,7 +1626,10 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                         child: SizedBox(
                           width: 32,
                           height: 32,
-                          child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -1382,7 +1644,9 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                         child: Center(
                           child: Icon(
                             Icons.play_arrow_rounded,
-                            color: Colors.white.withOpacity(_isHovered ? 1.0 : 0.6),
+                            color: Colors.white.withOpacity(
+                              _isHovered ? 1.0 : 0.6,
+                            ),
                             size: 48,
                           ),
                         ),
@@ -1393,7 +1657,7 @@ class _VideoGridItemState extends State<_VideoGridItem> {
               ),
             ),
             const Divider(height: 1, thickness: 1, color: Colors.black12),
-            
+
             // 3. Actions at Bottom (Reduced Padding)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -1405,7 +1669,13 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                       children: [
                         Icon(Icons.timer, size: 10, color: Colors.grey[500]),
                         const SizedBox(width: 4),
-                        Text('${widget.video.skipDelaySeconds ?? 10}s delay', style: TextStyle(color: Colors.grey[500], fontSize: 10)),
+                        Text(
+                          '${widget.video.skipDelaySeconds ?? 10}s delay',
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 10,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1414,9 +1684,15 @@ class _VideoGridItemState extends State<_VideoGridItem> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       _buildGridActionIcon(
-                        icon: widget.video.isActive ? Icons.visibility_off : Icons.visibility,
-                        color: widget.video.isActive ? Colors.amber[700]! : Colors.green[700]!,
-                        tooltip: widget.video.isActive ? 'Deactivate' : 'Activate',
+                        icon: widget.video.isActive
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                        color: widget.video.isActive
+                            ? Colors.amber[700]!
+                            : Colors.green[700]!,
+                        tooltip: widget.video.isActive
+                            ? 'Deactivate'
+                            : 'Activate',
                         onTap: widget.onToggleActive,
                       ),
                       const SizedBox(width: 24),
