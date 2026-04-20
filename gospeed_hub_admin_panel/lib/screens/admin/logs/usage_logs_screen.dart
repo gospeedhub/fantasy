@@ -27,8 +27,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
   bool _isLoadingAnalytics = true;
   String _searchQuery = '';
   String? _selectedActivityType;
-  DateTime? _startDate;
-  DateTime? _endDate;
   String? _lastDocId;
   bool _hasMore = true;
   int _totalLogsCount = 0;
@@ -79,18 +77,12 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
   Future<void> _loadTotalLogsCount() async {
     final count = await _service.getUsageLogsCount(
       activityType: _selectedActivityType,
-      startDate: _startDate,
-      endDate: _endDate,
     );
 
     if (!mounted) return;
     setState(() {
       _totalLogsCount = count;
     });
-  }
-
-  Future<void> _loadLogsAndCount() async {
-    await Future.wait([_loadLogs(), _loadTotalLogsCount()]);
   }
 
   Future<void> _loadLogs({bool loadMore = false}) async {
@@ -111,8 +103,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
       final result = await _service.getUsageLogs(
         limit: _rowsPerPage,
         activityType: _selectedActivityType,
-        startDate: _startDate,
-        endDate: _endDate,
         startAfter: loadMore ? _lastDocId : null,
       );
 
@@ -173,8 +163,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     try {
       final results = await Future.wait([
         _service.getUsageAnalytics(
-          startDate: _startDate,
-          endDate: _endDate,
         ),
         _usersService.getUserCounts(),
       ]);
@@ -197,86 +185,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
       setState(() => _isLoadingAnalytics = false);
       print('Failed to load analytics: $e');
     }
-  }
-
-  Future<void> _selectDateRange() async {
-    final now = DateTime.now();
-    final firstDate = now.subtract(const Duration(days: 365));
-    final lastDate = now;
-
-    // Get initial dates
-    DateTime? startDate = _startDate;
-    DateTime? endDate = _endDate;
-
-    // If no dates set, default to last 7 days
-    if (startDate == null || endDate == null) {
-      endDate = now;
-      startDate = now.subtract(const Duration(days: 7));
-    }
-
-    // Show date picker for start date with white background theme
-    final pickedStartDate = await showDatePicker(
-      context: context,
-      initialDate: startDate,
-      firstDate: firstDate,
-      lastDate: endDate,
-      helpText: 'Select Start Date',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppTheme.accentColor,
-              onPrimary: Colors.white,
-              onSurface: Colors.black87,
-              surface: Colors.white,
-            ),
-            dialogBackgroundColor: Colors.white,
-            textTheme: Theme.of(context).textTheme.apply(
-              bodyColor: Colors.black87,
-              displayColor: Colors.black87,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (pickedStartDate == null) return;
-
-    // Show date picker for end date with white background theme
-    final pickedEndDate = await showDatePicker(
-      context: context,
-      initialDate: endDate.isAfter(pickedStartDate) ? endDate : pickedStartDate,
-      firstDate: pickedStartDate,
-      lastDate: lastDate,
-      helpText: 'Select End Date',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppTheme.accentColor,
-              onPrimary: Colors.white,
-              onSurface: Colors.black87,
-              surface: Colors.white,
-            ),
-            dialogBackgroundColor: Colors.white,
-            textTheme: Theme.of(context).textTheme.apply(
-              bodyColor: Colors.black87,
-              displayColor: Colors.black87,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (pickedEndDate == null) return;
-
-    setState(() {
-      _startDate = pickedStartDate;
-      _endDate = pickedEndDate;
-    });
-    await _loadData();
   }
 
   List<AppUsageLog> get _filteredLogs {
@@ -572,43 +480,18 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
                                 _selectedActivityType = value;
                                 _currentPage = 0;
                               });
-                              _loadLogsAndCount();
+                              _loadData();
                             },
                           ),
                         ),
                       ),
 
-                      // Date Range Filter
-                      OutlinedButton.icon(
-                        onPressed: _selectDateRange,
-                        icon: const Icon(Icons.calendar_today, size: 16),
-                        label: Text(
-                          _startDate != null && _endDate != null
-                              ? '${_formatDate(_startDate!)} - ${_formatDate(_endDate!)}'
-                              : 'Date Range',
-                          style: const TextStyle(fontSize: 14, color: Colors.black87),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.grey[300]!),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-
                       // Clear Filters
-                      if (_selectedActivityType != null ||
-                          _startDate != null ||
-                          _endDate != null)
+                      if (_selectedActivityType != null)
                         OutlinedButton.icon(
                           onPressed: () {
                             setState(() {
                               _selectedActivityType = null;
-                              _startDate = null;
-                              _endDate = null;
                               _currentPage = 0;
                             });
                             _loadData();
@@ -1097,10 +980,6 @@ class _UsageLogsScreenState extends State<UsageLogsScreen> {
     } else {
       return '${localDateTime.day}/${localDateTime.month}/${localDateTime.year} ${localDateTime.hour}:${localDateTime.minute.toString().padLeft(2, '0')}';
     }
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
   }
 
   String _formatKpiValue(int value) {
