@@ -51,71 +51,50 @@ class AdminSidebar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // Header - Professional user section
-          Obx(() {
-            final admin = authService?.currentAdmin.value;
-            return Container(
-              padding: EdgeInsets.all(isExpanded ? 20 : 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
-              ),
-              child: isExpanded
-                  ? Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: Colors.grey[100],
-                          backgroundImage: admin?.photoURL != null
-                              ? NetworkImage(admin!.photoURL!)
-                              : null,
-                          child: admin?.photoURL == null
-                              ? Text(
-                                  _getInitials(admin?.displayName),
-                                  style: TextStyle(
-                                    color: AppTheme.accentColor,
-                                    fontSize: isExpanded ? 16 : 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            admin?.displayName ?? 'Admin',
-                            style: const TextStyle(
-                              color: Colors.black87,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
-                        ),
-                      ],
-                    )
-                  : Center(
-                      child: CircleAvatar(
-                        radius: 20,
-                        backgroundColor: Colors.grey[100],
-                        backgroundImage: admin?.photoURL != null
-                            ? NetworkImage(admin!.photoURL!)
-                            : null,
-                        child: admin?.photoURL == null
-                            ? Text(
-                                _getInitials(admin?.displayName),
-                                style: const TextStyle(
-                                  color: AppTheme.accentColor,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
+          // Header - Logo Section
+          GestureDetector(
+            onTap: () => onItemSelected(0),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Container(
+                padding: EdgeInsets.all(isExpanded ? 20 : 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
+                ),
+                child: Row(
+                  mainAxisAlignment:
+                      isExpanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                  children: [
+                    ClipOval(
+                      child: Image.asset(
+                        'lib/assets/applogo/icon.png',
+                        height: isExpanded ? 36 : 30,
+                        width: isExpanded ? 36 : 30,
+                        fit: BoxFit.cover,
                       ),
                     ),
-            );
-          }),
+                    if (isExpanded) ...[
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'GoSpeedhub',
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.2,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
           // Toggle button
           if (!Responsive.isMobile(context))
             InkWell(
@@ -124,7 +103,7 @@ class AdminSidebar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 color: Colors.grey[50],
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Icon(
                       isExpanded ? Icons.chevron_left : Icons.chevron_right,
@@ -169,48 +148,48 @@ class AdminSidebar extends StatelessWidget {
       child: Column(
         children: [
           // Header
-          Obx(() {
-            final admin = authService?.currentAdmin.value;
-            return Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(color: AppTheme.accentColor),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          GestureDetector(
+            onTap: () {
+              onItemSelected(0);
+              Navigator.of(context).pop();
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              decoration: const BoxDecoration(color: AppTheme.accentColor),
+              child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Colors.white,
-                    backgroundImage: admin?.photoURL != null
-                        ? NetworkImage(admin!.photoURL!)
-                        : null,
-                    child: admin?.photoURL == null
-                        ? Text(
-                            _getInitials(admin?.displayName),
-                            style: const TextStyle(
-                              color: AppTheme.accentColor,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    admin?.displayName ?? 'Admin',
-                    style: const TextStyle(
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
                       color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'lib/assets/applogo/icon.png',
+                        height: 40,
+                        width: 40,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
-                  Text(
-                    admin?.email ?? '',
-                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Text(
+                      'gospeedhub admin panel',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.2,
+                      ),
+                      maxLines: 2,
+                    ),
                   ),
                 ],
               ),
-            );
-          }),
+            ),
+          ),
           // Navigation items
           Expanded(
             child: Obx(() {
@@ -490,8 +469,14 @@ class _SidebarItemState extends State<_SidebarItem> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: EdgeInsets.symmetric(
+            horizontal: widget.isExpanded ? 12 : 8,
+            vertical: 4,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.isExpanded ? 12 : 8,
+            vertical: 8,
+          ),
           decoration: BoxDecoration(
             color: isSelected
                 ? AppTheme.accentColor.withOpacity(0.1)

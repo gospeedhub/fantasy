@@ -50,7 +50,7 @@ class SystemHealthAggregator {
 
       // 2. Fetch Native GCP Metrics
       const [invocations, memory, coldStarts, cpu] = await Promise.all([
-        CloudMonitoringService.getInvocationCounts(1),
+        CloudMonitoringService.getInvocationCounts(24),
         CloudMonitoringService.getMemoryUsage(),
         CloudMonitoringService.getColdStartTendency(),
         CloudMonitoringService.getCpuUsage()
@@ -65,8 +65,8 @@ class SystemHealthAggregator {
         p50Latency: appMetrics.p50,
         p95Latency: appMetrics.p95,
         errorRate: appMetrics.errorRate,
-        recentErrors: recentErrors, // New Professional Error Feed
-        throughput: invocations.totalCount / 60, // Per minute
+        recentErrors: recentErrors, 
+        throughput: invocations.totalCount / (24 * 60), // Avg per minute over 24h
         totalInvocations24h: invocations.totalCount,
         cpuUsage: cpu,
         memoryUsageMax: memory,

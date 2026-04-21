@@ -11,6 +11,7 @@ import '../../widgets/admin/top_users_widget.dart';
 import '../../widgets/admin/activity_chart_widget.dart';
 import '../../models/admin/analytics_model.dart';
 import '../../services/admin/admin_services_init.dart';
+import '../../services/admin/admin_auth_service.dart';
 import '../../services/admin/date_range_filter_service.dart';
 import '../../services/toast_service.dart';
 import 'users/users_list_screen.dart';
@@ -123,6 +124,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
+    final authService = getAdminAuthService();
     return AppBar(
       backgroundColor: AppTheme.accentColor,
       foregroundColor: Colors.white,
@@ -138,18 +140,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           color: Colors.white,
         ),
       ),
-      // actions: [
-      //   IconButton(
-      //     icon: const Icon(Icons.notifications_outlined),
-      //     onPressed: () {},
-      //     tooltip: 'Notifications',
-      //   ),
-      //   const SizedBox(width: 8),
-      // ],
+      actions: [
+        _buildTopBarProfile(context, authService: authService, isMobile: true),
+        const SizedBox(width: 8),
+      ],
     );
   }
 
   Widget _buildDesktopAppBar(BuildContext context) {
+    final authService = getAdminAuthService();
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -165,6 +164,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Row(
         children: [
+          // Spacer to balance the centered title
+          const SizedBox(width: 140),
           Expanded(
             child: Center(
               child: Text(
@@ -177,14 +178,103 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
           ),
-          // IconButton(
-          //   icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-          //   onPressed: () {},
-          //   tooltip: 'Notifications',
-          // ),
+          _buildTopBarProfile(context, authService: authService),
         ],
       ),
     );
+  }
+
+  Widget _buildTopBarProfile(BuildContext context,
+      {AdminAuthService? authService, bool isMobile = false}) {
+    final service = authService ?? getAdminAuthService();
+    return Obx(() {
+      final admin = service.currentAdmin.value;
+      return PopupMenuButton<int>(
+        offset: const Offset(0, 50),
+        onSelected: _onItemSelected,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 12, // Profile
+            child: Row(
+              children: [
+                Icon(Icons.person_outline, size: 20, color: Colors.grey[700]),
+                const SizedBox(width: 12),
+                const Text('My Profile'),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: 13, // Logout
+            child: Row(
+              children: [
+                Icon(Icons.logout, size: 20, color: Colors.red[400]),
+                const SizedBox(width: 12),
+                Text('Logout', style: TextStyle(color: Colors.red[400])),
+              ],
+            ),
+          ),
+        ],
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 4 : 12,
+              vertical: 6,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!isMobile) ...[
+                  Flexible(
+                    child: Text(
+                      admin?.displayName ?? 'Admin',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Colors.white24,
+                  backgroundImage: admin?.photoURL != null
+                      ? NetworkImage(admin!.photoURL!)
+                      : null,
+                  child: admin?.photoURL == null
+                      ? Text(
+                          _getInitials(admin?.displayName),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : null,
+                ),
+                if (!isMobile) ...[
+                  const SizedBox(width: 4),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  String _getInitials(String? name) {
+    if (name == null || name.isEmpty) return 'A';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length > 1) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 
   Widget _buildMobileDrawer(BuildContext context) {
@@ -233,7 +323,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final isMoreOption = index == 3;
     // For "More" option, check if any of the menu options (3-9) are selected
     final isSelected = isMoreOption
-        ? _selectedIndex >= 3 && _selectedIndex <= 9
+        ? _selectedIndex >= 3 && _selectedIndex <= 11
         : _selectedIndex == index;
 
     return GestureDetector(
@@ -270,6 +360,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   void _showMoreOptionsMenu(BuildContext context) {
+    final auth = getAdminAuthService();
+    final isAdmin = auth.currentAdmin.value?.role == 'super_admin';
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -303,49 +396,71 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ),
               const Divider(height: 1),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.leaderboard,
-                title: 'Leaderboards',
-                index: 3,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.storage,
-                title: 'Data Management',
-                index: 4,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.api,
-                title: 'API Usage',
-                index: 5,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.schedule,
-                title: 'Cron Jobs',
-                index: 6,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.analytics,
-                title: 'Analytics',
-                index: 7,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.health_and_safety_rounded,
-                title: 'Platform Health',
-                index: 8,
-              ),
-              _buildMoreOptionItem(
-                context,
-                icon: Icons.description,
-                title: 'Usage Logs',
-                index: 9,
-              ),
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
+              // Filtered list based on permissions - must match sidebar logic
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.leaderboard,
+                  title: 'Leaderboards',
+                  index: 3,
+                ),
+              if (auth.hasPermission('manage_data') || isAdmin)
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.storage,
+                  title: 'Data Management',
+                  index: 4,
+                ),
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.api,
+                  title: 'API Usage',
+                  index: 5,
+                ),
+              if (auth.hasPermission('view_analytics'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.schedule,
+                  title: 'Cron Jobs',
+                  index: 6,
+                ),
+              if (auth.hasPermission('view_analytics'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.analytics,
+                  title: 'Analytics',
+                  index: 7,
+                ),
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.health_and_safety_rounded,
+                  title: 'Platform Health',
+                  index: 8,
+                ),
+              if (auth.hasPermission('view_logs'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.description,
+                  title: 'Usage Logs',
+                  index: 9,
+                ),
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.video_library,
+                  title: 'Videos',
+                  index: 10,
+                ),
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.online_prediction,
+                  title: 'Predictions',
+                  index: 11,
+                ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
         ),
