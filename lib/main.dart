@@ -17,6 +17,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:upgrader/upgrader.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -548,6 +549,14 @@ void _initializeDeepLinking(DeepLinkService deepLinkService) {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  // Persistent upgrader instance with custom professional messaging
+  static final upgrader = Upgrader(
+    debugLogging: AppConfig.enableDebugLogging,
+    debugDisplayAlways: false,
+    durationUntilAlertAgain: const Duration(hours: 12),
+    messages: ProfessionalUpgraderMessages(),
+  );
+
   @override
   Widget build(BuildContext context) {
     // Initial theme setup (SettingsController.themeMode will update via Get.changeThemeMode)
@@ -576,6 +585,20 @@ class MyApp extends StatelessWidget {
         FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
         UsageLoggingNavigatorObserver(),
       ],
+      builder: (context, child) {
+        if (kIsWeb) return child!;
+        return UpgradeAlert(
+          upgrader: upgrader,
+          navigatorKey: Get.key,
+          showLater: true,
+          showIgnore: false,
+          showReleaseNotes: false,
+          showPrompt: false,
+          barrierDismissible: true,
+          dialogStyle: Platform.isIOS ? UpgradeDialogStyle.cupertino : UpgradeDialogStyle.material,
+          child: child,
+        );
+      },
     );
   }
 }
@@ -629,4 +652,22 @@ class AppTranslations extends Translations {
     },
     // Non-English locales removed per request for now
   };
+}
+
+/// A professional message set for the update dialog
+class ProfessionalUpgraderMessages extends UpgraderMessages {
+  @override
+  String get body => 'A new version of GoSpeed Hub is available! Please update now to access the latest features and improvements.';
+
+  @override
+  String get title => 'Update Available';
+
+  @override
+  String get prompt => '';
+
+  @override
+  String get buttonTitleUpdate => 'Update Now';
+
+  @override
+  String get buttonTitleLater => 'Later';
 }

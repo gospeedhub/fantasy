@@ -74,6 +74,8 @@ dependencies:
   play_install_referrer: ^0.5.0
   pointer_interceptor: ^0.10.1+2
   app_links: ^6.4.1
+  upgrader: ^13.1.0
+  package_info_plus: ^8.1.1
   
 
 
