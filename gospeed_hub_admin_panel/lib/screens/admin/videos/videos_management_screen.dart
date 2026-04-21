@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' as foundation;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,7 +12,10 @@ import '../../../services/admin/admin_error_handler.dart';
 import '../../../services/toast_service.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import '../../../utils/youtube_iframe_stub.dart'
+    if (dart.library.html) '../../../utils/youtube_iframe_web.dart'
+    as iframe;
 
 /// Video management screen for admin
 /// Allows uploading and managing tutorial and ad videos
@@ -369,7 +373,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
     double totalDuration = 0.0;
     double currentPosition = 0.0;
     VideoPlayerController? previewController;
-    YoutubePlayerController? ytPreviewController;
 
     showDialog(
       context: context,
@@ -519,8 +522,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                                     selectedVideoFile = null;
                                     previewController?.dispose();
                                     previewController = null;
-                                    ytPreviewController?.close();
-                                    ytPreviewController = null;
                                   });
                                 },
                         ),
@@ -543,8 +544,6 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                                     selectedVideoFile = null;
                                     previewController?.dispose();
                                     previewController = null;
-                                    ytPreviewController?.close();
-                                    ytPreviewController = null;
                                   });
                                 },
                         ),
@@ -581,40 +580,27 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                             ).youtubeVideoId;
 
                             if (videoId != null) {
-                              if (ytPreviewController == null) {
-                                ytPreviewController =
-                                    YoutubePlayerController.fromVideoId(
-                                      videoId: videoId,
-                                      autoPlay: false,
-                                      params: YoutubePlayerParams(
-                                        showControls: true,
-                                        showVideoAnnotations: false,
-                                        mute: false,
-                                        origin:
-                                            Uri.base.origin.contains(
-                                                  'localhost',
-                                                ) ||
-                                                Uri.base.origin.contains(
-                                                  '127.0.0.1',
-                                                )
-                                            ? null
-                                            : Uri.base.origin,
-                                      ),
-                                    );
-                              } else {
-                                ytPreviewController!.loadVideoById(
-                                  videoId: videoId,
+                              final viewType = 'upload-preview-$videoId';
+                              final playerId = 2000 + DateTime.now().millisecondsSinceEpoch % 8000;
+                              
+                              if (foundation.kIsWeb) {
+                                iframe.registerYouTubeIframe(
+                                  viewType,
+                                  playerId,
+                                  videoId,
+                                  false, // Not muted
                                 );
                               }
+                              setDialogState(() {
+                                // We store the viewType in a way that the builder can use it
+                                youtubeUrlController.text = value; // Keep text updated
+                              });
                             }
-                          } else {
-                            ytPreviewController?.close();
-                            ytPreviewController = null;
                           }
                         });
                       },
                     ),
-                    if (ytPreviewController != null)
+                    if (youtubeUrlController.text.isNotEmpty && _isValidYouTubeUrl(youtubeUrlController.text))
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: Column(
@@ -633,9 +619,23 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                               borderRadius: BorderRadius.circular(12),
                               child: AspectRatio(
                                 aspectRatio: 16 / 9,
-                                child: YoutubePlayer(
-                                  controller: ytPreviewController!,
-                                ),
+                                child: foundation.kIsWeb
+                                    ? HtmlElementView(
+                                        viewType: 'upload-preview-${VideoModel(
+                                          id: '',
+                                          title: '',
+                                          description: '',
+                                          videoUrl: youtubeUrlController.text,
+                                          type: VideoType.tutorial,
+                                          sourceType: VideoSourceType.youtube,
+                                          isActive: true,
+                                          createdAt: DateTime.now(),
+                                          updatedAt: DateTime.now(),
+                                        ).youtubeVideoId}',
+                                      )
+                                    : const Center(
+                                        child: Text('YouTube preview not supported on this platform'),
+                                      ),
                               ),
                             ),
                           ],
@@ -713,7 +713,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                           if (selectedVideoFile != null &&
                               previewController != null) ...[
                             const SizedBox(height: 16),
-                            // Fixed-height container for stable layout
+                            // Fixed-height container
                             Container(
                               height: 350,
                               width: double.infinity,
@@ -755,7 +755,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
                                           final endMs = (endTime * 1000)
                                               .toInt();
                                           if (currentMs >= endMs - 100) {
-                                            // Await seek to ensure it completes before we try to play
+                                            // Await seek completion
                                             await previewController!.seekTo(
                                               Duration(
                                                 milliseconds: (startTime * 1000)
@@ -1070,10 +1070,7 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
           ],
         ),
       ),
-    ).then((_) {
-      previewController?.dispose();
-      ytPreviewController?.close();
-    });
+    );
   }
 
   Future<void> _toggleVideoActive(VideoModel video) async {
@@ -1125,13 +1122,11 @@ class _VideosManagementScreenState extends State<VideosManagementScreen>
 
 class YoutubePreviewWidget extends StatefulWidget {
   final String url;
-  final Function(YoutubePlayerController) onControllerInit;
   final Function(double) onDurationInit;
 
   const YoutubePreviewWidget({
     super.key,
     required this.url,
-    required this.onControllerInit,
     required this.onDurationInit,
   });
 
@@ -1140,45 +1135,49 @@ class YoutubePreviewWidget extends StatefulWidget {
 }
 
 class _YoutubePreviewWidgetState extends State<YoutubePreviewWidget> {
-  late YoutubePlayerController _controller;
+  String? _viewType;
 
   @override
   void initState() {
     super.initState();
-    final videoId = YoutubePlayerController.convertUrlToId(widget.url) ?? '';
-    _controller = YoutubePlayerController(
-      params: YoutubePlayerParams(
-        showControls: true,
-        showFullscreenButton: true,
-        mute: true,
-        origin:
-            Uri.base.origin.contains('localhost') ||
-                Uri.base.origin.contains('127.0.0.1')
-            ? null
-            : Uri.base.origin,
-      ),
-    );
-    widget.onControllerInit(_controller);
-    _controller.cueVideoById(videoId: videoId);
-    _initDuration();
-  }
-
-  Future<void> _initDuration() async {
-    final duration = await _controller.duration;
-    widget.onDurationInit(duration);
+    final videoId = VideoModel(
+      id: '',
+      title: '',
+      description: '',
+      videoUrl: widget.url,
+      type: VideoType.tutorial,
+      sourceType: VideoSourceType.youtube,
+      isActive: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    ).youtubeVideoId ?? '';
+    _viewType = 'preview-$videoId';
+    final playerId = 3000 + DateTime.now().millisecondsSinceEpoch % 7000;
+    
+    if (foundation.kIsWeb) {
+      iframe.registerYouTubeIframe(
+        _viewType!,
+        playerId,
+        videoId,
+        true, // Muted initially
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!foundation.kIsWeb) {
+      return const Center(child: Text('YouTube preview not supported on this platform'));
+    }
+    
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: YoutubePlayer(controller: _controller),
+      child: HtmlElementView(viewType: _viewType!),
     );
   }
 
   @override
   void dispose() {
-    _controller.close();
     super.dispose();
   }
 }
@@ -1195,7 +1194,6 @@ class _VideoPlayerDialog extends StatefulWidget {
 class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
   VideoPlayerController? _videoController;
   ChewieController? _chewieController;
-  YoutubePlayerController? _ytController;
   bool _isInit = false;
   bool _isPlayerReady = false;
   String? _ytVideoId;
@@ -1209,33 +1207,26 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
   Future<void> _initPlayer() async {
     if (widget.video.isYouTubeVideo) {
       _ytVideoId = widget.video.youtubeVideoId;
-      _ytController = YoutubePlayerController(
-        params: YoutubePlayerParams(
-          showControls: true,
-          mute: false,
-          origin:
-              Uri.base.origin.contains('localhost') ||
-                  Uri.base.origin.contains('127.0.0.1')
-              ? null
-              : Uri.base.origin,
-        ),
-      );
+      if (_ytVideoId != null && foundation.kIsWeb) {
+        final viewType = 'dialog-${widget.video.id}';
+        final playerId = 4000 + DateTime.now().millisecondsSinceEpoch % 6000;
+        
+        iframe.registerYouTubeIframe(
+          viewType,
+          playerId,
+          _ytVideoId!,
+          false, // Not muted
+          onStateChange: (state) {
+            // YouTube states: 1 = playing, 2 = paused
+            if (state == 1 || state == 2) {
+              if (mounted && !_isPlayerReady) {
+                setState(() => _isPlayerReady = true);
+              }
+            }
+          },
+        );
+      }
 
-      // Listen for player state to hide thumbnail and loader
-      _ytController!.listen((event) {
-        if (event.playerState == PlayerState.playing ||
-            event.playerState == PlayerState.paused) {
-          if (mounted && !_isPlayerReady) {
-            setState(() => _isPlayerReady = true);
-          }
-        }
-      });
-
-      _ytController!.loadVideoById(
-        videoId: _ytVideoId ?? '',
-        startSeconds: widget.video.startTime ?? 0,
-        endSeconds: widget.video.endTime,
-      );
       setState(() => _isInit = true);
     } else {
       _videoController = VideoPlayerController.networkUrl(
@@ -1257,7 +1248,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
           final endMs = (widget.video.endTime! * 1000).toInt();
           if (currentMs >= endMs) {
             _videoController!.pause();
-            // Seek back to end exactly to avoid frame spill
+            // Seek back to end exactly
             _videoController!.seekTo(Duration(milliseconds: endMs));
           }
         });
@@ -1322,7 +1313,9 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
                                       fit: BoxFit.cover,
                                     ),
                                   // Player on top
-                                  YoutubePlayer(controller: _ytController!),
+                                  foundation.kIsWeb 
+                                    ? HtmlElementView(viewType: 'dialog-${widget.video.id}')
+                                    : const Center(child: Text('YouTube not supported')),
                                   // Loader until ready
                                   if (!_isPlayerReady)
                                     Container(
@@ -1358,7 +1351,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
   void dispose() {
     _videoController?.dispose();
     _chewieController?.dispose();
-    _ytController?.close();
+    // ytController is now managed by the custom iFrame logic
     super.dispose();
   }
 }
