@@ -172,6 +172,8 @@ class ServerMetric {
 
 class ServerHealth {
   final bool isHealthy;
+  final String status;
+  final String? statusMessage;
   final double uptime; // Percentage
   final DateTime lastCheck;
   final List<String> issues;
@@ -179,6 +181,8 @@ class ServerHealth {
 
   ServerHealth({
     required this.isHealthy,
+    required this.status,
+    this.statusMessage,
     required this.uptime,
     required this.lastCheck,
     required this.issues,
@@ -189,6 +193,8 @@ class ServerHealth {
     if (json == null) {
       return ServerHealth(
         isHealthy: true,
+        status: 'healthy',
+        statusMessage: 'All systems operational.',
         uptime: 100.0,
         lastCheck: DateTime.now(),
         issues: [],
@@ -196,30 +202,34 @@ class ServerHealth {
     }
     
     try {
-    // Handle both Firestore Timestamp and ISO string
-    DateTime lastCheck;
-    final lastCheckValue = json['lastCheck'];
-    if (lastCheckValue is String) {
-      lastCheck = DateTime.parse(lastCheckValue);
-    } else if (lastCheckValue != null &&
-        lastCheckValue.toString().contains('toDate')) {
-      // Firestore Timestamp
-      lastCheck = (lastCheckValue as dynamic).toDate();
-    } else {
-      lastCheck = DateTime.now();
-    }
+      // Handle both Firestore Timestamp and ISO string
+      DateTime lastCheck;
+      final lastCheckValue = json['lastCheck'];
+      if (lastCheckValue is String) {
+        lastCheck = DateTime.parse(lastCheckValue);
+      } else if (lastCheckValue != null &&
+          lastCheckValue.toString().contains('toDate')) {
+        // Firestore Timestamp
+        lastCheck = (lastCheckValue as dynamic).toDate();
+      } else {
+        lastCheck = DateTime.now();
+      }
 
-    return ServerHealth(
-      isHealthy: json['isHealthy'] as bool? ?? true,
-      uptime: ServerMetric._parseNum(json['uptime']) == 0 ? 100.0 : ServerMetric._parseNum(json['uptime']),
-      lastCheck: lastCheck,
-      issues: List<String>.from(json['issues'] ?? []),
-      details: json['details'] as Map<String, dynamic>?,
-    );
+      return ServerHealth(
+        isHealthy: json['isHealthy'] as bool? ?? true,
+        status: json['status'] as String? ?? 'healthy',
+        statusMessage: json['statusMessage'] as String?,
+        uptime: ServerMetric._parseNum(json['uptime']) == 0 ? 100.0 : ServerMetric._parseNum(json['uptime']),
+        lastCheck: lastCheck,
+        issues: List<String>.from(json['issues'] ?? []),
+        details: json['details'] as Map<String, dynamic>?,
+      );
     } catch (e) {
       debugPrint('[ERROR] ServerHealth.fromJson: $e');
       return ServerHealth(
         isHealthy: true,
+        status: 'unknown',
+        statusMessage: 'Error parsing health data.',
         uptime: 100.0,
         lastCheck: DateTime.now(),
         issues: [],
@@ -230,6 +240,8 @@ class ServerHealth {
   Map<String, dynamic> toJson() {
     return {
       'isHealthy': isHealthy,
+      'status': status,
+      'statusMessage': statusMessage,
       'uptime': uptime,
       'lastCheck': lastCheck,
       'issues': issues,

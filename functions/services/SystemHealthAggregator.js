@@ -60,8 +60,11 @@ class SystemHealthAggregator {
       const dependencies = await this.checkDependencies();
 
       // 4. Construct the Final "Truth"
+      const { status, message } = this.determineSystemHealth(appMetrics, dependencies);
+      
       const healthSummary = {
-        status: this.determineSystemStatus(appMetrics, dependencies),
+        status: status,
+        statusMessage: message,
         p50Latency: appMetrics.p50,
         p95Latency: appMetrics.p95,
         errorRate: appMetrics.errorRate,
@@ -85,7 +88,7 @@ class SystemHealthAggregator {
         timestamp: FieldValue.serverTimestamp()
       });
 
-      this.logger.info("Aggregation cycle completed successfully.");
+      this.logger.info(`Aggregation completed. Status: ${status}`);
       return healthSummary;
     } catch (error) {
       this.logger.error(`Aggregation failed: ${error.message}`);
@@ -183,13 +186,55 @@ class SystemHealthAggregator {
   }
 
   /**
-   * Determine overall status based on thresholds
+   * Determine overall system health using weighted scores and descriptive states.
    */
-  determineSystemStatus(metrics, deps) {
-    if (deps.firestore.status !== "healthy") return "down";
-    if (metrics.errorRate > 10) return "unstable";
-    if (metrics.p95 > 2000) return "unstable";
-    return "healthy";
+  determineSystemHealth(metrics, deps) {
+    let status = "healthy";
+    let message = "All systems operational within normal boundaries.";
+
+    // 1. Check Core Dependencies (Critical)
+    if (deps.firestore.status !== "healthy") {
+      return { 
+        status: "down", 
+        message: "Critical: Database connection lost or severely degraded." 
+      };
+    }
+
+    // 2. Check Errors (Stability)
+    if (metrics.errorRate > 10) {
+      status = "unstable";
+      message = "High error rate detected. System reliability is compromised.";
+    } else if (metrics.errorRate > 3) {
+      status = "degraded";
+      message = "Elevated error rate detected. Monitoring closely.";
+    } else if (metrics.errorRate > 1) {
+      status = "warning";
+      message = "Minor uptick in request failures.";
+    }
+
+    // 3. Check Latency (Performance)
+    // We decoupled "unstable" from latency. If errors are low but speed is low, it's "congested".
+    if (metrics.p95 > 4000) {
+      if (status === "healthy" || status === "warning") {
+        status = "congested";
+        message = "Heavy performance lag detected. Functional but very slow.";
+      }
+    } else if (metrics.p95 > 2000) {
+      if (status === "healthy") {
+        status = "congested";
+        message = "Performance congestion detected. System is slow.";
+      }
+    }
+
+    // 4. Secondary Dependencies (FCM, PubSub)
+    if (deps.fcm.status !== "healthy" || deps.pubsub.status !== "healthy") {
+      if (status === "healthy" || status === "congested") {
+        status = "warning";
+        message = "Core API is healthy, but some background features are delayed.";
+      }
+    }
+
+    return { status, message };
   }
 }
 

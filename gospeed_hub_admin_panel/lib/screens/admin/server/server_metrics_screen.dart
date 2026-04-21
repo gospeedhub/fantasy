@@ -96,6 +96,7 @@ class ServerMetricsScreen extends StatelessWidget {
             serverHealth ??
             ServerHealth(
               isHealthy: true,
+              status: 'healthy',
               uptime: 100.0,
               lastCheck: DateTime.now(),
               issues: [],
@@ -242,11 +243,9 @@ class ServerMetricsScreen extends StatelessWidget {
                         width: itemWidth,
                         child: AdminStatCard(
                           title: 'System Status',
-                          value: health.isHealthy ? 'Healthy' : 'Unstable',
+                          value: health.status,
                           icon: Icons.monitor_heart,
-                          color: health.isHealthy
-                              ? Colors.green
-                              : Colors.orange,
+                          color: _getStatusColor(health.status),
                         ),
                       ),
                       SizedBox(
@@ -292,7 +291,57 @@ class ServerMetricsScreen extends StatelessWidget {
                   );
                 },
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
+              if (health.statusMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: _getStatusColor(health.status).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _getStatusColor(health.status).withOpacity(0.2),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _getStatusIcon(health.status),
+                          size: 24,
+                          color: _getStatusColor(health.status),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Health Insights',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: _getStatusColor(health.status).shade900,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                health.statusMessage!,
+                                style: TextStyle(
+                                  color: _getStatusColor(health.status).shade800,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
               // Real-time Performance Charts
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -617,6 +666,48 @@ class ServerMetricsScreen extends StatelessWidget {
       return DateFormat('h:mm:ss a').format(date);
     } catch (e) {
       return '';
+    }
+  }
+
+  MaterialColor _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'healthy':
+      case 'optimal':
+        return Colors.green;
+      case 'congested':
+        return Colors.blue;
+      case 'warning':
+        return Colors.orange;
+      case 'degraded':
+        return Colors.amber;
+      case 'unstable':
+      case 'critical':
+      case 'failed':
+      case 'down':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  IconData _getStatusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'healthy':
+      case 'optimal':
+        return Icons.check_circle;
+      case 'congested':
+        return Icons.speed;
+      case 'warning':
+      case 'warning_amber':
+      case 'degraded':
+        return Icons.error_outline;
+      case 'unstable':
+      case 'critical':
+      case 'failed':
+      case 'down':
+        return Icons.gpp_bad;
+      default:
+        return Icons.help_outline;
     }
   }
 }

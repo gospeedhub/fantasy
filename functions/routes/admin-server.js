@@ -26,13 +26,19 @@ router.get("/health", async (req, res) => {
     }
 
     const health = doc.data();
+    
+    //determine if system is functional enough to be called "Healthy"
+    const healthyStatuses = ["healthy", "congested", "warning"];
+    
     res.json({
       success: true,
       data: {
-        isHealthy: health.status === "healthy",
-        uptime: 100.0, // Serverless availability is essentially 100%
+        isHealthy: healthyStatuses.includes(health.status),
+        status: health.status,
+        statusMessage: health.statusMessage || "System operational.",
+        uptime: 100.0,
         lastCheck: health.lastUpdated?.toDate?.()?.toISOString() || new Date().toISOString(),
-        issues: health.status === "healthy" ? [] : ["System performance is unstable"],
+        issues: healthyStatuses.includes(health.status) ? [] : [health.statusMessage || "System performance is unstable"],
         details: health
       },
     });

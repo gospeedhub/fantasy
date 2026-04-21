@@ -206,13 +206,14 @@ class ServerMetricsController extends GetxController {
   static Color getHealthColor(double value, {bool isCpu = true}) {
     if (isCpu) {
       // Latency (ms)
-      if (value < 500) return Colors.green;
-      if (value < 1500) return Colors.orange;
-      return Colors.red;
+      if (value < 1000) return Colors.green;
+      if (value < 2000) return Colors.blue; // Congested/Slow
+      if (value < 4000) return Colors.orange; // Degraded
+      return Colors.red; // Unstable
     } else {
       // Error Rate (%)
       if (value < 1.0) return Colors.green;
-      if (value < 5.0) return Colors.orange;
+      if (value < 3.0) return Colors.orange;
       return Colors.red;
     }
   }
@@ -220,13 +221,14 @@ class ServerMetricsController extends GetxController {
   /// Get health status text
   static String getHealthStatus(double value, {bool isCpu = true}) {
     if (isCpu) {
-      if (value < 500) return 'Healthy';
-      if (value < 1500) return 'Warning';
+      if (value < 1000) return 'Optimal';
+      if (value < 2000) return 'Congested';
+      if (value < 4000) return 'Degraded';
       return 'Unstable';
     } else {
       // Error Rate
-      if (value < 1.0) return 'Healthy';
-      if (value < 5.0) return 'Warning';
+      if (value < 1.0) return 'Optimal';
+      if (value < 3.0) return 'Warning';
       return 'Unstable';
     }
   }
