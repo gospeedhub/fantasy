@@ -184,3 +184,14 @@ exports.systemHealthAggregator = onSchedule({
   const bridge = ExecutionBridgeService.getInstance();
   await bridge.execute("system-observability-aggregator");
 });
+// 17. Daily Player Roster Sync - Daily at 4:00 AM
+// Refreshes all team rosters from API-Football
+exports.dailyPlayerRosterSync = onSchedule({
+  schedule: "0 4 * * *",
+  timeZone: "UTC",
+  memory: "512MiB",
+  timeoutSeconds: 540,
+}, async (event) => {
+  const bridge = ExecutionBridgeService.getInstance();
+  await bridge.execute("daily-player-roster-sync");
+});

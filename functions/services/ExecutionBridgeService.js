@@ -165,6 +165,11 @@ class ExecutionBridgeService {
         const service = new (require("./AutomationService"))();
         return () => service.runTeamPerformanceUpdates();
       }
+      case "daily-player-roster-sync": {
+        const PlayersDailyUpdateService = require("./PlayersDailyUpdateService");
+        const service = new PlayersDailyUpdateService();
+        return () => service.syncAllPlayersRosters();
+      }
       case "dynamic-scheduler-watchdog": {
         return () => this.processDynamicSchedules();
       }

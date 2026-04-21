@@ -194,6 +194,16 @@ class CronJobRegistrationService {
           service: "SystemHealthAggregator",
           isActive: true,
         },
+        {
+          jobId: "daily-player-roster-sync",
+          jobName: "Daily Players Info Update",
+          description: "Refreshes and updates the players information",
+          schedule: "0 4 * * *",
+          scheduleDescription: "Daily at 4:00 AM",
+          category: "data-sync",
+          service: "PlayersDailyUpdateService",
+          isActive: true,
+        },
       ];
 
       const batch = this.db.batch();

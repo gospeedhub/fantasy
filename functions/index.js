@@ -109,6 +109,7 @@ exports.aggregateApiUsage = scheduler.aggregateApiUsage;
 exports.liveFixtureHeartbeat = scheduler.liveFixtureHeartbeat;
 exports.dynamicSchedulerWatchdog = scheduler.dynamicSchedulerWatchdog;
 exports.systemHealthAggregator = scheduler.systemHealthAggregator;
+exports.dailyPlayerRosterSync = scheduler.dailyPlayerRosterSync;
 
 
 const OTP_COLLECTION = "emailOtps";
