@@ -1195,7 +1195,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
   VideoPlayerController? _videoController;
   ChewieController? _chewieController;
   bool _isInit = false;
-  bool _isPlayerReady = false;
+  bool _isPlayerReady = foundation.kIsWeb;
   String? _ytVideoId;
 
   @override
