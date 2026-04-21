@@ -10,6 +10,7 @@ import '../screens/auth/reset_password_screen.dart';
 import '../screens/auth/onboarding_tutorial_screen.dart';
 import '../screens/auth/tutorial_preview_screen.dart';
 import '../screens/auth/account_restriction_screen.dart';
+import '../screens/auth/auth_bridge_screen.dart';
 import '../services/auth_service.dart';
 // import '../screens/home/home_screen.dart'; // Mapped to MainScreen
 
@@ -110,12 +111,14 @@ class AppRoutes {
   static const teamCreation = '/team/create';
   static const landing = '/landing';
   static const accountRestriction = '/accountrestriction';
+  static const portalSwitch = '/portal-switch';
 
   static final routes = [
     GetPage(name: splash, page: () => const SplashScreen()),
     GetPage(name: onboarding, page: () => const OnboardingScreen()),
     GetPage(name: auth, page: () => const AuthWrapper()),
     GetPage(name: login, page: () => const LoginScreen()),
+    GetPage(name: portalSwitch, page: () => const AuthBridgeScreen()),
     GetPage(
       name: accountRestriction,
       page: () {

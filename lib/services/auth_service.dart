@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -133,6 +134,7 @@ class AuthService extends GetxController {
   final RxBool _isLoading = false.obs;
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
+  final RxBool _isSwitchingToAdmin = false.obs;
   final RxnString _blockedAccountMessage = RxnString();
   final RxnString _blockedAccountCode = RxnString();
   final Rxn<AccountRestrictionDetails> _blockedAccountDetails =
@@ -151,6 +153,7 @@ class AuthService extends GetxController {
   RxBool get isLoading => _isLoading;
   RxString get inviteLink => _inviteLink;
   RxBool get isLoggingOut => _isLoggingOut;
+  RxBool get isSwitchingToAdmin => _isSwitchingToAdmin;
   RxnString get blockedAccountMessage => _blockedAccountMessage;
   RxnString get blockedAccountCode => _blockedAccountCode;
   Rxn<AccountRestrictionDetails> get blockedAccountDetails =>
@@ -256,16 +259,19 @@ class AuthService extends GetxController {
     final details = isBanned
         ? AccountRestrictionDetails.banned(
             summaryMessage: message,
-            bannedOnDisplay:
-                _formatDisplayDate(_parseFirestoreInstant(data['bannedAt'])),
+            bannedOnDisplay: _formatDisplayDate(
+              _parseFirestoreInstant(data['bannedAt']),
+            ),
             reason: _sanitizeReason(data['banReason']),
           )
         : AccountRestrictionDetails.suspended(
             summaryMessage: message,
-            suspendedOnDisplay:
-                _formatDisplayDate(_parseFirestoreInstant(data['suspendedAt'])),
-            liftsOnDisplay:
-                suspendedUntil == null ? null : _formatDisplayDate(suspendedUntil),
+            suspendedOnDisplay: _formatDisplayDate(
+              _parseFirestoreInstant(data['suspendedAt']),
+            ),
+            liftsOnDisplay: suspendedUntil == null
+                ? null
+                : _formatDisplayDate(suspendedUntil),
             reason: _sanitizeReason(data['suspensionReason']),
           );
 
@@ -278,7 +284,9 @@ class AuthService extends GetxController {
         // Force a visible redirect even when AuthWrapper is not the active route.
         Get.offAllNamed(AppRoutes.accountRestriction);
       } catch (e) {
-        print('[WARNING] AuthService: Failed to navigate to restriction route: $e');
+        print(
+          '[WARNING] AuthService: Failed to navigate to restriction route: $e',
+        );
       }
     }
 
@@ -363,7 +371,9 @@ class AuthService extends GetxController {
 
             final isBanned = data['isBanned'] == true;
             final isSuspended = data['isSuspended'] == true;
-            final suspendedUntil = _parseFirestoreInstant(data['suspendedUntil']);
+            final suspendedUntil = _parseFirestoreInstant(
+              data['suspendedUntil'],
+            );
             final now = DateTime.now();
             final isActiveSuspension =
                 isSuspended &&
@@ -380,12 +390,18 @@ class AuthService extends GetxController {
               await _enforceUserAccountAccessAfterSignIn(currentUser);
             } on FirebaseAuthException catch (e) {
               if (e.code == 'account-banned' || e.code == 'account-suspended') {
-                print('[INFO] AuthService: Restriction enforced from user snapshot');
+                print(
+                  '[INFO] AuthService: Restriction enforced from user snapshot',
+                );
               } else {
-                print('[ERROR] AuthService: Snapshot restriction FirebaseAuthException: $e');
+                print(
+                  '[ERROR] AuthService: Snapshot restriction FirebaseAuthException: $e',
+                );
               }
             } catch (e) {
-              print('[ERROR] AuthService: Snapshot restriction enforcement failed: $e');
+              print(
+                '[ERROR] AuthService: Snapshot restriction enforcement failed: $e',
+              );
             } finally {
               _isEnforcingRestrictionFromSnapshot = false;
             }
@@ -1638,6 +1654,77 @@ class AuthService extends GetxController {
       }
 
       return {'success': false, 'error': errorMessage};
+    }
+  }
+
+  /// Exchange a ticket for a custom token and sign in
+  Future<bool> consumeTicket(String ticketId) async {
+    try {
+      _isLoading.value = true;
+      final callable = _functions.httpsCallable('consumeSSOTicket');
+      final result = await callable.call({'ticketId': ticketId});
+
+      final token = result.data['token'];
+      if (token == null) return false;
+
+      return await signInWithCustomToken(token);
+    } catch (e) {
+      print('AuthService: Error consuming ticket: $e');
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Sign in with a custom token (SSO)
+  Future<bool> signInWithCustomToken(String token) async {
+    try {
+      _isLoading.value = true;
+      await _auth.signInWithCustomToken(token);
+      return true;
+    } catch (e) {
+      print('AuthService: SSO Error: $e');
+      _toast.error('Session synchronization failed.');
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Switch to Admin Panel using SSO Ticket
+  Future<void> switchToAdminPanel() async {
+    try {
+      _isSwitchingToAdmin.value = true;
+      _isLoading.value = true;
+
+      final callable = _functions.httpsCallable('getSSOTicket');
+      final result = await callable.call({'target': 'admin'});
+
+      final ticketId = result.data['ticketId'];
+      if (ticketId == null) {
+        _toast.error('Authentication sync failed. Please try again.');
+        _isSwitchingToAdmin.value = false;
+        return;
+      }
+
+      final adminUrl = NetworkConfig.adminPanelUrl;
+      final uri = Uri.parse(
+        adminUrl,
+      ).replace(path: '/portal-switch', queryParameters: {'ticket': ticketId});
+
+      // launchUrl with _self to keep it in the same tab as requested
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, webOnlyWindowName: '_self');
+      } else {
+        _toast.error('Could not open the Admin Panel. Please check the URL.');
+        _isSwitchingToAdmin.value = false;
+      }
+    } catch (e) {
+      print('AuthService: Error switching to admin: $e');
+      _toast.error('An error occurred during system switch.');
+      _isSwitchingToAdmin.value = false;
+    } finally {
+      _isLoading.value = false;
     }
   }
 }

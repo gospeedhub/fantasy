@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -164,10 +165,11 @@ class AdminAuthService extends GetxController {
 
       return true;
     } catch (e) {
-      
       final error = e as FirebaseException;
       if (error.code == 'popup-closed-by-user') {
-        ToastService.showError('Failed to sign in with Google, popup closed by user');
+        ToastService.showError(
+          'Failed to sign in with Google, popup closed by user',
+        );
       } else {
         print('Google Sign-In Error: $e');
         ToastService.showError('Failed to sign in with Google');
@@ -187,12 +189,14 @@ class AdminAuthService extends GetxController {
   final RxBool _isLoggingOut = false.obs;
   final RxBool _isInitialized = false.obs;
   final RxBool isEnrollmentInProgress = false.obs;
+  final RxBool _isSwitchingToMainApp = false.obs;
 
   Rx<AdminUser?> get currentAdmin => _currentAdmin;
   RxBool get isAdmin => _isAdmin;
   RxBool get isLoading => _isLoading;
   RxString get adminDocumentId => _adminDocumentId;
   RxBool get isLoggingOut => _isLoggingOut;
+  RxBool get isSwitchingToMainApp => _isSwitchingToMainApp;
   RxBool get isInitialized => _isInitialized;
 
   @override
@@ -370,18 +374,24 @@ class AdminAuthService extends GetxController {
   void _handleStaleSession(User user) {
     if (isEnrollmentInProgress.value) return;
 
-    print('[ADMIN AUTH] Stale session detected for ${user.email}. Logging out.');
+    print(
+      '[ADMIN AUTH] Stale session detected for ${user.email}. Logging out.',
+    );
     logout();
-    
+
     // Notify screen through Toast
-    ToastService.showError('Your admin session is no longer valid. Please sign in again.');
+    ToastService.showError(
+      'Your admin session is no longer valid. Please sign in again.',
+    );
   }
 
   /// Refresh admin status
   Future<bool> refreshAdminStatus({int maxRetries = 3}) async {
     int attempt = 0;
     while (attempt < maxRetries) {
-      print('[ADMIN AUTH] Refreshing admin status (Attempt ${attempt + 1}/$maxRetries)...');
+      print(
+        '[ADMIN AUTH] Refreshing admin status (Attempt ${attempt + 1}/$maxRetries)...',
+      );
       await _checkAdminStatus();
       if (_isAdmin.value) {
         print('[ADMIN AUTH] Admin status confirmed after $attempt retries');
@@ -393,7 +403,9 @@ class AdminAuthService extends GetxController {
         await Future.delayed(Duration(milliseconds: 500 * attempt));
       }
     }
-    print('[ADMIN AUTH] Failed to confirm admin status after $maxRetries attempts');
+    print(
+      '[ADMIN AUTH] Failed to confirm admin status after $maxRetries attempts',
+    );
     return false;
   }
 
@@ -456,13 +468,15 @@ class AdminAuthService extends GetxController {
     // We use a timeout to ensure the UI doesn't hang if network is slow
     try {
       final List<Future> cleanupTasks = [];
-      
+
       if (Get.isRegistered<AdminPresenceService>()) {
         cleanupTasks.add(Get.find<AdminPresenceService>().prepareForLogout());
       }
-      
+
       if (Get.isRegistered<AdminSessionTrackingService>()) {
-        cleanupTasks.add(Get.find<AdminSessionTrackingService>().endSession(reason: 'logout'));
+        cleanupTasks.add(
+          Get.find<AdminSessionTrackingService>().endSession(reason: 'logout'),
+        );
       }
 
       if (cleanupTasks.isNotEmpty) {
@@ -496,7 +510,7 @@ class AdminAuthService extends GetxController {
     try {
       _isLoading.value = true;
       final user = _auth.currentUser;
-      
+
       if (user == null) {
         throw FirebaseAuthException(
           code: 'no-current-user',
@@ -664,6 +678,88 @@ class AdminAuthService extends GetxController {
       print('Error resetting password: $e');
       AdminErrorHandler.handleError(e, context: 'reset password');
       return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Exchange a ticket for a custom token and sign in
+  Future<bool> consumeTicket(String ticketId) async {
+    try {
+      _isLoading.value = true;
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+        'consumeSSOTicket',
+      );
+      final result = await callable.call({'ticketId': ticketId});
+
+      final token = result.data['token'];
+      if (token == null) return false;
+
+      await _auth.signInWithCustomToken(token);
+      await _checkAdminStatus();
+      return _isAdmin.value;
+    } catch (e) {
+      print('AdminAuthService: Error consuming ticket: $e');
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Sign in with a custom token (SSO)
+  Future<bool> signInWithCustomToken(String token) async {
+    try {
+      _isLoading.value = true;
+      await _auth.signInWithCustomToken(token);
+      await _checkAdminStatus();
+      return _isAdmin.value;
+    } catch (e) {
+      print('AdminAuthService: SSO Error: $e');
+      return false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Switch to Main App using SSO
+  Future<void> switchToMainApp() async {
+    try {
+      _isSwitchingToMainApp.value = true;
+      _isLoading.value = true;
+
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+        'getSSOTicket',
+      );
+      final result = await callable.call({'target': 'main'});
+
+      final ticketId = result.data['ticketId'];
+      if (ticketId == null) {
+        ToastService.showError('Authentication sync failed. Please try again.');
+        _isSwitchingToMainApp.value = false;
+        return;
+      }
+
+      final mainAppUrl = const String.fromEnvironment(
+        'MAIN_APP_URL',
+        defaultValue: 'https://gospeedhub.com',
+      );
+
+      final uri = Uri.parse(
+        mainAppUrl,
+      ).replace(path: '/portal-switch', queryParameters: {'ticket': ticketId});
+
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, webOnlyWindowName: '_self');
+      } else {
+        ToastService.showError(
+          'Could not open the Main App. Please check the URL.',
+        );
+        _isSwitchingToMainApp.value = false;
+      }
+    } catch (e) {
+      print('AdminAuthService: Error switching to app: $e');
+      ToastService.showError('An error occurred during system switch.');
+      _isSwitchingToMainApp.value = false;
     } finally {
       _isLoading.value = false;
     }

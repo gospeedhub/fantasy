@@ -323,15 +323,7 @@ class _MainScreenState extends State<MainScreen> {
                     top: 6,
                   ), // Reverted to original compact padding
                   child: InkWell(
-                    onTap: () async {
-                      final url = Uri.parse(NetworkConfig.adminPanelUrl);
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url, webOnlyWindowName: '_self');
-                      } else {
-                        // Fallback or error handling
-                        debugPrint('Could not launch $url');
-                      }
-                    },
+                    onTap: () => authService.switchToAdminPanel(),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: double.infinity,
@@ -349,14 +341,27 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.admin_panel_settings_outlined,
-                            size: 22,
-                            color: AppTheme.accentColor,
-                          ),
+                          authService.isSwitchingToAdmin.value
+                              ? SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      AppTheme.accentColor,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.admin_panel_settings_outlined,
+                                  size: 22,
+                                  color: AppTheme.accentColor,
+                                ),
                           const SizedBox(width: 8), // Reduced from 14
                           Text(
-                            'Admin Panel',
+                            authService.isSwitchingToAdmin.value
+                                ? 'Switching...'
+                                : 'Admin Panel',
                             style: TextStyle(
                               fontSize: 11.5, // Reduced from 13
                               fontWeight: FontWeight.w600,

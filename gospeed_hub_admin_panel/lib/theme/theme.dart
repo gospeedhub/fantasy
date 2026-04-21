@@ -7,6 +7,7 @@ class AppTheme {
   static const Color accentColor = Color(0xFF134D85);
   static const Color surfaceSoft = Color(0xFFF5F7FB);
   static const Color textSecondary = Colors.black54;
+  static const Color barcolor = Color(0xFFFF8C00);
 
   // Dark theme colors (new)
   static const Color darkPrimaryColor = Color(

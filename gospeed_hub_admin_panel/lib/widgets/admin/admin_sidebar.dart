@@ -63,8 +63,9 @@ class AdminSidebar extends StatelessWidget {
                   border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
                 ),
                 child: Row(
-                  mainAxisAlignment:
-                      isExpanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                  mainAxisAlignment: isExpanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
                   children: [
                     ClipOval(
                       child: Image.asset(
@@ -355,40 +356,37 @@ class AdminSidebar extends StatelessWidget {
     // Switch to Main App
     navItems.add(Divider(height: Responsive.isMobile(context) ? 1 : 16));
     navItems.add(
-      _SidebarItem(
-        icon: Icons.exit_to_app,
-        title: 'Open Main App',
-        index: -2,
-        selectedIndex: selectedIndex,
-        isExpanded: isExpanded,
-        isLogout: false,
-        isLoading: false,
-        customColor: const Color(0xFF5B8DEF), // Unique brand blue
-        onTap: () async {
-          const mainAppUrl = String.fromEnvironment(
-            'MAIN_APP_URL',
-            defaultValue: 'https://gospeedhub.com',
-          );
-          final url = Uri.parse(mainAppUrl);
-          if (await canLaunchUrl(url)) {
-            await launchUrl(url, webOnlyWindowName: '_self');
-          } else {
-            debugPrint('Could not launch $url');
-          }
-        },
+      Obx(
+        () => _SidebarItem(
+          icon: Icons.exit_to_app,
+          title: auth.isSwitchingToMainApp.value
+              ? 'Switching...'
+              : 'Switch to User Portal',
+          index: -2,
+          selectedIndex: selectedIndex,
+          isExpanded: isExpanded,
+          isLogout: false,
+          isLoading: auth.isSwitchingToMainApp.value,
+          customColor: const Color(0xFF5B8DEF), // Unique brand blue
+          onTap: auth.isSwitchingToMainApp.value
+              ? null
+              : () => auth.switchToMainApp(),
+        ),
       ),
     );
 
     navItems.add(Divider(height: Responsive.isMobile(context) ? 1 : 32));
     navItems.add(
-      Obx(() => _buildNavItem(
-        context,
-        icon: Icons.logout,
-        title: auth.isLoggingOut.value ? 'Logging out...' : 'Logout',
-        index: 13,
-        isLogout: true,
-        isLoading: auth.isLoggingOut.value,
-      )),
+      Obx(
+        () => _buildNavItem(
+          context,
+          icon: Icons.logout,
+          title: auth.isLoggingOut.value ? 'Logging out...' : 'Logout',
+          index: 13,
+          isLogout: true,
+          isLoading: auth.isLoggingOut.value,
+        ),
+      ),
     );
 
     return navItems;
@@ -413,6 +411,7 @@ class AdminSidebar extends StatelessWidget {
       onTap: isLoading ? null : () => onItemSelected(index),
     );
   }
+
   String _getInitials(String? name) {
     if (name == null || name.isEmpty) return 'A';
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -459,7 +458,7 @@ class _SidebarItemState extends State<_SidebarItem> {
     final color = widget.isLogout
         ? Colors.red
         : (widget.customColor ??
-            (isSelected ? AppTheme.accentColor : Colors.grey.shade700));
+              (isSelected ? AppTheme.accentColor : Colors.grey.shade700));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -502,8 +501,9 @@ class _SidebarItemState extends State<_SidebarItem> {
                     widget.title,
                     style: TextStyle(
                       color: color,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                       fontSize: 15,
                     ),
                     overflow: TextOverflow.ellipsis,

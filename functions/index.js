@@ -142,6 +142,14 @@ function isValidAge(birthDate) {
 
 const ALLOWED_ADMIN_ROLES = ["support", "moderator", "admin", "super_admin"];
 
+async function checkIsAdmin(uid) {
+  if (!uid) return false;
+  const adminDoc = await admin.firestore().collection("adminUsers").doc(uid).get();
+  if (!adminDoc.exists) return false;
+  const data = adminDoc.data() || {};
+  return data.isActive === true && ALLOWED_ADMIN_ROLES.includes(data.role);
+}
+
 async function ensureSuperAdmin(uid) {
   if (!uid) throw new HttpsError("unauthenticated", "Unauthorized");
   const adminDoc = await admin.firestore().collection("adminUsers").doc(uid).get();
@@ -152,6 +160,104 @@ async function ensureSuperAdmin(uid) {
   }
   return data;
 }
+
+/**
+ * Secure SSO Ticket Generation
+ * Generates a short-lived claim ticket for cross-origin handover.
+ */
+exports.getSSOTicket = onCall({
+  memory: "256MiB",
+  maxInstance:5,
+  concurrency: 80,
+}, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "User must be authenticated to request an SSO ticket.");
+  }
+
+  const target = request.data?.target; // 'admin' or 'main'
+  const uid = request.auth.uid;
+
+  // Security: If switching TO admin, verify admin status
+  if (target === "admin") {
+    const isAdmin = await checkIsAdmin(uid);
+    if (!isAdmin) {
+      throw new HttpsError("permission-denied", "Admin privileges required to access the Admin Panel.");
+    }
+  }
+
+  try {
+    // 1. Generate the real Custom Token
+    const customToken = await admin.auth().createCustomToken(uid);
+
+    // 2. Create a secure random ticket ID (24 characters)
+    const ticketId = randomBytes(12).toString("hex");
+
+    // 3. Save the ticket to Firestore (Expires in 60s)
+    const expiresAt = Timestamp.fromMillis(Date.now() + 60000);
+    await admin.firestore().collection("sso_tickets").doc(ticketId).set({
+      token: customToken,
+      uid: uid,
+      target: target,
+      expiresAt: expiresAt,
+      createdAt: FieldValue.serverTimestamp()
+    });
+
+    logger.info(`SSO ticket generated: ${ticketId} for user ${uid} (target: ${target})`);
+    return { ticketId };
+  } catch (error) {
+    logger.error("Error generating SSO ticket:", error);
+    throw new HttpsError("internal", "Internal error during ticket generation.");
+  }
+});
+
+/**
+ * Secure SSO Ticket Consumption
+ * Exchanges a ticket for a custom token and immediately deletes the ticket.
+ */
+exports.consumeSSOTicket = onCall({
+  memory: "256MiB",
+  maxInstance:5,
+  concurrency: 80,
+}, async (request) => {
+  const { ticketId } = request.data;
+
+  if (!ticketId) {
+    throw new HttpsError("invalid-argument", "Missing ticket identification.");
+  }
+
+  const ticketRef = admin.firestore().collection("sso_tickets").doc(ticketId);
+
+  try {
+    // Run in a transaction to ensure atomic "Read and Destroy"
+    const result = await admin.firestore().runTransaction(async (transaction) => {
+      const ticketDoc = await transaction.get(ticketRef);
+
+      if (!ticketDoc.exists) {
+        throw new HttpsError("not-found", "Invalid or already used session ticket.");
+      }
+
+      const data = ticketDoc.data();
+
+      // Check for expiration
+      if (data.expiresAt.toMillis() < Date.now()) {
+        transaction.delete(ticketRef);
+        throw new HttpsError("deadline-exceeded", "The session ticket has expired.");
+      }
+
+      // 4. ATOMIC DELETION: Burn the ticket immediately
+      transaction.delete(ticketRef);
+
+      logger.info(`SSO ticket consumed: ${ticketId} for user ${data.uid}`);
+      return { token: data.token };
+    });
+
+    return result;
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    logger.error("Error consuming SSO ticket:", error);
+    throw new HttpsError("internal", "Failed to synchronize session.");
+  }
+});
 
 exports.requestEmailOtp = onCall({
   minInstances: 1,

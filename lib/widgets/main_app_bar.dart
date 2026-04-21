@@ -433,10 +433,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                   arguments: {'fromProfile': isFromProfile},
                 );
               } else if (value == 'admin') {
-                final url = Uri.parse(NetworkConfig.adminPanelUrl);
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, webOnlyWindowName: '_self');
-                }
+                authService.switchToAdminPanel();
               } else if (value == 'toggle_theme' &&
                   settingsController != null) {
                 final bool isDark = settingsController.currentTheme == 'dark';
@@ -445,62 +442,76 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                 );
               }
             },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: AppTheme.accentColor,
-                  backgroundImage: user?.photoURL != null
-                      ? NetworkImage(user!.photoURL!)
-                      : null,
-                  child: user?.photoURL == null
-                      ? Text(
-                          () {
-                            if (user == null) return 'U';
-                            final isGoogle = user.providerData.any(
-                              (userInfo) => userInfo.providerId == 'google.com',
-                            );
-                            if (isGoogle &&
-                                user.email != null &&
-                                user.email!.isNotEmpty) {
-                              return user.email![0].toUpperCase();
-                            } else if (user.displayName != null &&
-                                user.displayName!.isNotEmpty) {
-                              return user.displayName![0].toUpperCase();
-                            }
-                            return 'U';
-                          }(),
-                          style: TextStyle(
-                            color: AppTheme.getOnSurfaceColor(context),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                        )
-                      : null,
-                ),
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(1),
-                    decoration: BoxDecoration(
-                      color: AppTheme.getOnSurfaceColor(context),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.surface,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 10,
-                      color: Theme.of(context).colorScheme.surface,
+            child: Obx(() {
+              if (authService.isSwitchingToAdmin.value) {
+                return SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppTheme.accentColor,
                     ),
                   ),
-                ),
-              ],
-            ),
+                );
+              }
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: AppTheme.accentColor,
+                    backgroundImage: user?.photoURL != null
+                        ? NetworkImage(user!.photoURL!)
+                        : null,
+                    child: user?.photoURL == null
+                        ? Text(
+                            () {
+                              if (user == null) return 'U';
+                              final isGoogle = user.providerData.any(
+                              (userInfo) => userInfo.providerId == 'google.com',
+                              );
+                              if (isGoogle &&
+                                  user.email != null &&
+                                  user.email!.isNotEmpty) {
+                                return user.email![0].toUpperCase();
+                              } else if (user.displayName != null &&
+                                  user.displayName!.isNotEmpty) {
+                                return user.displayName![0].toUpperCase();
+                              }
+                              return 'U';
+                            }(),
+                            style: TextStyle(
+                              color: AppTheme.getOnSurfaceColor(context),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          )
+                        : null,
+                  ),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(1),
+                      decoration: BoxDecoration(
+                        color: AppTheme.getOnSurfaceColor(context),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.surface,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 10,
+                        color: Theme.of(context).colorScheme.surface,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
             itemBuilder: (context) => [
               if (!hideProfileOption)
                 PopupMenuItem(

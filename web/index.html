@@ -53,7 +53,7 @@
       align-items: center;
       background: #ffffff;
       z-index: 9999;
-      gap: 30px;
+      gap: 40px;
       transition: opacity 0.6s ease-out, visibility 0.6s ease-out;
     }
 
@@ -62,7 +62,9 @@
       height: 120px;
       border-radius: 50%;
       box-shadow: 0 12px 40px rgba(255, 140, 0, 0.15);
-      animation: pulse-glow 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+      animation: logo-entrance 1.2s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+      opacity: 0;
+      transform: scale(0.8);
     }
 
     .app-title {
@@ -70,94 +72,79 @@
       font-size: 32px;
       font-weight: 800;
       color: #ea580c;
-      margin-top: -5px;
       letter-spacing: -0.5px;
       background: linear-gradient(135deg, #ea580c 0%, #fbbf24 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      animation: pulse-text 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: title-entrance 1.2s cubic-bezier(0.23, 1, 0.32, 1) 0.3s forwards;
     }
 
-    @keyframes pulse-glow {
-      0% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(255, 140, 0, 0.2);
-      }
-
-      50% {
-        transform: scale(1.05);
-        box-shadow: 0 0 0 20px rgba(255, 140, 0, 0);
-      }
-
-      100% {
-        transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(255, 140, 0, 0);
-      }
+    .progress-container {
+      width: 220px;
+      height: 4px;
+      background: #f3f4f6;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      margin-top: -10px;
+      opacity: 0;
+      animation: fade-in 0.8s ease 0.6s forwards;
     }
 
-    @keyframes pulse-text {
-      0% {
-        transform: scale(0.98);
-        opacity: 0.8;
-      }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ea580c, #fbbf24);
+      box-shadow: 0 0 10px rgba(234, 88, 12, 0.3);
+      border-radius: 10px;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
 
-      50% {
-        transform: scale(1.02);
+    /* Gmail-style shimmer effect on the progress bar */
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,0.3) 50%,
+        rgba(255,255,255,0) 100%
+      );
+      animation: bar-shimmer 1.5s infinite linear;
+      background-size: 200% 100%;
+    }
+
+    @keyframes logo-entrance {
+      to {
         opacity: 1;
-      }
-
-      100% {
-        transform: scale(0.98);
-        opacity: 0.8;
+        transform: scale(1);
       }
     }
 
-    .wave {
-      display: flex;
-      gap: 10px;
-    }
-
-    .wave span {
-      width: 18px;
-      height: 18px;
-      background: linear-gradient(145deg, #fbbf24, #f97316);
-      border-radius: 50%;
-      animation: water 1.2s infinite ease-in-out;
-    }
-
-    .wave span:nth-child(1) {
-      animation-delay: 0s;
-    }
-
-    .wave span:nth-child(2) {
-      animation-delay: 0.15s;
-    }
-
-    .wave span:nth-child(3) {
-      animation-delay: 0.3s;
-    }
-
-    .wave span:nth-child(4) {
-      animation-delay: 0.45s;
-    }
-
-    .wave span:nth-child(5) {
-      animation-delay: 0.6s;
-    }
-
-    @keyframes water {
-
-      0%,
-      100% {
+    @keyframes title-entrance {
+      to {
+        opacity: 1;
         transform: translateY(0);
-        opacity: 0.6;
       }
+    }
 
-      50% {
-        transform: translateY(-20px);
+    @keyframes fade-in {
+      to {
         opacity: 1;
       }
+    }
+
+    @keyframes bar-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
 
     .hide-loader {
@@ -171,36 +158,52 @@
   <div id="splash">
     <img src="icons/Icon-192.png" alt="GoSpeed Hub Logo" class="app-logo">
     <div class="app-title">GoSpeed Hub</div>
-    <div class="wave">
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
-      <span></span>
+    <div class="progress-container">
+      <div id="progress-bar" class="progress-bar"></div>
     </div>
   </div>
 
   <script>
-    window.addEventListener('load', function (ev) {
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: null,
-        },
-        onEntrypointLoaded: function (engineInitializer) {
-          engineInitializer.initializeEngine().then(function (appRunner) {
-            appRunner.runApp();
-
-            var loader = document.getElementById('splash');
-            if (loader) {
-              loader.classList.add('hide-loader');
-              setTimeout(function () {
-                loader.remove();
-              }, 600);
-            }
-          });
+    (function () {
+      var bar = document.getElementById('progress-bar');
+      var progress = 0;
+      
+      var interval = setInterval(function () {
+        if (progress < 90) {
+          var increment = Math.max(0.2, (90 - progress) / 30);
+          progress += Math.random() * increment;
+          if (bar) bar.style.width = progress + '%';
+        } else {
+          clearInterval(interval);
         }
+      }, 100);
+
+      window.addEventListener('load', function (ev) {
+        _flutter.loader.loadEntrypoint({
+          serviceWorker: {
+            serviceWorkerVersion: null,
+          },
+          onEntrypointLoaded: function (engineInitializer) {
+            engineInitializer.initializeEngine().then(function (appRunner) {
+              appRunner.runApp();
+
+              clearInterval(interval);
+              if (bar) bar.style.width = '100%';
+
+              var loader = document.getElementById('splash');
+              if (loader) {
+                setTimeout(function() {
+                  loader.classList.add('hide-loader');
+                  setTimeout(function () {
+                    loader.remove();
+                  }, 600);
+                }, 300);
+              }
+            });
+          }
+        });
       });
-    });
+    })();
   </script>
 
   <!-- Load Flutter JS -->

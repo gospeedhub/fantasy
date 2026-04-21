@@ -184,8 +184,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildTopBarProfile(BuildContext context,
-      {AdminAuthService? authService, bool isMobile = false}) {
+  Widget _buildTopBarProfile(
+    BuildContext context, {
+    AdminAuthService? authService,
+    bool isMobile = false,
+  }) {
     final service = authService ?? getAdminAuthService();
     return Obx(() {
       final admin = service.currentAdmin.value;
@@ -201,6 +204,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Icon(Icons.person_outline, size: 20, color: Colors.grey[700]),
                 const SizedBox(width: 12),
                 const Text('My Profile'),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 14, // Return to App
+            child: Row(
+              children: [
+                Icon(Icons.exit_to_app, size: 20, color: Colors.blue[600]),
+                const SizedBox(width: 12),
+                const Text('Switch to User Portal'),
               ],
             ),
           ),
@@ -257,9 +270,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         )
                       : null,
                 ),
-                if (!isMobile) ...[
-                  const SizedBox(width: 4),
-                ],
+                if (!isMobile) ...[const SizedBox(width: 4)],
               ],
             ),
           ),
@@ -553,6 +564,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ToastService.showError('Logout failed: $e');
       }
       Get.offAllNamed(AppRoutes.adminLogin);
+      return;
+    }
+    if (index == 14) {
+      // Return to Main App
+      final service = getAdminAuthService();
+      await service.switchToMainApp();
       return;
     }
     setState(() {
@@ -1075,7 +1092,7 @@ class _DashboardContent extends StatelessWidget {
             title: 'Cron Jobs',
             value: controller.totalCronJobs.value.toString(),
             icon: Icons.schedule,
-            color:const Color(0xFF3BC8EF),
+            color: const Color(0xFF3BC8EF),
           ),
           const SizedBox(height: 12),
           _buildStatCard(
