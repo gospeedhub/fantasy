@@ -26,6 +26,7 @@ const RegistrationService = require("./services/RegistrationService");
 const UserPointsService = require("./services/UserPointsService");
 const FCMService = require("./services/FCMService");
 const TelemetryService = require("./services/TelemetryService");
+const UserExportService = require("./services/UserExportService");
 
 let _referralService = null;
 const getReferralService = () => {
@@ -336,11 +337,19 @@ const getAccountRestriction = async (uid) => {
 const authenticateUser = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    let token;
+
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split("Bearer ")[1];
+    } else if (req.query.token) {
+      // Allow token in query param for file downloads
+      token = req.query.token;
+    }
+
+    if (!token) {
       return res.status(401).json({ error: "Unauthorized: No token provided" });
     }
 
-    const token = authHeader.split("Bearer ")[1];
     const decodedToken = await admin.auth().verifyIdToken(token);
     const restriction = await getAccountRestriction(decodedToken.uid);
     if (restriction) {

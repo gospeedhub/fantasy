@@ -15,16 +15,22 @@ const authenticateUser = async (req, res, next) => {
   try {
     console.log("🔐 Auth Middleware: Checking authentication for:", req.path);
     const authHeader = req.headers.authorization;
+    let idToken;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      idToken = authHeader.split("Bearer ")[1];
+    } else if (req.query.token) {
+      idToken = req.query.token;
+      console.log("🔐 Auth Middleware: Using token from query parameter");
+    }
+
+    if (!idToken) {
       console.log("[ERROR] Auth Middleware: No authorization token provided");
       return res.status(401).json({
         success: false,
         error: "No authorization token provided",
       });
     }
-
-    const idToken = authHeader.split("Bearer ")[1];
     console.log("🔐 Auth Middleware: Token received, verifying...");
 
     // Verify the ID token

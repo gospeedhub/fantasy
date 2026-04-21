@@ -233,6 +233,58 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     ),
                 ],
               )),
+              PopupMenuButton<String>(
+                onSelected: controller.exportUsers,
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'all',
+                    child: ListTile(
+                      leading: Icon(Icons.group),
+                      title: Text('Export All Users'),
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'admin',
+                    child: ListTile(
+                      leading: Icon(Icons.admin_panel_settings),
+                      title: Text('Export Admins Only'),
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'online',
+                    child: ListTile(
+                      leading: Icon(Icons.online_prediction),
+                      title: Text('Export Online Only'),
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'normal',
+                    child: ListTile(
+                      leading: Icon(Icons.person_outline),
+                      title: Text('Export Normal Users Only'),
+                    ),
+                  ),
+                ],
+                child: AbsorbPointer(
+                  child: ElevatedButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.download),
+                    label: const Text('Export Excel'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange.shade50,
+                      foregroundColor: Colors.orange.shade700,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ],

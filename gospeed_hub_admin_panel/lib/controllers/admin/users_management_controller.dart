@@ -4,10 +4,14 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../utils/network_config.dart';
+import 'dart:html' as html;
 import '../../models/admin/admin_invite_model.dart';
 import '../../services/admin/users_admin_service.dart';
 import '../../services/admin/admin_invite_service.dart';
 import '../../services/admin/admin_auth_service.dart';
+import '../../services/admin/admin_api_service.dart';
 import '../../services/admin/admin_error_handler.dart';
 import '../../services/toast_service.dart';
 import '../../routes/app_router.dart';
@@ -395,4 +399,50 @@ class UsersManagementController extends GetxController {
       isCreatingAdmin.value = false;
     }
   }
+  Future<void> exportUsers(String filter) async {
+    try {
+      isLoading.value = true;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        ToastService.showError('Session expired. Please log in again.');
+        return;
+      }
+
+      // 1. Pre-verification check
+      // This ensures the session is valid and backend is ready without navigating away
+      final timezoneOffset = DateTime.now().timeZoneOffset.inMinutes;
+      final apiService = Get.find<AdminApiService>();
+      final checkResult = await apiService.get('/api/admin/users/export?filter=$filter&checkOnly=true&timezoneOffset=$timezoneOffset');
+
+      if (checkResult['success'] != true) {
+        // Error is likely already handled by AdminApiService.toast, but we stop here
+        return;
+      }
+
+      // 2. Trigger actual browser download
+      final token = await user.getIdToken();
+      final baseUrl = NetworkConfig.backendUrl;
+      final exportUrl = '$baseUrl/api/admin/users/export?filter=$filter&token=$token&timezoneOffset=$timezoneOffset';
+
+      if (kIsWeb) {
+        // Direct browser streaming download
+        final anchor = html.AnchorElement(href: exportUrl)
+          ..setAttribute("download", "users_export_${filter}.xlsx")
+          ..click();
+        
+        ToastService.showSuccess('Export started successfully.');
+      } else {
+        ToastService.showInfo('Exporting is currently optimized for Web.');
+      }
+    } catch (e) {
+      print('Error exporting users: $e');
+      // AdminApiService usually handles standard HTTP errors, but we catch others here
+      if (!e.toString().contains('timed out')) {
+        ToastService.showError('Failed to start export');
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
 }
+

@@ -6,6 +6,35 @@ const { authenticateUser, requireAdmin, requirePermission, requireRole } = requi
 // All routes require admin authentication
 router.use(authenticateUser, requireAdmin);
 
+const UserExportService = require("../services/UserExportService");
+
+/**
+ * @route GET /api/admin/users/export
+ * @desc Export users to Excel (Requires view_users permission)
+ */
+router.get("/export", requirePermission("view_users"), async (req, res) => {
+  try {
+    const filter = req.query.filter || "all";
+    const checkOnly = req.query.checkOnly === "true";
+    const timezoneOffset = req.query.timezoneOffset;
+
+    if (checkOnly) {
+      return res.json({ success: true, message: "Ready to export" });
+    }
+
+    await UserExportService.exportUsersToExcel(filter, res);
+  } catch (error) {
+    console.error("[ADMIN EXPORT] Error exporting users:", error);
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        error: "Failed to export users",
+        details: error.message,
+      });
+    }
+  }
+});
+
 /**
  * @route DELETE /api/admin/users/:userId
  * @desc Delete a user account and all associated data (Requires manage_users permission - admin+)
