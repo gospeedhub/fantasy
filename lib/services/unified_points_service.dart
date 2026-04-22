@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'dart:async'; // Import for StreamSubscription
+import 'package:get_storage/get_storage.dart';
 import '../models/unified_points_model.dart';
 import '../constants/firestore_collections.dart';
 
@@ -16,6 +17,8 @@ class UnifiedPointsService extends GetxService {
     : _auth = auth ?? FirebaseAuth.instance,
       _firestore = firestore ?? FirebaseFirestore.instance;
 
+  final GetStorage _storage = GetStorage();
+
   // Observables
   final Rx<UnifiedUserPoints?> currentUserPoints = Rx<UnifiedUserPoints?>(null);
   final RxList<SeasonalRanking> seasonalRankings = <SeasonalRanking>[].obs;
@@ -26,8 +29,8 @@ class UnifiedPointsService extends GetxService {
   // State management
   final RxBool isLoading = true.obs;
   final RxString errorMessage = ''.obs;
-  final RxInt currentGameweek = 1.obs;
-  final RxInt maxResultsWeek = 1.obs;
+  final RxInt currentGameweek = 0.obs;
+  final RxInt maxResultsWeek = 0.obs;
   final RxString currentSeason = ''.obs;
 
   // Connection & Updates
@@ -63,6 +66,9 @@ class UnifiedPointsService extends GetxService {
 
     // Setup global listeners (Gameweek Config)
     _setupGameweekListener();
+
+    // Restore from cache immediately to avoid flicker
+    _restoreWeekFromCache();
 
     //  Fetch gameweek config directly on init to avoid "Week 1" delay
     fetchGameweekConfigDirectly();
@@ -118,22 +124,35 @@ class UnifiedPointsService extends GetxService {
                     '[DEBUG] Gameweek Listener: Parsed GW: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
                   );
 
-                  if (newSeason != null && newSeason.isNotEmpty) {
-                    if (currentGameweek.value != newGameweek ||
-                        maxResultsWeek.value != newMaxResultsWeek ||
-                        currentSeason.value != newSeason) {
-                      currentGameweek.value = newGameweek;
-                      maxResultsWeek.value = newMaxResultsWeek;
-                      currentSeason.value = newSeason;
-                      debugPrint(
-                        '[INFO] UnifiedPointsService: System config updated via stream - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
-                      );
+                  // First, update the week and max results week (Resilient Loading)
+                  if (currentGameweek.value != newGameweek ||
+                      maxResultsWeek.value != newMaxResultsWeek) {
+                    currentGameweek.value = newGameweek;
+                    maxResultsWeek.value = newMaxResultsWeek;
+                    
+                    // Persist for next launch
+                    _storage.write('cached_current_week_int', newGameweek);
+                    _storage.write('cached_max_results_week', newMaxResultsWeek);
+                    
+                    debugPrint(
+                      '[INFO] UnifiedPointsService: Week updated via stream - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek',
+                    );
 
-                      // If we have a user and gameweek changed, we might want to reload gameweek rankings
-                      if (currentGameweek.value > 0) {
-                        loadGameweekRankings(currentGameweek.value);
-                      }
+                    // If gameweek changed and is valid, reload gameweek rankings
+                    if (currentGameweek.value > 0) {
+                      loadGameweekRankings(currentGameweek.value);
                     }
+                  }
+
+                  // Second, update the season independently if present
+                  if (newSeason != null &&
+                      newSeason.isNotEmpty &&
+                      currentSeason.value != newSeason) {
+                    currentSeason.value = newSeason;
+                    _storage.write('cached_current_season', newSeason);
+                    debugPrint(
+                      '[INFO] UnifiedPointsService: Season updated via stream - Season: $newSeason',
+                    );
                   }
                 }
               } else {
@@ -173,28 +192,66 @@ class UnifiedPointsService extends GetxService {
         final newMaxResultsWeek =
             (data['maxResultsWeek'] as num?)?.toInt() ?? 1;
         final newSeason = data['season'] as String?;
-        if (newSeason != null && newSeason.isNotEmpty) {
-          if (currentGameweek.value != newGameweek ||
-              maxResultsWeek.value != newMaxResultsWeek ||
-              currentSeason.value != newSeason) {
-            currentGameweek.value = newGameweek;
-            maxResultsWeek.value = newMaxResultsWeek;
-            currentSeason.value = newSeason;
-            debugPrint(
-              '[SUCCESS] UnifiedPointsService: System config fetched directly - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek, Season: $newSeason',
-            );
+        // First, update the week and max results week (Resilient Loading)
+        if (currentGameweek.value != newGameweek ||
+            maxResultsWeek.value != newMaxResultsWeek) {
+          currentGameweek.value = newGameweek;
+          maxResultsWeek.value = newMaxResultsWeek;
+          
+          // Persist for next launch
+          _storage.write('cached_current_week_int', newGameweek);
+          
+          debugPrint(
+            '[SUCCESS] UnifiedPointsService: Week fetched directly - Gameweek: $newGameweek, MaxResults: $newMaxResultsWeek',
+          );
 
-            // Force reload rankings if week changed
-            if (currentGameweek.value > 0) {
-              loadGameweekRankings(currentGameweek.value);
-            }
+          // Force reload rankings if week changed
+          if (currentGameweek.value > 0) {
+            loadGameweekRankings(currentGameweek.value);
           }
+        }
+
+        // Second, update the season independently if present
+        if (newSeason != null &&
+            newSeason.isNotEmpty &&
+            currentSeason.value != newSeason) {
+          currentSeason.value = newSeason;
+          _storage.write('cached_current_season', newSeason);
+          debugPrint(
+            '[SUCCESS] UnifiedPointsService: Season fetched directly - Season: $newSeason',
+          );
         }
       }
     } catch (e) {
       debugPrint(
         '[ERROR] UnifiedPointsService: Failed to fetch gameweek config directly: $e',
       );
+    }
+  }
+
+  /// Restore week configuration from local cache
+  void _restoreWeekFromCache() {
+    try {
+      final cachedWeek = _storage.read('cached_current_week_int');
+      final cachedMaxWeek = _storage.read('cached_max_results_week');
+      final cachedSeason = _storage.read('cached_current_season');
+      
+      if (cachedWeek != null && cachedWeek is int && cachedWeek > 0) {
+        currentGameweek.value = cachedWeek;
+        debugPrint('[INFO] UnifiedPointsService: Restored week from cache: $cachedWeek');
+      }
+
+      if (cachedMaxWeek != null && cachedMaxWeek is int && cachedMaxWeek > 0) {
+        maxResultsWeek.value = cachedMaxWeek;
+        debugPrint('[INFO] UnifiedPointsService: Restored max results week from cache: $cachedMaxWeek');
+      }
+      
+      if (cachedSeason != null && cachedSeason is String && cachedSeason.isNotEmpty) {
+        currentSeason.value = cachedSeason;
+        debugPrint('[INFO] UnifiedPointsService: Restored season from cache: $cachedSeason');
+      }
+    } catch (e) {
+      debugPrint('[WARNING] UnifiedPointsService: Failed to restore week from cache: $e');
     }
   }
 

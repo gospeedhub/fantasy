@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shimmer/shimmer.dart';
 import 'dart:async';
 import '../../theme/theme.dart';
 import '../../utils/responsive.dart';
@@ -21,6 +20,7 @@ import '../../widgets/home/home_right_sidebar.dart';
 import '../../widgets/predictions/prediction_countdown_banner.dart';
 import '../../controllers/prediction_controller.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/home/points_card_widget.dart';
 
 /// Refactored HomeScreen that focuses only on UI rendering
 /// Business logic is handled by HomeController
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     // User's points summary with invite functionality
-                    _buildPointsInviteSection(context, controller),
+                    const PointsCardWidget(),
                     SizedBox(
                       height: Responsive.responsiveSpacing(context) * 1.5,
                     ),
@@ -245,186 +245,6 @@ class HomeScreen extends StatelessWidget {
           // Quick action buttons for common tasks
           _buildQuickActions(context),
         ],
-      ],
-    );
-  }
-
-  /// Creates the user's points display card with invite functionality
-  /// Shows total points, current rank, and current gameweek
-  Widget _buildPointsInviteSection(
-    BuildContext context,
-    HomeController controller,
-  ) {
-    // On desktop/tablet: edge-to-edge with internal padding, on mobile: with padding and border radius
-    final isDesktopTablet =
-        Responsive.isDesktop(context) || Responsive.isTablet(context);
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktopTablet
-            ? (Responsive.isTablet(context) ? 20.0 : 24.0)
-            : Responsive.responsivePadding(context).horizontal,
-        vertical: isDesktopTablet
-            ? Responsive.responsiveSpacing(context) *
-                  1.0 // reduced vertical padding on large screens
-            : Responsive.responsivePadding(context).vertical,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.brandBlue,
-        borderRadius: BorderRadius.circular(isDesktopTablet ? 12 : 16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.brandBlue.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Obx(() {
-        final isLoading = controller.isPointsLoading.value;
-        // Also treat as loading if data is default '0'/N/A AND we are arguably early in lifecycle
-        // But isPointsLoading should handle it.
-
-        return Column(
-          children: [
-            // Game Week Title at the top
-            isLoading
-                ? Shimmer.fromColors(
-                    baseColor: Colors.white.withOpacity(0.4),
-                    highlightColor: Colors.white.withOpacity(0.8),
-                    child: Container(
-                      width: 80,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  )
-                : controller.cachedCurrentWeek.value.isEmpty
-                ? Shimmer.fromColors(
-                    baseColor: Colors.white.withOpacity(0.4),
-                    highlightColor: Colors.white.withOpacity(0.8),
-                    child: Container(
-                      width: 80,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  )
-                : Text(
-                    controller.cachedCurrentWeek.value,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: Responsive.responsiveFontSize(
-                        context,
-                        mobile: 14,
-                        tablet: 15,
-                        desktop: 16,
-                      ),
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-            SizedBox(height: Responsive.responsiveSpacing(context)),
-
-            // Your Points, Weekly Rank, and Season Rank in a row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child:
-                      (isLoading || controller.cachedUserPoints.value == '--')
-                      ? _buildShimmerPointsItem(context, 'Your Points')
-                      : PointsGridItem(
-                          label: 'Your Points',
-                          value: controller.cachedUserPoints.value,
-                          isLarge: false,
-                        ),
-                ),
-                Expanded(
-                  child: (isLoading || controller.cachedUserRank.value == '--')
-                      ? _buildShimmerPointsItem(context, 'Weekly Rank')
-                      : PointsGridItem(
-                          label: 'Weekly Rank',
-                          value: controller.cachedUserRank.value,
-                          isLarge: false,
-                        ),
-                ),
-                Expanded(
-                  child:
-                      (isLoading ||
-                          controller.cachedUserSeasonRank.value == '--')
-                      ? _buildShimmerPointsItem(context, 'Season Rank')
-                      : PointsGridItem(
-                          label: 'Season Rank',
-                          value: controller.cachedUserSeasonRank.value,
-                          isLarge: false,
-                        ),
-                ),
-              ],
-            ),
-            SizedBox(height: Responsive.responsiveSpacing(context)),
-
-            // Divider line
-            Container(
-              height: 1,
-              color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
-            ),
-            SizedBox(height: Responsive.responsiveSpacing(context)),
-
-            // Centered action buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ActionButton(
-                  text: 'Invite',
-                  icon: Icons.share,
-                  onTap: () => _sharePoints(),
-                  textColor: AppTheme.brandBlue,
-                ),
-                const SizedBox(width: 12),
-                ActionButton(
-                  text: 'View More',
-                  icon: Icons.arrow_forward,
-                  onTap: () => Get.toNamed('/points-analysis'),
-                  textColor: AppTheme.brandBlue,
-                ),
-              ],
-            ),
-          ],
-        );
-      }),
-    );
-  }
-
-  Widget _buildShimmerPointsItem(BuildContext context, String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Shimmer.fromColors(
-          baseColor: Colors.white.withOpacity(0.4),
-          highlightColor: Colors.white.withOpacity(0.8),
-          child: Container(
-            width: 40,
-            height: 24,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
       ],
     );
   }

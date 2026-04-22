@@ -43,11 +43,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   final RxBool isTeamLoading = true.obs; // Synchronize team state
   final RxBool isWeekLoading = false.obs;
 
-  // Cached data
+  // High-Scale Cached Data (Stability-First)
   final RxString cachedUserPoints = '--'.obs;
   final RxString cachedUserRank = '--'.obs;
   final RxString cachedUserSeasonRank = '--'.obs;
-  final RxString cachedCurrentWeek = ''.obs;
   final RxMap<String, dynamic> cachedTeamConfig = <String, dynamic>{}.obs;
 
   // Reactive state
@@ -86,8 +85,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   String get userPoints => cachedUserPoints.value;
   String get userRank => cachedUserRank.value;
   String get userSeasonRank => cachedUserSeasonRank.value;
-  String get currentWeek => cachedCurrentWeek.value;
   String get userDisplayName => _getUserDisplayName();
+
+  // Single Source of Truth for Gameweek
+  RxInt get currentGameweek => _unifiedService?.currentGameweek ?? 0.obs;
+  String get currentWeek => currentGameweek.value > 0 ? 'Week ${currentGameweek.value}' : '';
 
   @override
   void onInit() {
@@ -172,75 +174,88 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       }
       _unifiedService = Get.find<UnifiedPointsService>();
 
-      // Bind Points
-      // Sync initial value first
-      if (_unifiedService!.currentUserPoints.value != null) {
-        final pts = _calculateUserPoints();
-        if (pts != null) cachedUserPoints.value = pts;
-
-        final rank = _calculateUserRank();
-        if (rank != null) cachedUserRank.value = rank;
-
-        final sRank = _calculateUserSeasonRank();
-        if (sRank != null) cachedUserSeasonRank.value = sRank;
-      }
+      // Bind Points (Silent initial sync)
+      _updateCachedValues();
 
       ever(_unifiedService!.currentUserPoints, (points) {
         if (points != null) {
           _updateCachedValues();
         }
       });
-
       ever(_unifiedService!.isLoading, (loading) {
         if (!loading) {
           _updateCachedValues();
         }
       });
+      // Sync initial data values immediately (Data-First)
+      _updateCachedValues(force: true);
 
-      // Bind Gameweek
-      // Sync initial value first
-      if (_unifiedService!.currentGameweek.value > 0) {
-        cachedCurrentWeek.value =
-            'Week ${_unifiedService!.currentGameweek.value}';
-      }
-
-      // Update Week AND Rank when gameweek changes
+      // Persistence Worker: Save Gameweek to storage whenever it changes (Silent)
       ever(_unifiedService!.currentGameweek, (gw) {
-        cachedCurrentWeek.value = 'Week $gw';
-        // Update rank on gameweek change
-        final newRank = _calculateUserRank();
-        if (newRank != null) cachedUserRank.value = newRank;
+        if (gw > 0) {
+          _storage.write('cached_current_week_int', gw);
+          _updateCachedValues(); // Re-sync ranks if week changed
+        }
       });
 
       // Update rank on rankings update
       ever(_unifiedService!.gameweekRankings, (_) {
-        final newRank = _calculateUserRank();
-        if (newRank != null) cachedUserRank.value = newRank;
+        _updateCachedValues(); // Use centralized stability logic
       });
     } catch (e) {
       print('[ERROR] HomeController: Failed to setup unified bindings: $e');
     }
   }
 
-  /// Update cached values
+  /// Update cached values with  stability logic
   void _updateCachedValues({bool force = false}) {
-    final pts = _calculateUserPoints();
-    if (pts != null) cachedUserPoints.value = pts;
+    // Stability Check: Is the service currently in a final state?
+    final bool isServiceFinal = _unifiedService != null && !_unifiedService!.isLoading.value;
 
-    final rank = _calculateUserRank();
-    if (rank != null) cachedUserRank.value = rank;
+    // 1. Points Stability
+    final String? newPoints = _calculateUserPoints();
+    if (newPoints != null && newPoints != '--') {
+      // If we have points and the new ones are 'Pending', only accept if service is final
+      final bool isStable = newPoints != 'Pending' || isServiceFinal || cachedUserPoints.value == '--';
+      if (isStable) {
+        cachedUserPoints.value = newPoints;
+      }
+    }
 
-    final sRank = _calculateUserSeasonRank();
-    if (sRank != null) cachedUserSeasonRank.value = sRank;
+    // 2. Weekly Rank Stability
+    final String? newRank = _calculateUserRank();
+    if (newRank != null && newRank != 'Pending') {
+      // Numerical stability for rank (e.g. don't flip back to 'Pending' if we already have '10th')
+      cachedUserRank.value = newRank;
+    } else if (newRank == 'Pending') {
+      // Only set Pending if we have absolutely no previous numeric rank OR if service is final
+      if (cachedUserRank.value == '--' || cachedUserRank.value == 'Pending' || isServiceFinal) {
+        cachedUserRank.value = 'Pending';
+      }
+    }
 
-    // Loading state update
-    if (!_isReinitializing &&
-        ((pts != null && rank != null && sRank != null) || force)) {
-      isPointsLoading.value = false;
+    // 3. Season Rank Stability
+    final String? newSeasonRank = _calculateUserSeasonRank();
+    if (newSeasonRank != null && newSeasonRank != 'Pending') {
+      cachedUserSeasonRank.value = newSeasonRank;
+    } else if (newSeasonRank == 'Pending') {
+      if (cachedUserSeasonRank.value == '--' || cachedUserSeasonRank.value == 'Pending' || isServiceFinal) {
+        cachedUserSeasonRank.value = 'Pending';
+      }
+    }
 
-      // Save user ID
+    // Never Go Backwards: Once loading is resolved, it stays resolved.
+    // We only resolve if we have minimal valid data OR forced.
+    if (!_isReinitializing) {
+      final bool hasData = cachedUserPoints.value != '--' || force;
+      if (hasData && isPointsLoading.value) {
+        isPointsLoading.value = false;
+        print('[SUCCESS] HomeController: Points loading resolved silently');
+      }
+
+      // Silent storage of valid UID
       final currentUser = _authService?.currentUser;
-      if (currentUser != null) {
+      if (currentUser != null && _storage.read('cached_user_id') == null) {
         _storage.write('cached_user_id', currentUser.uid);
       }
     }
@@ -450,11 +465,15 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       );
 
       final cachedUserId = _storage.read('cached_user_id');
-      if (cachedUserId != null && cachedUserId != currentUser.uid) {
-        print(
-          '[WARNING] HomeController: Cached data belongs to another user ($cachedUserId), skipping restoration',
-        );
-        return;
+      if (cachedUserId != null) {
+        _lastUserId = cachedUserId.toString();
+
+        if (cachedUserId != currentUser.uid) {
+          print(
+            '[WARNING] HomeController: Cached data belongs to another user ($cachedUserId), skipping restoration',
+          );
+          return;
+        }
       }
 
       // Restore cached points
@@ -480,18 +499,26 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         );
       }
 
-      // Restore cached week
-      final cachedWeek = _storage.read('cached_current_week');
-      if (cachedWeek != null && cachedWeek.toString().isNotEmpty) {
-        cachedCurrentWeek.value = cachedWeek.toString();
-        print('[INFO] HomeController: Restored cached week: $cachedWeek');
-      }
+      // Restore cached week directly into persistence storage if needed
+      // Note: We don't update cachedCurrentWeek here as it's been removed.
+      // UnifiedPointsService handles its own cache restoration.
 
       // Restore cached team config
       final cachedTeam = _storage.read('cached_team_config');
       if (cachedTeam != null && cachedTeam is Map) {
         cachedTeamConfig.value = Map<String, dynamic>.from(cachedTeam);
         print('[INFO] HomeController: Restored cached team config');
+      }
+
+      // Silent Cache Restoration: Resolve loading immediately if we have valid points
+      final bool hasPoints = cachedUserPoints.value != '--' && cachedUserPoints.value != '0';
+      final bool hasRank = cachedUserRank.value != '--' && cachedUserRank.value != 'Pending';
+
+      if (hasPoints || hasRank) {
+        isPointsLoading.value = false;
+        print(
+          '[INFO] HomeController: Points loading resolved via cache (Pts: $hasPoints, Rank: $hasRank)',
+        );
       }
 
       print('[SUCCESS] HomeController: Cached data restored safely');
@@ -501,8 +528,8 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'Pending';
       cachedUserSeasonRank.value = 'Pending';
-      cachedCurrentWeek.value = 'Week 1';
       cachedTeamConfig.clear();
+      isPointsLoading.value = true;
     }
   }
 
@@ -524,7 +551,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'Pending';
       cachedUserSeasonRank.value = 'Pending';
-      cachedCurrentWeek.value = 'Week 1';
     }
   }
 
@@ -543,7 +569,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
       final criticalTasks = [
         _refreshPointsImmediately(),
-        _refreshWeekImmediately(),
         if (_unifiedService != null) _unifiedService!.forceRefreshData(),
       ];
 
@@ -628,21 +653,17 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         if (pointsController != null) Future(() => pointsController.onInit()),
       ]);
 
-      // Calculate and update points immediately
-      final newPoints = _calculateUserPoints();
-      if (newPoints != null) {
-        cachedUserPoints.value = newPoints;
-        _storage.write('cached_user_points', newPoints);
-        // Force UI update
-        cachedUserPoints.refresh();
-        print(
-          '[SUCCESS] HomeController: Points refreshed immediately: $newPoints',
-        );
-      } else {
-        print(
-          '[INFO] HomeController: Points data not ready, keeping cached value',
-        );
+      // Trigger centralized update logic to apply stability checks (Never Go Backwards)
+      _updateCachedValues();
+      
+      // Update storage with whatever won the stability check
+      if (cachedUserPoints.value != '--' && cachedUserPoints.value != 'Pending') {
+        _storage.write('cached_user_points', cachedUserPoints.value);
       }
+      
+      print(
+        '[SUCCESS] HomeController: Points refreshed immediately: ${cachedUserPoints.value}',
+      );
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh points immediately: $e');
       rethrow;
@@ -656,13 +677,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         // Use force refresh to ensure we get actual data
         await _triggerSmartRefresh(reason: 'background_points_refresh');
 
-        final newPoints = _calculateUserPoints();
-        if (newPoints != null && newPoints != cachedUserPoints.value) {
-          cachedUserPoints.value = newPoints;
-          _storage.write('cached_user_points', newPoints);
-          print(
-            '[INFO] HomeController: User points updated silently: $newPoints',
-          );
+        // Trigger centralized update logic to apply stability checks (Keep numeric data)
+        _updateCachedValues();
+        
+        if (cachedUserPoints.value != '--' && cachedUserPoints.value != 'Pending') {
+          _storage.write('cached_user_points', cachedUserPoints.value);
         }
       } // Close the _unifiedService check
     } catch (e) {
@@ -675,18 +694,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     try {
       print('[INFO] HomeController: Refreshing rank immediately...');
 
-      final newRank = _calculateUserRank();
-      if (newRank != null) {
-        cachedUserRank.value = newRank;
-        _storage.write('cached_user_rank', newRank);
-        // Force UI update
-        cachedUserRank.refresh();
-        print('[SUCCESS] HomeController: Rank refreshed immediately: $newRank');
-      } else {
-        print(
-          '[INFO] HomeController: Rank data not ready, keeping cached value',
-        );
+      // Trigger centralized update logic to apply stability checks (Never Go Backwards)
+      _updateCachedValues();
+      
+      if (cachedUserRank.value != '--' && cachedUserRank.value != 'Pending') {
+        _storage.write('cached_user_rank', cachedUserRank.value);
       }
+
+      print('[SUCCESS] HomeController: Rank refreshed immediately: ${cachedUserRank.value}');
     } catch (e) {
       print('[ERROR] HomeController: Failed to refresh rank immediately: $e');
       rethrow;
@@ -702,11 +717,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
           await _triggerSmartRefresh(reason: 'background_rank_refresh');
         }
 
-        final newRank = _calculateUserRank();
-        if (newRank != null && newRank != cachedUserRank.value) {
-          cachedUserRank.value = newRank;
-          _storage.write('cached_user_rank', newRank);
-          print('[INFO] HomeController: User rank updated silently: $newRank');
+        // Trigger centralized update logic to apply stability checks
+        _updateCachedValues();
+        
+        if (cachedUserRank.value != '--' && cachedUserRank.value != 'Pending') {
+          _storage.write('cached_user_rank', cachedUserRank.value);
         }
 
         final newSeasonRank = _calculateUserSeasonRank();
@@ -724,39 +739,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// Refresh week
+  /// Refresh week (Handled by UnifiedPointsService stream)
   Future<void> _refreshWeekImmediately() async {
-    try {
-      print('[INFO] HomeController: Refreshing week immediately...');
-      final newWeek = await _calculateCurrentWeek();
-      cachedCurrentWeek.value = newWeek;
-      _storage.write('cached_current_week', newWeek);
-      cachedCurrentWeek.refresh();
-      print('[SUCCESS] HomeController: Week refreshed immediately: $newWeek');
-    } catch (e) {
-      print('[ERROR] HomeController: Failed to refresh week immediately: $e');
-      cachedCurrentWeek.value = 'Week 1';
-    }
+    // Week is now reactive via UnifiedPointsService stream
   }
 
-  /// Background week refresh
+  /// Background week refresh (Handled by UnifiedPointsService stream)
   Future<void> _refreshWeekInBackground() async {
-    try {
-      if (_unifiedService != null) {
-        if (_shouldForceRefresh && cachedCurrentWeek.value == 'Week 1') {
-          await _triggerSmartRefresh(reason: 'background_week_refresh');
-        }
-
-        final newWeek = await _calculateCurrentWeek();
-        if (newWeek != cachedCurrentWeek.value) {
-          cachedCurrentWeek.value = newWeek;
-          _storage.write('cached_current_week', newWeek);
-          print('[INFO] HomeController: Week updated silently: $newWeek');
-        }
-      }
-    } catch (e) {
-      print('[ERROR] HomeController: Failed to refresh week: $e');
-    }
+    // Week is now reactive via UnifiedPointsService stream
   }
 
   /// Background team config refresh
@@ -839,22 +829,31 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         '[INFO] HomeController: Reinitializing for new user ($currentUid)...',
       );
 
-      // Clear all cached data first
-      clearAllCachedData();
+      final currentUser = _authService?.currentUser;
+      final bool isSameUser = currentUser?.uid == _lastUserId;
 
-      // Store the new user ID AFTER clearing, so it's not wiped by clearAllCachedData()
-      _lastUserId = currentUid;
+      if (!isSameUser) {
+        print('[INFO] HomeController: New user detected, resetting cache...');
+        // Restore default values ONLY for new users to prevent flickering
+        cachedUserPoints.value = '--';
+        cachedUserRank.value = 'Pending';
+        cachedUserSeasonRank.value = 'Pending';
+        cachedTeamConfig.clear();
+        
+        // Ensure loading states are active for the new user
+        isPointsLoading.value = true;
+        isTeamLoading.value = true;
+      } else {
+        print('[INFO] HomeController: Same user detected, performing silent refresh...');
+        // Zero-Reload model: Keep isPointsLoading = false if we already have data
+        final bool hasCachedData = cachedUserPoints.value != '--' && cachedUserRank.value != 'Pending';
+        if (!hasCachedData) {
+          isPointsLoading.value = true;
+        }
+      }
 
-      // Restore default values with proper format
-      cachedUserPoints.value = '--';
-      cachedUserRank.value = 'Pending';
-      cachedUserSeasonRank.value = 'Pending';
-      cachedCurrentWeek.value = ''; // Set to empty to show loading state
-      cachedTeamConfig.clear();
-
-      // Ensure loading states are active for the new user
-      isPointsLoading.value = true;
-      isTeamLoading.value = true;
+      // Store the new user ID AFTER clearing
+      _lastUserId = currentUser?.uid;
 
       //  Load team state synchronously before showing UI
       await _loadTeamStateSynchronously();
@@ -986,7 +985,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       cachedUserPoints.value = '0';
       cachedUserRank.value = 'Pending';
       cachedUserSeasonRank.value = 'Pending';
-      cachedCurrentWeek.value = 'Week 1'; // Fixed: proper format
       cachedTeamConfig.clear();
 
       // Reset loading states to show shimmers refresh
@@ -997,7 +995,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       _storage.remove('cached_user_points');
       _storage.remove('cached_user_rank');
       _storage.remove('cached_user_season_rank');
-      _storage.remove('cached_current_week');
+      _storage.remove('cached_current_week'); // Cleanup old string key
+      _storage.remove('cached_current_week_int');
+      _storage.remove('cached_current_season');
+      _storage.remove('cached_max_results_week');
       _storage.remove('cached_team_config');
       _storage.remove('cached_user_id');
 

@@ -10,6 +10,7 @@ import '../../theme/theme.dart';
 import '../../utils/network_config.dart';
 import 'home_widgets.dart';
 import '../../services/toast_service.dart';
+import 'points_card_widget.dart';
 
 /// Right sidebar for tablet/desktop home screen
 /// Contains: Prediction banner, Upcoming fixtures, Quick actions
@@ -59,11 +60,7 @@ class HomeRightSidebar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Points/Invite section (moved from center on desktop)
-              if (Get.isRegistered<HomeController>())
-                GetBuilder<HomeController>(
-                  builder: (controller) =>
-                      _buildPointsInviteSection(context, controller),
-                ),
+              const PointsCardWidget(isSidebar: true),
               if (Get.isRegistered<HomeController>())
                 const SizedBox(height: 16),
 
@@ -964,177 +961,6 @@ class HomeRightSidebar extends StatelessWidget {
         return Colors.amber;
       default:
         return Colors.purple;
-    }
-  }
-
-  /// Build points/invite section (moved from center on desktop)
-  Widget _buildPointsInviteSection(
-    BuildContext context,
-    HomeController controller,
-  ) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.brandBlue,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.brandBlue.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Obx(() {
-        final isLoading = controller.isPointsLoading.value;
-        return Column(
-          children: [
-            // Game Week Title at the top
-            isLoading
-                ? Shimmer.fromColors(
-                    baseColor: Colors.white.withOpacity(0.4),
-                    highlightColor: Colors.white.withOpacity(0.8),
-                    child: Container(
-                      width: 80,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  )
-                : Text(
-                    controller.cachedCurrentWeek.value.isNotEmpty
-                        ? controller.cachedCurrentWeek.value
-                        : 'Week 1',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-            const SizedBox(height: 12),
-
-            // Your Points, Weekly Rank, and Season Rank in a row
-            Row(
-              children: [
-                Expanded(
-                  child: isLoading
-                      ? _buildShimmerPointsItem(context, 'Your Points')
-                      : PointsGridItem(
-                          label: 'Your Points',
-                          value: controller.cachedUserPoints.value.isNotEmpty
-                              ? controller.cachedUserPoints.value
-                              : '0',
-                          isLarge: false,
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: isLoading
-                      ? _buildShimmerPointsItem(context, 'Weekly')
-                      : PointsGridItem(
-                          label: 'Weekly',
-                          value: controller.cachedUserRank.value.isNotEmpty
-                              ? controller.cachedUserRank.value
-                              : 'Pending',
-                          isLarge: false,
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: isLoading
-                      ? _buildShimmerPointsItem(context, 'Season')
-                      : PointsGridItem(
-                          label: 'Season',
-                          value:
-                              controller.cachedUserSeasonRank.value.isNotEmpty
-                              ? controller.cachedUserSeasonRank.value
-                              : 'Pending',
-                          isLarge: false,
-                        ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Divider line
-            Container(
-              height: 1,
-              color: Theme.of(context).colorScheme.surface.withOpacity(0.3),
-            ),
-            const SizedBox(height: 12),
-
-            // Centered action buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: ActionButton(
-                    text: 'Invite',
-                    icon: Icons.share,
-                    onTap: () => _sharePoints(),
-                    textColor: AppTheme.brandBlue,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ActionButton(
-                    text: 'View More',
-                    icon: Icons.arrow_forward,
-                    onTap: () => Get.toNamed('/points-analysis'),
-                    textColor: AppTheme.brandBlue,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      }),
-    );
-  }
-
-  Widget _buildShimmerPointsItem(BuildContext context, String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.white.withOpacity(0.8),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Shimmer.fromColors(
-          baseColor: Colors.white.withOpacity(0.4),
-          highlightColor: Colors.white.withOpacity(0.8),
-          child: Container(
-            width: 40,
-            height: 24,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Share points functionality
-  void _sharePoints() async {
-    try {
-      if (Get.isRegistered<HomeService>()) {
-        final homeService = Get.find<HomeService>();
-        await homeService.sharePointsInvite();
-      } else {
-        ToastService.showError('Service not available.');
-      }
-    } catch (e) {
-      ToastService.showError('Couldn\'t share the invite. Try again.');
     }
   }
 }

@@ -245,46 +245,57 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _buildCenterStats(BuildContext context, HomeController controller) {
     return Obx(() {
-      final isLoading = controller.isPointsLoading.value;
-      if (isLoading) {
-        return Shimmer.fromColors(
-          baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
-          highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildShimmerStatItem(context),
-              _buildDivider(context),
-              _buildShimmerStatItem(context),
-              _buildDivider(context),
-              _buildShimmerStatItem(context),
-            ],
-          ),
-        );
-      }
+      // Direct Reactive Path: Use controller.currentGameweek.value to ensure instant UI updates
+      final gw = controller.currentGameweek.value;
+      final week = gw > 0 ? 'Week $gw' : '';
+      final weekNumber = week.split(' ').last;
+      
+      final points = controller.cachedUserPoints.value;
+      final rank = controller.cachedUserRank.value;
+
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildStatItem(
-            context,
-            controller.cachedCurrentWeek.value,
-            'GW status',
-            Icons.calendar_today,
-          ),
+          // Week
+          week.isEmpty
+              ? Shimmer.fromColors(
+                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  child: _buildShimmerStatItem(context),
+                )
+              : _buildStatItem(
+                  context,
+                  weekNumber,
+                  'Week',
+                ),
           _buildDivider(context),
-          _buildStatItem(
-            context,
-            controller.cachedUserPoints.value,
-            'Points',
-            Icons.stars,
-          ),
+          
+          // Points
+          points == '--'
+              ? Shimmer.fromColors(
+                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  child: _buildShimmerStatItem(context),
+                )
+              : _buildStatItem(
+                  context,
+                  points,
+                  'Points',
+                ),
           _buildDivider(context),
-          _buildStatItem(
-            context,
-            controller.cachedUserRank.value,
-            'Rank',
-            Icons.leaderboard,
-          ),
+          
+          // Rank
+          rank == '--'
+              ? Shimmer.fromColors(
+                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  child: _buildShimmerStatItem(context),
+                )
+              : _buildStatItem(
+                  context,
+                  rank,
+                  'Rank',
+                ),
         ],
       );
     });
@@ -323,7 +334,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     BuildContext context,
     String value,
     String label,
-    IconData icon,
+   
   ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -333,7 +344,6 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: AppTheme.accentColor),
               const SizedBox(width: 4),
               Text(
                 value,
