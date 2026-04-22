@@ -12,11 +12,11 @@ import '../home/home_screen.dart';
 import '../fantasy_team/team_management_screen.dart';
 import '../referral/referral_stats_screen.dart';
 import '../profile/profile_screen.dart';
-import '../../utils/network_config.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/main_app_bar.dart';
 import '../../services/auth_service.dart';
 import '../../routes/app_router.dart';
+import '../../services/app_launch_service.dart';
+
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;
@@ -46,6 +46,11 @@ class _MainScreenState extends State<MainScreen> {
 
     // Trigger immediate data refresh when user lands on main screen (after login)
     _triggerImmediateDataRefresh();
+
+    // Mark app as ready for upgrader dialog now that we are on a stable screen
+    if (Get.isRegistered<AppLaunchService>()) {
+      Get.find<AppLaunchService>().setAppReady();
+    }
   }
 
   /// Calculate responsive sidebar width based on screen size

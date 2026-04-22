@@ -8,6 +8,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -557,6 +558,9 @@ class MyApp extends StatelessWidget {
     messages: ProfessionalUpgraderMessages(),
   );
 
+  // GlobalKey to persist Upgrader state across theme changes
+  static final upgraderKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     // Initial theme setup (SettingsController.themeMode will update via Get.changeThemeMode)
@@ -587,17 +591,48 @@ class MyApp extends StatelessWidget {
       ],
       builder: (context, child) {
         if (kIsWeb) return child!;
-        return UpgradeAlert(
-          upgrader: upgrader,
-          navigatorKey: Get.key,
-          showLater: true,
-          showIgnore: false,
-          showReleaseNotes: false,
-          showPrompt: false,
-          barrierDismissible: true,
-          dialogStyle: Platform.isIOS ? UpgradeDialogStyle.cupertino : UpgradeDialogStyle.material,
-          child: child,
-        );
+        
+        // Wrap with Obx to react to app readiness
+        return Obx(() {
+          final isReady = Get.find<AppLaunchService>().isAppReadyForUpgrader.value;
+          
+          if (!isReady) return child!;
+
+          return Theme(
+            data: Theme.of(context).copyWith(
+              dialogTheme: DialogThemeData(
+                titleTextStyle: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.getPrimaryColor(context),
+                ),
+                contentTextStyle: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: AppTheme.getOnSurfaceVariantColor(context),
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              textButtonTheme: TextButtonThemeData(
+                style: TextButton.styleFrom(
+                  textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                  foregroundColor: Theme.of(context).colorScheme.secondary,
+                ),
+              ),
+            ),
+            child: UpgradeAlert(
+              key: MyApp.upgraderKey,
+              upgrader: MyApp.upgrader,
+              navigatorKey: Get.key,
+              showLater: true,
+              showIgnore: false,
+              showReleaseNotes: false,
+              showPrompt: false,
+              barrierDismissible: true,
+              dialogStyle: Platform.isIOS ? UpgradeDialogStyle.cupertino : UpgradeDialogStyle.material,
+              child: child,
+            ),
+          );
+        });
       },
     );
   }

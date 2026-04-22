@@ -18,6 +18,7 @@ import '../../services/toast_service.dart';
 import '../../utils/responsive.dart';
 import '../../routes/app_router.dart';
 import '../../services/deep_link_service.dart';
+import '../../services/app_launch_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool isDialog;
@@ -67,6 +68,11 @@ class _LoginScreenState extends State<LoginScreen> {
       Get.lazyPut(() => ReferralController());
     }
     _referralController = Get.find<ReferralController>();
+
+    // Mark app as ready for upgrader dialog
+    if (Get.isRegistered<AppLaunchService>()) {
+      Get.find<AppLaunchService>().setAppReady();
+    }
   }
 
   void _startResendCooldown() {

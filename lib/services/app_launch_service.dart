@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart'; // Add kIsWeb
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -13,6 +14,7 @@ class AppLaunchService extends GetxController {
 
   final RxBool isFirstLaunch = true.obs;
   final RxBool hasCompletedOnboarding = false.obs;
+  final RxBool isAppReadyForUpgrader = false.obs;
 
   @override
   void onInit() {
@@ -46,6 +48,18 @@ class AppLaunchService extends GetxController {
     hasCompletedOnboarding.value = true;
     _box.write(hasCompletedOnboardingKey, true);
     print('Onboarding marked as complete');
+  }
+
+  /// Mark the app as ready for update checks
+  void setAppReady() {
+    if (!isAppReadyForUpgrader.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!isAppReadyForUpgrader.value) {
+          isAppReadyForUpgrader.value = true;
+          print('App marked as ready for upgrader');
+        }
+      });
+    }
   }
 
   /// Resets the app to first launch state (useful for testing)
