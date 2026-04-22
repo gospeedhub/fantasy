@@ -175,6 +175,8 @@ class AwardsManagementController extends GetxController {
   }) async {
     try {
       isLoadingWinners.value = true;
+      isWinnerFinalized.value = false;
+      weeklyWinners.clear();
       final targetGameweek = gameweek ?? selectedGameweek.value;
 
       if (targetGameweek == 0) {

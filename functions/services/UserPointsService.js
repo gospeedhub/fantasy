@@ -1632,11 +1632,11 @@ class UserPointsService {
       const teamDoc = await this.db.collection("userTeams").doc(userId).get();
       if (teamDoc.exists) {
         const teamData = teamDoc.data();
-        return teamData.teamName || "Unknown Team";
+        return teamData.teamName || "No Team";
       }
-      return "Unknown Team";
+      return "No Team";
     } catch (error) {
-      return "Unknown Team";
+      return "No Team";
     }
   }
 

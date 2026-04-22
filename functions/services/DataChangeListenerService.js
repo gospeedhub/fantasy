@@ -782,7 +782,7 @@ class DataChangeListenerService {
 
       const deletedTeamRecord = {
         userId: teamData.userId,
-        teamName: teamData.teamName || "Unknown Team",
+        teamName: teamData.teamName || "No Team",
         teamData: teamData, // Store full data for potential rollback/reference
         status: "pending",
         deletedAt: FieldValue.serverTimestamp(),

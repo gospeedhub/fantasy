@@ -1052,7 +1052,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
-                        vertical: 6,
+                        vertical: 2,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -1060,6 +1060,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                         border: Border.all(color: Colors.grey[300]!),
                       ),
                       child: DropdownButton<int>(
+                        isDense: true,
                         value: controller.selectedGameweek.value == 0
                             ? null
                             : controller.selectedGameweek.value,
@@ -1278,7 +1279,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'Users who correctly predicted the PL champion (Top 3 randomly selected from ties)',
+            'Users who correctly predicted the Premier League champion.',
             style: TextStyle(fontSize: 13, color: Colors.grey[600]),
           ),
           const SizedBox(height: 16),
@@ -1489,16 +1490,11 @@ class _AwardsListScreenState extends State<AwardsListScreen>
             // ── No winner yet — single button, champion auto-detected ────
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Click below to auto-detect the Premier League champion from '
+                    'Click below to detect the Premier League champion from '
                     'standings and find who predicted it correctly.',
                     style: TextStyle(
                       fontSize: 13,
@@ -1507,8 +1503,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
+                   Align(
+                    alignment: Alignment.centerLeft,
                     child: ElevatedButton.icon(
                       onPressed: isTriggering
                           ? null
@@ -1532,7 +1528,10 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.purple[700],
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 24,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -1795,7 +1794,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
         const SizedBox(height: 4),
         Text(
           controller.winnersType.value == 'season'
-              ? 'Top 3 users currently leading the seasonal rankings. This will be frozen once the season is officially finalized.'
+              ? 'Top 3 users currently leading the seasonal rankings.'
               : 'Real-time leaders for Week ${controller.selectedGameweek.value}. These rankings may change until the week is finalized.',
           style: TextStyle(fontSize: 13, color: Colors.grey[600]),
         ),

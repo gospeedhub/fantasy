@@ -166,7 +166,7 @@ class AwardsAdminService extends GetxService {
           'userId': winnerData['userId'] ?? '',
           'displayName': winnerData['displayName'] ?? 'Unknown User',
           'teamName': winnerData['teamName'] ?? 'No Team',
-          'points': ((winnerData['totalPoints'] as num?) ?? 0).toInt(),
+          'points': ((winnerData['gameweekPoints'] ?? winnerData['totalPoints'] ?? winnerData['points']) as num? ?? 0).toInt(),
           'rank': winnerData['rank'] ?? 1,
           'gameweek': data['gameweek'] ?? gameweek,
           'season': data['originalSeason'] ?? season,
@@ -191,8 +191,8 @@ class AwardsAdminService extends GetxService {
 
       final contenders = standings.cast<Map<String, dynamic>>().toList();
       contenders.sort((a, b) {
-        int ptsA = ((a['totalPoints'] ?? a['points']) as num? ?? 0).toInt();
-        int ptsB = ((b['totalPoints'] ?? b['points']) as num? ?? 0).toInt();
+        int ptsA = ((a['gameweekPoints'] ?? a['totalPoints'] ?? a['points']) as num? ?? 0).toInt();
+        int ptsB = ((b['gameweekPoints'] ?? b['totalPoints'] ?? b['points']) as num? ?? 0).toInt();
         return ptsB.compareTo(ptsA);
       });
 
@@ -205,7 +205,7 @@ class AwardsAdminService extends GetxService {
           'userId': (r['userId'] as String? ?? '').trim(),
           'displayName': r['userDisplayName'] ?? r['displayName'] ?? 'Unknown User',
           'teamName': r['teamName'] ?? 'No Team',
-          'points': ((r['totalPoints'] ?? r['points']) as num? ?? 0).toInt(),
+          'points': ((r['gameweekPoints'] ?? r['totalPoints'] ?? r['points']) as num? ?? 0).toInt(),
           'rank': r['rank'] ?? (i + 1),
           'gameweek': gameweek,
           'season': season,

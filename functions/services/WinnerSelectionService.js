@@ -30,8 +30,12 @@ class WinnerSelectionService {
   _selectTopWinners(standings, count = 3, pointKey = "totalPoints") {
     if (!standings || standings.length === 0) return [];
 
-    // Sort standings by points descending first
-    const sortedStandings = [...standings].sort((a, b) => (b[pointKey] || 0) - (a[pointKey] || 0));
+    // Sort standings by points descending first. Support multiple point keys for resiliency.
+    const sortedStandings = [...standings].sort((a, b) => {
+      const ptsA = a.gameweekPoints ?? a.totalPoints ?? a.points ?? 0;
+      const ptsB = b.gameweekPoints ?? b.totalPoints ?? b.points ?? 0;
+      return ptsB - ptsA;
+    });
 
     // Group by points
     const groups = [];
@@ -39,7 +43,7 @@ class WinnerSelectionService {
     let currentPoints = -1;
 
     for (const entry of sortedStandings) {
-      const pts = entry[pointKey] ?? 0;
+      const pts = entry.gameweekPoints ?? entry.totalPoints ?? entry.points ?? 0;
       if (pts !== currentPoints) {
         if (currentGroup.length > 0) groups.push(currentGroup);
         currentGroup = [entry];
@@ -73,17 +77,19 @@ class WinnerSelectionService {
      * Ensures displayName and teamName are accurate and up-to-date.
      */
   async _enrichWinners(winners) {
-    for (const winner of winners) {
+    await Promise.all(winners.map(async (winner) => {
       try {
-        // 1. Fetch live Display Name from 'users' collection
-        const userDoc = await this.db.collection("users").doc(winner.userId).get();
+        // Fetch user and team data in parallel for each winner
+        const [userDoc, teamSnap] = await Promise.all([
+          this.db.collection("users").doc(winner.userId).get(),
+          this.db.collection("userTeams").where("userId", "==", winner.userId).limit(1).get(),
+        ]);
+
         if (userDoc.exists) {
           const userData = userDoc.data();
           winner.displayName = userData.displayName || userData.name || winner.displayName || "Unknown Player";
         }
 
-        // 2. Fetch live Team Name from 'userTeams' collection
-        const teamSnap = await this.db.collection("userTeams").where("userId", "==", winner.userId).limit(1).get();
         if (!teamSnap.empty) {
           winner.teamName = teamSnap.docs[0].data().teamName || "No Team";
         } else {
@@ -92,7 +98,7 @@ class WinnerSelectionService {
       } catch (e) {
         console.error(`[WINNER ENRICHMENT] Error for user ${winner.userId}:`, e.message);
       }
-    }
+    }));
     return winners;
   }
 
@@ -142,7 +148,7 @@ class WinnerSelectionService {
           userId: w.userId,
           displayName: w.displayName,
           teamName: w.teamName,
-          totalPoints: w.totalPoints || 0,
+          totalPoints: w.gameweekPoints ?? w.totalPoints ?? w.points ?? 0,
           rank: w.rank,
           tieBreakerUsed: "random_shuffle",
         })),
@@ -203,7 +209,7 @@ class WinnerSelectionService {
           userId: w.userId,
           displayName: w.displayName,
           teamName: w.teamName,
-          totalPoints: w.totalSeasonPoints || w.totalPoints || 0,
+          totalPoints: w.totalSeasonPoints ?? w.totalPoints ?? w.points ?? 0,
           rank: w.rank,
           tieBreakerUsed: "random_shuffle",
         })),
@@ -246,7 +252,7 @@ class WinnerSelectionService {
       const championDoc = standingsSnap.docs[0];
       const championData = championDoc.data();
       const actualWinnerTeamId = (championData.teamId || championDoc.id).toString();
-      const actualWinnerTeamName = championData.name || championData.teamName || "Unknown Team";
+      const actualWinnerTeamName = championData.name || championData.teamName || "No Team";
 
       console.log(`[PREDICTION WINNER] Champion: ${actualWinnerTeamName}`);
 
@@ -262,7 +268,7 @@ class WinnerSelectionService {
       const correctPredictors = snapshot.docs.map((doc) => ({
         userId: doc.data().userId || "",
         displayName: doc.data().displayName || doc.data().userDisplayName || "Unknown User",
-        teamName: doc.data().teamName || "Unknown Team",
+        teamName: doc.data().teamName || "No Team",
       }));
 
       // Shuffle all correct predictors (giving everyone equal chance, no "predicted earlier" metric)

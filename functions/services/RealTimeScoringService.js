@@ -1226,7 +1226,7 @@ class RealTimeScoringService {
       // Create team entry for standings
       const teamEntry = {
         userId: userId,
-        teamName: teamData.teamName || "Unknown Team",
+        teamName: teamData.teamName || "No Team",
         totalPoints: totalPoints,
         gameweek: gameweek,
         season: season,
@@ -1573,7 +1573,7 @@ class RealTimeScoringService {
 
       // Get user display name and team info
       let userDisplayName = "Unknown User";
-      let teamName = "Unknown Team";
+      let teamName = "No Team";
 
       try {
         const userDoc = await this.db.collection("users").doc(userId).get();
@@ -1585,7 +1585,7 @@ class RealTimeScoringService {
         const teamDoc = await this.db.collection("userTeams").doc(userId).get();
         if (teamDoc.exists) {
           const teamData = teamDoc.data();
-          teamName = teamData.teamName || "Unknown Team";
+          teamName = teamData.teamName || "No Team";
         }
       } catch (userError) {
         console.error(`[ERROR] Error fetching user/team data for ${userId}:`, userError);
