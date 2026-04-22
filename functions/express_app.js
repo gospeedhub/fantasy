@@ -444,6 +444,57 @@ app.post("/api/auth/register", registrationLimiter, authenticateUser, async (req
   }
 });
 
+// Get user profile data by UID
+app.get("/api/auth/user/:uid", authenticateUser, async (req, res) => {
+  try {
+    const { uid } = req.params;
+
+    // Check if Firebase is available
+    if (!db) {
+      return res.status(503).json({
+        error: "Service temporarily unavailable. Firebase not initialized.",
+      });
+    }
+
+    const userDoc = await db.collection("users").doc(uid).get();
+
+    if (!userDoc.exists) {
+      console.log(`[AUTH] User profile not found for UID: ${uid}`);
+      return res.status(404).json({
+        success: false,
+        error: "User profile not found",
+      });
+    }
+
+    const userData = userDoc.data();
+    
+    // Return sanitized user data
+    res.json({
+      success: true,
+      data: {
+        uid: userData.uid,
+        displayName: userData.displayName || userData.name,
+        email: userData.email,
+        photoURL: userData.photoURL,
+        inviteCode: userData.inviteCode,
+        totalPoints: userData.totalPoints || 0,
+        createdAt: userData.createdAt,
+        updatedAt: userData.updatedAt,
+        onboardingCompleted: userData.onboardingCompleted || false,
+        isSuspended: userData.isSuspended || false,
+        isBanned: userData.isBanned || false,
+      },
+      message: "User profile retrieved successfully",
+    });
+  } catch (error) {
+    console.error("Error fetching user profile:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to fetch user profile",
+    });
+  }
+});
+
 // Get referral bonus statistics
 app.get("/api/auth/referral-bonus-stats", authenticateUser, async (req, res) => {
   try {
@@ -927,9 +978,9 @@ app.post("/api/points/recalculate/:userId", authenticateUser, async (req, res) =
     const UserPointsService = require("./services/UserPointsService");
     const userPointsService = new UserPointsService();
 
-    // Force re-initialization from sources (this uses the improved getReferralPoints)
-    console.log(`[DATA RECOVERY] Recalculating all points sources for user ${userId}`);
-    await userPointsService.initializeUserPoints(userId);
+
+    console.log(`[DATA RECOVERY] Recalculating points for user ${userId}`);
+    await userPointsService.recalculateUserPoints(userId);
 
     res.status(200).json({
       message: "User points recalculated successfully",

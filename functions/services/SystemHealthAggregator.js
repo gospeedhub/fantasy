@@ -5,8 +5,7 @@ const CloudMonitoringService = require("./CloudMonitoringService");
 
 /**
  * SystemHealthAggregator
- * The "Intelligence Center" for the observability suite.
- * Aggregates app-level telemetry and native GCP metrics into a professional dashboard format.
+ * Aggregates application telemetry and native GCP metrics into a dashboard format.
  */
 class SystemHealthAggregator {
   constructor() {
@@ -18,59 +17,105 @@ class SystemHealthAggregator {
   }
 
   /**
-   * Run the full aggregation cycle
-   * Usually called by a cron job every 5-15 minutes
+   * Run the full aggregation cycle.
    */
   async runAggregation() {
     this.logger.info("Starting system health aggregation cycle...");
 
     try {
       const startTime = Date.now();
-      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+      const recentWindow = new Date(Date.now() - 15 * 60 * 1000); // 15-minute window for active health
 
-      // 1. Fetch App-Level Telemetry from Firestore with limit to prevent OOM
+      // 1. Fetch application telemetry logs
       const telemetrySnapshot = await this.db.collection("system_telemetry_logs")
-        .where("timestamp", ">=", oneHourAgo)
-        .orderBy("timestamp", "desc") // Ensure we get the latest events first
-        .limit(5000) // Safety boundary for high concurrency (1M users)
+        .where("timestamp", ">=", recentWindow)
+        .orderBy("timestamp", "desc")
+        .limit(5000)
         .get();
 
       const logs = telemetrySnapshot.docs.map(doc => doc.data());
-      const appMetrics = this.calculateAppStats(logs);
-
-      // 1b. Harvest Last 10 Errors (The "Truth Feed") from the ALREADY SORTED logs
-      const recentErrors = logs
-        .filter(l => l.isError)
-        .slice(0, 10)
-        .map(l => ({
-          path: l.path,
-          error: l.error || "Request failed",
-          timestamp: l.timestamp?.toDate?.()?.toISOString() || new Date().toISOString()
-        }));
-
-      // 2. Fetch Native GCP Metrics
-      const [invocations, memory, coldStarts, cpu] = await Promise.all([
+      
+      // 2. Fetch system metrics and native logs
+      const [invocations, memory, coldStarts, cpu, gcpMetrics, nativeErrors] = await Promise.all([
         CloudMonitoringService.getInvocationCounts(24),
         CloudMonitoringService.getMemoryUsage(),
         CloudMonitoringService.getColdStartTendency(),
-        CloudMonitoringService.getCpuUsage()
+        CloudMonitoringService.getCpuUsage(),
+        CloudMonitoringService.getGlobalExecutionSummary(0.25), // 15-minute summary
+        CloudMonitoringService.getRecentNativeErrors(20)
       ]);
 
-      // 3. Deep Dependencies Ping
+      const appMetrics = this.calculateAppStats(logs);
+      
+      // 3. Set metrics from available sources
+      let p50 = 0;
+      let p95 = 0;
+      let errorRate = 0;
+      const totalInvocations24h = invocations.totalCount;
+
+      if (gcpMetrics && gcpMetrics.dataPoints > 0) {
+        this.logger.info("SOURCE: Native GCP Metrics (High Accuracy)");
+        p50 = gcpMetrics.p50;
+        p95 = gcpMetrics.p95;
+        errorRate = gcpMetrics.errorRate;
+      } else {
+        this.logger.info("SOURCE: Sampled Telemetry Logs (Fallback)");
+        p50 = appMetrics.p50;
+        p95 = appMetrics.p95;
+        errorRate = appMetrics.errorRate;
+      }
+
+      this.logger.info(`FINAL METRICS | Latency: ${p50}ms (p50) / ${p95}ms (p95) | Error Rate: ${errorRate}%`);
+      this.logger.info(`TRAFFIC | 15m Tracker: ${gcpMetrics?.totalInvocations || "N/A"} | 24h Total: ${totalInvocations24h}`);
+
+      // 4. Extract and merge recent error logs
+      const applicationErrors = logs
+        .filter(l => l.isError)
+        .map(l => ({
+          source: "Application",
+          functionName: l.path || "API",
+          error: l.error || l.message || "Request failed",
+          timestamp: l.timestamp?.toDate?.()?.toISOString() || new Date(l.timestamp).toISOString()
+        }));
+
+      const nativeErrorLogs = (nativeErrors || []).map(l => ({
+        source: "Native (GCP)",
+        functionName: l.functionName,
+        error: l.message,
+        timestamp: new Date(l.timestamp).toISOString()
+      }));
+
+      // Combine and sort by newest first
+      const allRecentErrors = [...applicationErrors, ...nativeErrorLogs]
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        .slice(0, 25); // Keep top 25 for deep observation
+
+      // Log detailed error summary to console for observation
+      if (allRecentErrors.length > 0) {
+        this.logger.info(`--- RECENT ERRORS DETECTED (${allRecentErrors.length}) ---`);
+        allRecentErrors.forEach((err, idx) => {
+          this.logger.info(`[${idx + 1}] SOURCE: ${err.source} | FUNC: ${err.functionName} | ERROR: ${err.error.substring(0, 200)}`);
+        });
+        this.logger.info(`---------------------------------------`);
+      } else {
+        this.logger.info("No errors detected in the last 15 minutes.");
+      }
+
+      // 5. Check dependencies
       const dependencies = await this.checkDependencies();
 
-      // 4. Construct the Final "Truth"
-      const { status, message } = this.determineSystemHealth(appMetrics, dependencies);
+      // 6. Generate health summary
+      const { status, message } = this.determineSystemHealth({ p50, p95, errorRate }, dependencies);
       
       const healthSummary = {
         status: status,
         statusMessage: message,
-        p50Latency: appMetrics.p50,
-        p95Latency: appMetrics.p95,
-        errorRate: appMetrics.errorRate,
-        recentErrors: recentErrors, 
-        throughput: invocations.totalCount / (24 * 60), // Avg per minute over 24h
-        totalInvocations24h: invocations.totalCount,
+        p50Latency: p50,
+        p95Latency: p95,
+        errorRate: errorRate,
+        recentErrors: allRecentErrors, 
+        throughput: totalInvocations24h / (24 * 60), // Avg per minute over 24h
+        totalInvocations24h: totalInvocations24h,
         cpuUsage: cpu,
         memoryUsageMax: memory,
         coldStartsDetected: coldStarts,
@@ -79,10 +124,10 @@ class SystemHealthAggregator {
         aggregationDuration: Date.now() - startTime
       };
 
-      // 5. Persist the state for the Admin Panel
+      // 7. Persist for Admin Panel
       await this.db.collection("system_health_summary").doc("latest").set(healthSummary);
 
-      // Also store history for charts (Time-series)
+      // Store history for charts
       await this.db.collection("system_health_history").add({
         ...healthSummary,
         timestamp: FieldValue.serverTimestamp()
@@ -97,7 +142,7 @@ class SystemHealthAggregator {
   }
 
   /**
-   * Calculate P50, P95 and Error Rate from raw logs
+   * Calculate latency and error stats from logs.
    */
   calculateAppStats(logs) {
     if (logs.length === 0) {
@@ -115,10 +160,9 @@ class SystemHealthAggregator {
   }
 
   /**
-   * Check "Vitals" of the ecosystem
+   * Check connection status of dependencies.
    */
   async checkDependencies() {
-    // Run pings in parallel for performance
     const [firestore, fcm, pubsub] = await Promise.all([
       this.checkFirestoreHealth(),
       this.checkFCMHealth(),
@@ -149,16 +193,12 @@ class SystemHealthAggregator {
     let latency = 0;
     const pingStart = Date.now();
     try {
-      // Use dryRun to verify project connectivity and API responsiveness
-      // without actually delivering a message.
       await admin.messaging().send({
         token: 'fake-token-for-health-check',
         data: { health: 'ping' }
-      }, true); // dryRun = true
+      }, true);
       latency = Date.now() - pingStart;
     } catch (e) {
-      // We expect "registration-token-not-registered" for a fake token.
-      // If we get that, the API is ALIVE. If we get anything else (timeout, 5xx), it's degraded.
       latency = Date.now() - pingStart;
       if (e.code === 'messaging/invalid-argument' || e.code === 'messaging/registration-token-not-registered') {
         status = "healthy";
@@ -176,7 +216,7 @@ class SystemHealthAggregator {
       const { PubSub } = require('@google-cloud/pubsub');
       const pubsub = new PubSub();
       const pingStart = Date.now();
-      // Just list topics (limited) to check service reachability
+      // List topics to verify service reachability.
       await pubsub.getTopics({ pageSize: 1 });
       latency = Date.now() - pingStart;
     } catch (e) {
@@ -186,21 +226,21 @@ class SystemHealthAggregator {
   }
 
   /**
-   * Determine overall system health using weighted scores and descriptive states.
+   * Determine overall system health state.
    */
   determineSystemHealth(metrics, deps) {
     let status = "healthy";
-    let message = "All systems operational within normal boundaries.";
+    let message = "All systems operational within normal operation.";
 
-    // 1. Check Core Dependencies (Critical)
+    // 1. Check database status
     if (deps.firestore.status !== "healthy") {
       return { 
         status: "down", 
-        message: "Critical: Database connection lost or severely degraded." 
+        message: "Major database connection failure or severe degradation." 
       };
     }
 
-    // 2. Check Errors (Stability)
+    // 2. Check error rates
     if (metrics.errorRate > 10) {
       status = "unstable";
       message = "High error rate detected. System reliability is compromised.";
@@ -212,8 +252,7 @@ class SystemHealthAggregator {
       message = "Minor uptick in request failures.";
     }
 
-    // 3. Check Latency (Performance)
-    // We decoupled "unstable" from latency. If errors are low but speed is low, it's "congested".
+    // 3. Check latency thresholds
     if (metrics.p95 > 4000) {
       if (status === "healthy" || status === "warning") {
         status = "congested";
@@ -226,7 +265,7 @@ class SystemHealthAggregator {
       }
     }
 
-    // 4. Secondary Dependencies (FCM, PubSub)
+    // 4. Check background service status
     if (deps.fcm.status !== "healthy" || deps.pubsub.status !== "healthy") {
       if (status === "healthy" || status === "congested") {
         status = "warning";

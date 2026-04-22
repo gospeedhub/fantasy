@@ -79,7 +79,7 @@ class AdminSidebar extends StatelessWidget {
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Text(
-                          'GoSpeedhub',
+                          'GoSpeed Hub Admin',
                           style: TextStyle(
                             color: Colors.black87,
                             fontSize: 16,

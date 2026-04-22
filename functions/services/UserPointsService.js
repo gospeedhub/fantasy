@@ -144,7 +144,7 @@ class UserPointsService {
         _version: 1,
       };
 
-      await this.db.collection("userPoints").doc(userId).set(userPointsData);
+      await this.db.collection("userPoints").doc(userId).set(userPointsData, { merge: true });
 
       console.log(`[INIT] Initialized unified points for user ${userId}: ${initialPoints.totalPoints} total points`);
 
