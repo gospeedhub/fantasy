@@ -73,13 +73,15 @@ class FixturesController extends GetxController {
   /// Load upcoming fixtures for home screen display
   Future<void> loadUpcomingFixtures({int limit = 3}) async {
     try {
-      isLoading.value = true;
+      
+      if (upcomingFixtures.isEmpty) {
+        isLoading.value = true;
+      }
       errorMessage.value = '';
       
       debugPrint('[LOADING] FixturesController: Loading upcoming fixtures (limit: $limit)');
       
       final fixtures = await _apiService.getUpcomingFixtures(limit: limit);
-      
       
       // Backend already sorts fixtures by kickoff time, no need to sort again
       upcomingFixtures.assignAll(fixtures);
@@ -96,7 +98,9 @@ class FixturesController extends GetxController {
   /// Load all upcoming fixtures (no limit)
   Future<void> loadAllUpcomingFixtures() async {
     try {
-      isLoading.value = true;
+      if (upcomingFixtures.isEmpty) {
+        isLoading.value = true;
+      }
       errorMessage.value = '';
       
       debugPrint('[LOADING] FixturesController: Loading all upcoming fixtures');

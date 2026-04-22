@@ -280,10 +280,10 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               : _buildStatItem(
                   context,
                   points,
-                  'Points',
+                  'Total Points',
                 ),
           _buildDivider(context),
-          
+           
           // Rank
           rank == '--'
               ? Shimmer.fromColors(
@@ -294,7 +294,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               : _buildStatItem(
                   context,
                   rank,
-                  'Rank',
+                  'Weekly Rank',
                 ),
         ],
       );

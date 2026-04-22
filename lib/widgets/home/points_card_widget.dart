@@ -78,7 +78,7 @@ class PointsCardWidget extends StatelessWidget {
                   context,
                   controller,
                   isLoading,
-                  'Your Points',
+                  'Total Points',
                   controller.cachedUserPoints.value,
                   '0',
                 ),
@@ -211,12 +211,8 @@ class PointsCardWidget extends StatelessWidget {
     String value,
     String defaultValue,
   ) {
-    // Independent Shimmer: Only shimmer if the specific value is explicitly not ready ('--' or empty).
-    // If we have any data (even cached), we show it silently.
-    final bool isValueReady = value != '--' && value.isNotEmpty;
-
     return Expanded(
-      child: !isValueReady
+      child: isLoading
           ? _buildShimmerPointsItem(context, label)
           : PointsGridItem(
               label: label,

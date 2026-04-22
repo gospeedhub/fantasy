@@ -247,10 +247,14 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     // Never Go Backwards: Once loading is resolved, it stays resolved.
     // We only resolve if we have minimal valid data OR forced.
     if (!_isReinitializing) {
-      final bool hasData = cachedUserPoints.value != '--' || force;
-      if (hasData && isPointsLoading.value) {
+      // Only hide the shimmer when we have both points AND some form of rank (numeric or Pending)
+      final bool hasPoints = cachedUserPoints.value != '--';
+      final bool hasRank = cachedUserRank.value != '--' && cachedUserRank.value != 'Pending';
+      final bool hasMinimumData = hasPoints || hasRank || force;
+      
+      if (hasMinimumData && isPointsLoading.value) {
         isPointsLoading.value = false;
-        print('[SUCCESS] HomeController: Points loading resolved silently');
+        print('[SUCCESS] HomeController: Points loading resolved silently via unified state');
       }
 
       // Silent storage of valid UID
@@ -833,16 +837,29 @@ class HomeController extends GetxController with WidgetsBindingObserver {
       final bool isSameUser = currentUser?.uid == _lastUserId;
 
       if (!isSameUser) {
-        print('[INFO] HomeController: New user detected, resetting cache...');
-        // Restore default values ONLY for new users to prevent flickering
-        cachedUserPoints.value = '--';
-        cachedUserRank.value = 'Pending';
-        cachedUserSeasonRank.value = 'Pending';
-        cachedTeamConfig.clear();
+        print('[INFO] HomeController: New user detected, checking for pre-fetched data...');
         
-        // Ensure loading states are active for the new user
-        isPointsLoading.value = true;
-        isTeamLoading.value = true;
+        // Data-Aware Silence: If the background service already has data for the NEW user, 
+        // we don't need to trigger a shimmer (Silent Context Switch).
+        final bool alreadyHasNewUserData = _unifiedService != null && 
+                                          _unifiedService!.currentUserPoints.value != null &&
+                                          _unifiedService!.currentUserPoints.value!.userId == currentUid;
+
+        if (!alreadyHasNewUserData) {
+          print('[INFO] HomeController: No data for new user yet, resetting for shimmer revelation');
+          // Restore default values ONLY for new users if we don't have their data yet
+          cachedUserPoints.value = '--';
+          cachedUserRank.value = 'Pending';
+          cachedUserSeasonRank.value = 'Pending';
+          cachedTeamConfig.clear();
+          
+          isPointsLoading.value = true;
+          isTeamLoading.value = true;
+        } else {
+          print('[SUCCESS] HomeController: Data for new user already found, skipping shimmer');
+          // We have data, but we still need to sync local config (silent)
+          _updateCachedValues(force: true); 
+        }
       } else {
         print('[INFO] HomeController: Same user detected, performing silent refresh...');
         // Zero-Reload model: Keep isPointsLoading = false if we already have data
