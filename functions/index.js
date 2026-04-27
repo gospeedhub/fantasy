@@ -30,7 +30,6 @@ setGlobalOptions({
 exports.api = onRequest({
   memory: "1GiB",
   timeoutSeconds: 540,
-  minInstances: 3,
   concurrency: 80,
 }, app);
 
@@ -259,9 +258,7 @@ exports.consumeSSOTicket = onCall({
   }
 });
 
-exports.requestEmailOtp = onCall({
-  minInstances: 1,
-}, async (request) => {
+exports.requestEmailOtp = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   if (!isValidEmail(email)) {
     throw new Error("Invalid email");
@@ -308,9 +305,7 @@ exports.requestEmailOtp = onCall({
   }
 });
 
-exports.verifyEmailOtp = onCall({
-  minInstances: 1,
-}, async (request) => {
+exports.verifyEmailOtp = onCall(async (request) => {
   const email = String(request.data?.email || "").trim().toLowerCase();
   const code = String(request.data?.code || "").trim();
   const displayName = String(request.data?.displayName || "").trim();
