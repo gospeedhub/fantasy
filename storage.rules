@@ -2,22 +2,64 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow users to read and write their own profile pictures
+    // Check if a user is an admin by checking existence in adminUsers collection
+    function isAdmin() {
+      return request.auth != null && 
+        firestore.exists(/databases/(default)/documents/adminUsers/$(request.auth.uid));
+    }
+
+    // Validate image file properties
+    function isValidImage(maxSize) {
+      return request.resource.size < maxSize
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Validate video file properties
+    function isValidVideo(maxSize) {
+      return request.resource.size < maxSize
+        && request.resource.contentType.matches('video/.*');
+    }
+
+    // Rules for user profile pictures
     match /profile_pictures/{userId}/{fileName} {
-      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+      allow read: if true;
+      allow create, update: if request.auth != null 
+        && request.auth.uid == userId
+        && isValidImage(5 * 1024 * 1024);
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Allow public read for teams and players assets
+    // Rules for team assets
     match /teams/{allPaths=**} {
       allow read: if true;
-    }
-    match /players/{allPaths=**} {
-      allow read: if true;
+      allow create, update: if isAdmin() && isValidImage(2 * 1024 * 1024);
+      allow delete: if isAdmin();
     }
     
-    // Default rule - deny all other access
+    // Rules for player assets
+    match /players/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidImage(2 * 1024 * 1024);
+      allow delete: if isAdmin();
+    }
+    
+    // Rules for tutorial and ad videos
+    match /videos/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidVideo(200 * 1024 * 1024);
+      allow delete: if isAdmin();
+    }
+    
+    // Rules for video thumbnails
+    match /video_thumbnails/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidImage(5 * 1024 * 1024);
+      allow delete: if isAdmin();
+    }
+    
+    // Default deny rule
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

@@ -37,6 +37,14 @@ class AppConfig {
   static const String termsOfServiceUrl = 'https://gospeedhub.com/legal/terms';
   static const String supportUrl = 'https://gospeedhub.com/support/contact';
 
+  // Social Media Profile Links (Editable for admin/backend future update)
+  static const String facebookUrl = 'https://facebook.com/gospeedhub';
+  static const String twitterUrl = 'https://x.com/gospeedhub';
+  static const String instagramUrl = 'https://www.instagram.com/gospeedhub';
+  static const String youtubeUrl = 'https://www.youtube.com/channel/UCNxgBP4ay5IzkZKQRlAc8aQ';
+  static const String linkedinUrl = 'https://www.linkedin.com/company/GoSpeedhub';
+  static const String tiktokUrl = 'https://www.tiktok.com/@gospeedhub';
+
   // Feature flags
   static const bool enableDeepLinking = true;
   static const bool enableSmartInviteLinks = true;

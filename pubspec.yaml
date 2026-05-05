@@ -76,6 +76,7 @@ dependencies:
   app_links: ^6.4.1
   upgrader: ^13.1.0
   package_info_plus: ^8.1.1
+  font_awesome_flutter: ^10.7.0
   
 
 

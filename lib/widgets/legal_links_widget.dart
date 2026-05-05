@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'social_links_widget.dart';
 
 /// Reusable Legal Links widget for Privacy Policy and Terms of Service.
 class LegalLinksWidget extends StatelessWidget {
@@ -12,10 +13,9 @@ class LegalLinksWidget extends StatelessWidget {
     this.isWebFooter = false,
   }) : super(key: key);
 
-  static const String privacyPolicyUrl =
-      "https://gospeedhub.com/blogs/privacy/";
+  static const String privacyPolicyUrl = "https://gospeedhub.com/privacy/";
   static const String termsOfServiceUrl =
-      "https://gospeedhub.com/blogs/terms-of-service/";
+      "https://gospeedhub.com/terms-of-service/";
 
   Future<void> _launchUrl(String url) async {
     final uri = Uri.parse(url);
@@ -77,8 +77,106 @@ class LegalLinksWidget extends StatelessWidget {
     }
 
     // Default: Profile or Web Footer style (Clean Links)
+    if (isWebFooter) {
+      final isMobile = MediaQuery.of(context).size.width < 800;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+        width: double.infinity,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Flex(
+              direction: isMobile ? Axis.vertical : Axis.horizontal,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: isMobile
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.end,
+              children: [
+                Column(
+                  crossAxisAlignment: isMobile
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundImage: AssetImage('lib/assets/applogo/icon.png'),
+                      backgroundColor: Colors.transparent,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      "Copyright © ${DateTime.now().year}. GoSpeed Hub. GoSpeed Hub is\na trade name for iFem Wireless, Inc. All Rights\nReserved.",
+                      textAlign: isMobile ? TextAlign.center : TextAlign.left,
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () => _launchUrl(privacyPolicyUrl),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                          ),
+                          child: Text(
+                            "Privacy Policy",
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              fontSize: 12,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          " • ",
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _launchUrl(termsOfServiceUrl),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                          ),
+                          child: Text(
+                            "Terms of Service",
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              fontSize: 12,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                if (isMobile) const SizedBox(height: 32),
+                const SocialLinksWidget(isNav: false),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: isWebFooter ? 24.0 : 16.0),
+      padding: const EdgeInsets.symmetric(vertical: 16.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

@@ -742,19 +742,36 @@ class AutomationService {
     try {
       console.log("[REFRESHING] AutomationService: Starting weekly gameweek finalization...");
 
+      const season = appConfig.getCurrentSeasonString();
+
       // Get previous gameweek (current - 1)
       const currentGameweek = await this.gameweekService.getCurrentGameweek();
       const previousGameweek = Math.max(1, currentGameweek - 1);
 
       console.log(`[STATUS] Finalizing Gameweek ${previousGameweek}...`);
 
-      // Ensure all points are calculated for the previous gameweek
-      const result = await this.weeklyPointsService.calculateWeeklyPoints(previousGameweek);
+      // Step 1: Recalculate weekly points for the previous gameweek
+      const result = await this.weeklyPointsService.calculateWeeklyPoints(previousGameweek, season);
 
       if (result.success) {
-        console.log(`[SUCCESS] Gameweek ${previousGameweek} finalized: ${result.successCount} users processed`);
+        console.log(`[SUCCESS] Gameweek ${previousGameweek} points calculated: ${result.successCount} users processed`);
 
-        // Update all team performance histories
+        // Step 2: Rebuild gameweek rankings from unified userPoints source
+        // This overwrites the partial/corrupt write from calculateWeeklyPoints
+        // with a complete snapshot of all users — matching the auto-processing pattern
+        console.log(`[STATUS] Rebuilding gameweek rankings for Gameweek ${previousGameweek}...`);
+        try {
+          const rankingsResult = await this.processGameweekRankings(previousGameweek, season);
+          if (rankingsResult.success) {
+            console.log(`[SUCCESS] Gameweek ${previousGameweek} rankings rebuilt: ${rankingsResult.data.totalUsers} users ranked`);
+          } else {
+            console.error(`[ERROR] Failed to rebuild rankings for Gameweek ${previousGameweek}: ${rankingsResult.error}`);
+          }
+        } catch (rankError) {
+          console.error(`[ERROR] Error rebuilding rankings for Gameweek ${previousGameweek}:`, rankError);
+        }
+
+        // Step 3: Update all team performance histories
         await this.updateAllTeamPerformanceHistories();
 
         // Log to automation log
@@ -792,6 +809,7 @@ class AutomationService {
       };
     }
   }
+
 
   /**
    * Run team performance updates
@@ -1820,9 +1838,8 @@ class AutomationService {
           break;
 
         case "gameweekRankings":
-          // Step 2: Create standings and calculate rankings
-          result = await this.weeklyPointsService.calculateRealWeeklyStandings(gameweek, season);
-          await this.processGameweekRankings(gameweek, season);
+          // Step 2: Calculate and store gameweek rankings using modern service
+          result = await this.processGameweekRankings(gameweek, season);
           break;
 
         case "seasonalRankings":

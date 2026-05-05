@@ -348,7 +348,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             onTap: () {
               launchUrl(
-                Uri.parse('https://gospeedhub.com/blogs/terms-of-service/'),
+                Uri.parse('https://gospeedhub.com/terms-of-service/'),
                 mode: LaunchMode.inAppBrowserView,
                 webOnlyWindowName: '_blank',
               );
@@ -372,7 +372,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             onTap: () {
               launchUrl(
-                Uri.parse('https://gospeedhub.com/blogs/privacy/'),
+                Uri.parse('https://gospeedhub.com/privacy/'),
                 mode: LaunchMode.inAppBrowserView,
                 webOnlyWindowName: '_blank',
               );
@@ -396,7 +396,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             onTap: () {
               launchUrl(
-                Uri.parse('https://gospeedhub.com/blogs/data-deletion/'),
+                Uri.parse('https://gospeedhub.com/data-deletion/'),
                 mode: LaunchMode.inAppBrowserView,
                 webOnlyWindowName: '_blank',
               );

@@ -680,8 +680,17 @@ class WeeklyPointsService {
       console.log(`[PARALLEL] Starting parallel processing of ${teamOperations.length} teams (limit: ${this.parallelLimit})`);
       await processInParallel(teamOperations, this.parallelLimit);
 
-      // Update gameweek standings
-      await this.updateGameweekStandings(gameweek, season);
+
+      try {
+        const UserPointsService = require("./UserPointsService");
+        const ups = new UserPointsService();
+        const fullRankings = await ups.getGameweekRankings(gameweek, season);
+        await ups.storeGameweekRankings(gameweek, season, fullRankings);
+        console.log(`[RANKING] Successfully updated comprehensive rankings for Gameweek ${gameweek}`);
+      } catch (rankingError) {
+        console.warn(`[WARNING] Failed to update comprehensive rankings in calculateWeeklyPoints:`, rankingError.message);
+        // We don't fail the whole operation if ranking update fails, but we log the warning.
+      }
 
       console.log(`[SUCCESS] WeeklyPointsService: Completed Gameweek ${gameweek} calculation`);
       console.log(`[STATS] Success: ${successCount}, Errors: ${errorCount}`);
@@ -1078,85 +1087,6 @@ class WeeklyPointsService {
       console.log(`💾 Saved weekly performance for user ${performanceData.userId} in Gameweek ${performanceData.gameweek}`);
     } catch (error) {
       console.error("[ERROR] Error saving weekly performance:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Update gameweek standings
-   * @param {number} gameweek - Gameweek number
-   * @param {string} season - Season identifier
-   * @return {Promise<void>}
-   */
-  async updateGameweekStandings(gameweek, season = appConfig.getCurrentSeasonString()) {
-    try {
-      console.log(`[UPDATE] Updating gameweek standings for Gameweek ${gameweek}`);
-
-      // Get the calculated performances (assuming they already exist from calculateWeeklyPoints)
-      const snapshot = await this.db
-        .collection("userWeeklyPerformance")
-        .where("gameweek", "==", gameweek)
-        .where("season", "==", season)
-        .orderBy("totalPoints", "desc")
-        .get();
-
-      if (snapshot.empty) {
-        console.log(`[WARNING] No user weekly performance data found for Gameweek ${gameweek}. Creating empty standings.`);
-
-        // Create empty standings document
-        const safeSeason = season.replace(/\//g, "-");
-        const standingsDocId = `${gameweek}_${safeSeason}`;
-        await this.db
-          .collection("gameweekRankings")
-          .doc(standingsDocId)
-          .set({
-            gameweek,
-            season: safeSeason,
-            originalSeason: season,
-            standings: [],
-            totalParticipants: 0,
-            lastUpdated: FieldValue.serverTimestamp(),
-          });
-
-        console.log(`[SUCCESS] Created empty gameweek standings for Gameweek ${gameweek}`);
-        return;
-      }
-
-      const standings = [];
-      let rank = 1;
-
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        standings.push({
-          userId: data.userId,
-          teamName: data.teamName || " ",
-          points: data.totalPoints || 0,
-          rank: rank,
-          captainPoints: data.captainPoints || 0,
-          benchPoints: data.benchPoints || 0,
-        });
-        rank++;
-      });
-
-      // Save gameweek standings
-      const safeSeason = season.replace(/\//g, "-"); // Replace / with - for Firestore compatibility
-      const standingsDocId = `${gameweek}_${safeSeason}`;
-      await this.db
-        .collection("gameweekRankings")
-        .doc(standingsDocId)
-        .set({
-          gameweek,
-          season: safeSeason, // Store the safe season format
-          originalSeason: season, // Keep original season for reference
-          standings,
-          totalParticipants: standings.length,
-          averagePoints: standings.length > 0 ? standings.reduce((sum, s) => sum + s.points, 0) / standings.length : 0,
-          createdAt: FieldValue.serverTimestamp(),
-        });
-
-      console.log(`[SUCCESS] Updated gameweek standings for Gameweek ${gameweek} with ${standings.length} participants`);
-    } catch (error) {
-      console.error("[ERROR] Error updating gameweek standings:", error);
       throw error;
     }
   }

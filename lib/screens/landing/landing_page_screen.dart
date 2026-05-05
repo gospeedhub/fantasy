@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../widgets/legal_links_widget.dart';
+import '../../widgets/social_links_widget.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter_animate/flutter_animate.dart';
@@ -98,9 +99,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context).colorScheme.shadow.withOpacity(
-                          0.1,
-                        ),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.shadow.withOpacity(0.1),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -213,7 +214,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                   ),
                   elevation: 2,
                 ),
@@ -265,7 +268,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               _buildFeaturesSection(context),
               _buildReferralSection(context),
               const SliverToBoxAdapter(child: SizedBox(height: 40)),
-              const SliverToBoxAdapter(child: LegalLinksWidget(isWebFooter: true)),
+              const SliverToBoxAdapter(
+                child: LegalLinksWidget(isWebFooter: true),
+              ),
               const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
           ),
@@ -297,8 +302,9 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
               // Minimalist Avatar
               CircleAvatar(
                 radius: 12,
-                backgroundColor: Theme.of(context).colorScheme.primary
-                    .withOpacity(0.16),
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.primary.withOpacity(0.16),
                 backgroundImage: photoURL != null
                     ? NetworkImage(photoURL)
                     : null,
@@ -367,150 +373,105 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
             ),
           ],
         ),
-        child: Responsive.centeredContainer(
-          context: context,
-          child: Row(
-            children: [
-              GestureDetector(
-                onTap: () => Get.offAllNamed(
-                  kIsWeb ? AppRoutes.auth : AppRoutes.landing,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.shadow.withOpacity(0.1),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Get.offAllNamed(
+                    kIsWeb ? AppRoutes.auth : AppRoutes.landing,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.shadow.withOpacity(0.1),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'lib/assets/applogo/icon.png',
+                            fit: BoxFit.cover,
                           ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'lib/assets/applogo/icon.png',
-                          fit: BoxFit.cover,
                         ),
                       ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'GoSpeed Hub',
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (Responsive.isMobile(context) &&
+                    defaultTargetPlatform == TargetPlatform.android) ...[
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      final inviteCode =
+                          Get.find<DeepLinkService>().pendingInviteCode.value;
+                      final url = AppConfig.getAppStoreUrlWithReferral(
+                        inviteCode ?? '',
+                      );
+                      debugPrint(
+                        '[INFO] [LandingPage] Launching App Store URL from NavBar: $url',
+                      );
+                      launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      );
+                    },
+                    icon: SvgPicture.asset(
+                      'lib/assets/svgs/google_play.svg',
+                      width: 16,
+                      height: 16,
                     ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'GoSpeed Hub',
+                    label: Text(
+                      "Get App",
                       style: GoogleFonts.poppins(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (Responsive.isMobile(context) &&
-                  defaultTargetPlatform == TargetPlatform.android) ...[
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    final inviteCode =
-                        Get.find<DeepLinkService>().pendingInviteCode.value;
-                    final url = AppConfig.getAppStoreUrlWithReferral(
-                      inviteCode ?? '',
-                    );
-                    debugPrint(
-                      '[INFO] [LandingPage] Launching App Store URL from NavBar: $url',
-                    );
-                    launchUrl(
-                      Uri.parse(url),
-                      mode: LaunchMode.externalApplication,
-                    );
-                  },
-                  icon: SvgPicture.asset(
-                    'lib/assets/svgs/google_play.svg',
-                    width: 16,
-                    height: 16,
-                  ),
-                  label: Text(
-                    "Get App",
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                      elevation: 2,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                     ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.surface,
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    elevation: 2,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                ).animate().fadeIn().scale(),
-              ],
-              const Spacer(),
-              if (!Responsive.isMobile(context)) ...[
-                _NavTextButton(
-                  text: "Blog",
-                  onPressed: () async {
-                    final Uri url = Uri.parse('https://gospeedhub.com/blogs');
-                    if (await canLaunchUrl(url)) {
-                      if (!context.mounted) return;
-                      await launchUrl(
-                        url,
-                        webOnlyWindowName: kIsWeb ? '_self' : null,
-                      );
-                    }
-                  },
-                ),
-                const SizedBox(width: 24),
-                _NavTextButton(
-                  text: "Login",
-                  onPressed: () =>
-                      _handleAuthNavigation(context, isLogin: true),
-                ),
-                const SizedBox(width: 32),
-                ElevatedButton(
-                  onPressed: () =>
-                      _handleAuthNavigation(context, isLogin: false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accentColor,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    "Sign Up",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ] else ...[
-                PopupMenuButton<String>(
-                  icon: Icon(
-                    Icons.menu,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 8,
-                  position: PopupMenuPosition.under,
-                  onSelected: (value) async {
-                    if (value == 'blog') {
-                      final Uri url = Uri.parse(AppConfig.blogUrl);
+                  ).animate().fadeIn().scale(),
+                ],
+
+                const Spacer(flex: 2), // Gives more weight to the left spacer to push links right
+                
+                if (!Responsive.isMobile(context)) ...[
+                  _NavTextButton(
+                    text: "Blog",
+                    onPressed: () async {
+                      final Uri url = Uri.parse('https://gospeedhub.com/blogs');
                       if (await canLaunchUrl(url)) {
                         if (!context.mounted) return;
                         await launchUrl(
@@ -518,93 +479,186 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                           webOnlyWindowName: kIsWeb ? '_self' : null,
                         );
                       }
-                    } else if (value == 'login') {
-                      if (!context.mounted) return;
-                      _handleAuthNavigation(context, isLogin: true);
-                    } else if (value == 'signup') {
-                      if (!context.mounted) return;
-                      _handleAuthNavigation(context, isLogin: false);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'blog',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.article_outlined,
-                            size: 20,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                          const SizedBox(width: 12),
-                          Text("Blog", style: GoogleFonts.poppins()),
-                        ],
+                    },
+                  ),
+                  const SizedBox(width: 32), // Good spacing between nav links
+                  _NavTextButton(
+                    text: "Login",
+                    onPressed: () => _handleAuthNavigation(context, isLogin: true),
+                  ),
+                  
+                  const Spacer(flex: 1), // Smaller spacer on the right
+                ],
+
+                if (Responsive.isMobile(context)) const Spacer(),
+
+                if (!Responsive.isMobile(context)) ...[
+                  const SocialLinksWidget(isNav: true),
+                  const SizedBox(width: 24),
+                  Container(
+                    width: 1,
+                    height: 24,
+                    color: Theme.of(context).dividerColor.withOpacity(0.2),
+                  ),
+                  const SizedBox(width: 12),
+                  if (settingsController != null)
+                    Obx(() {
+                      final bool isDark =
+                          settingsController.currentTheme == 'dark';
+                      return IconButton(
+                        tooltip: isDark
+                            ? 'Switch to light mode'
+                            : 'Switch to dark mode',
+                        icon: Icon(
+                          isDark ? Icons.light_mode : Icons.dark_mode,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        onPressed: () async {
+                          await settingsController.setThemeMode(
+                            isDark ? 'light' : 'dark',
+                          );
+                        },
+                      );
+                    }),
+                  const SizedBox(width: 16),
+                  ElevatedButton(
+                    onPressed: () =>
+                        _handleAuthNavigation(context, isLogin: false),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accentColor,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          20,
+                        ), // Pill shape as in design
                       ),
                     ),
-                    PopupMenuItem(
-                      value: 'login',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.login,
-                            size: 20,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withOpacity(0.7),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          "Sign Up",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
                           ),
-                          const SizedBox(width: 12),
-                          Text("Login", style: GoogleFonts.poppins()),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                     ),
-                    PopupMenuItem(
-                      value: 'signup',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.person_add_outlined,
-                            size: 20,
-                            color: AppTheme.accentColor,
+                  ),
+                ] else ...[
+                  if (settingsController != null)
+                    Obx(() {
+                      final bool isDark =
+                          settingsController.currentTheme == 'dark';
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: IconButton(
+                          tooltip: isDark
+                              ? 'Switch to light mode'
+                              : 'Switch to dark mode',
+                          icon: Icon(
+                            isDark ? Icons.light_mode : Icons.dark_mode,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
-                          const SizedBox(width: 12),
-                          Text(
-                            "Sign Up",
-                            style: GoogleFonts.poppins(
-                              color: AppTheme.accentColor,
-                              fontWeight: FontWeight.w600,
+                          onPressed: () async {
+                            await settingsController.setThemeMode(
+                              isDark ? 'light' : 'dark',
+                            );
+                          },
+                        ),
+                      );
+                    }),
+                  PopupMenuButton<String>(
+                    icon: Icon(
+                      Icons.menu,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 8,
+                    position: PopupMenuPosition.under,
+                    onSelected: (value) async {
+                      if (value == 'blog') {
+                        final Uri url = Uri.parse(AppConfig.blogUrl);
+                        if (await canLaunchUrl(url)) {
+                          if (!context.mounted) return;
+                          await launchUrl(
+                            url,
+                            webOnlyWindowName: kIsWeb ? '_self' : null,
+                          );
+                        }
+                      } else if (value == 'login') {
+                        if (!context.mounted) return;
+                        _handleAuthNavigation(context, isLogin: true);
+                      } else if (value == 'signup') {
+                        if (!context.mounted) return;
+                        _handleAuthNavigation(context, isLogin: false);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'blog',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.article_outlined,
+                              size: 20,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withOpacity(0.7),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Text("Blog", style: GoogleFonts.poppins()),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                      PopupMenuItem(
+                        value: 'login',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.login,
+                              size: 20,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withOpacity(0.7),
+                            ),
+                            const SizedBox(width: 12),
+                            Text("Login", style: GoogleFonts.poppins()),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'signup',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.person_add_outlined,
+                              size: 20,
+                              color: AppTheme.accentColor,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              "Sign Up",
+                              style: GoogleFonts.poppins(
+                                color: AppTheme.accentColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-              if (settingsController != null) const SizedBox(width: 12),
-              if (settingsController != null)
-                Obx(() {
-                  final bool isDark = settingsController.currentTheme == 'dark';
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: IconButton(
-                      tooltip: isDark
-                          ? 'Switch to light mode'
-                          : 'Switch to dark mode',
-                      icon: Icon(
-                        isDark ? Icons.light_mode : Icons.dark_mode,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      onPressed: () async {
-                        await settingsController.setThemeMode(
-                          isDark ? 'light' : 'dark',
-                        );
-                      },
-                    ),
-                  );
-                }),
-            ],
+            ),
           ),
         ),
       ),

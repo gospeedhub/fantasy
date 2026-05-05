@@ -249,7 +249,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
       final gw = controller.currentGameweek.value;
       final week = gw > 0 ? 'Week $gw' : '';
       final weekNumber = week.split(' ').last;
-      
+
       final points = controller.cachedUserPoints.value;
       final rank = controller.cachedUserRank.value;
 
@@ -259,43 +259,43 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
           // Week
           week.isEmpty
               ? Shimmer.fromColors(
-                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
-                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  baseColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.3),
                   child: _buildShimmerStatItem(context),
                 )
-              : _buildStatItem(
-                  context,
-                  weekNumber,
-                  'Week',
-                ),
+              : _buildStatItem(context, weekNumber, 'Week'),
           _buildDivider(context),
-          
+
           // Points
           points == '--'
               ? Shimmer.fromColors(
-                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
-                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  baseColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.3),
                   child: _buildShimmerStatItem(context),
                 )
-              : _buildStatItem(
-                  context,
-                  points,
-                  'Total Points',
-                ),
+              : _buildStatItem(context, points, 'Total Points'),
           _buildDivider(context),
-           
+
           // Rank
           rank == '--'
               ? Shimmer.fromColors(
-                  baseColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.1),
-                  highlightColor: AppTheme.getOnSurfaceColor(context).withOpacity(0.3),
+                  baseColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.1),
+                  highlightColor: AppTheme.getOnSurfaceColor(
+                    context,
+                  ).withOpacity(0.3),
                   child: _buildShimmerStatItem(context),
                 )
-              : _buildStatItem(
-                  context,
-                  rank,
-                  'Weekly Rank',
-                ),
+              : _buildStatItem(context, rank, 'Weekly Rank'),
         ],
       );
     });
@@ -330,12 +330,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _buildStatItem(
-    BuildContext context,
-    String value,
-    String label,
-   
-  ) {
+  Widget _buildStatItem(BuildContext context, String value, String label) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
@@ -479,7 +474,8 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                             () {
                               if (user == null) return 'U';
                               final isGoogle = user.providerData.any(
-                              (userInfo) => userInfo.providerId == 'google.com',
+                                (userInfo) =>
+                                    userInfo.providerId == 'google.com',
                               );
                               if (isGoogle &&
                                   user.email != null &&
@@ -586,7 +582,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                         onTap: () {
                           Navigator.pop(context);
                           launchUrl(
-                            Uri.parse('https://gospeedhub.com/blogs/privacy/'),
+                            Uri.parse('https://gospeedhub.com/privacy/'),
                             mode: LaunchMode.inAppBrowserView,
                             webOnlyWindowName: '_blank',
                           );
@@ -625,7 +621,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                           Navigator.pop(context);
                           launchUrl(
                             Uri.parse(
-                              'https://gospeedhub.com/blogs/terms-of-service/',
+                              'https://gospeedhub.com/terms-of-service/',
                             ),
                             mode: LaunchMode.inAppBrowserView,
                             webOnlyWindowName: '_blank',
