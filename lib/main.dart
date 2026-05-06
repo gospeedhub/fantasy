@@ -53,6 +53,8 @@ import 'services/usage_logging_service.dart';
 import 'services/toast_service.dart';
 import 'services/state_clear_service.dart';
 import 'widgets/usage_logging_navigator_observer.dart';
+import 'services/knockout_bracket_service.dart';
+import 'controllers/knockout_bracket_controller.dart';
 import 'controllers/firebase_standings_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/fixtures_controller.dart';
@@ -331,6 +333,9 @@ void main() async {
         AppLogger.success('HomeService initialized');
 
         Get.put(UsageLoggingService(), permanent: true);
+
+        Get.put(KnockoutBracketService(), permanent: true);
+        AppLogger.success('KnockoutBracketService initialized');
         AppLogger.success('UsageLoggingService initialized');
 
         // Initialize controllers (depend on services) - with individual error handling
@@ -435,6 +440,13 @@ void main() async {
           AppLogger.success('FixturesController initialized');
         } catch (e) {
           AppLogger.error('Failed to initialize FixturesController: $e');
+        }
+
+        try {
+          Get.put(KnockoutBracketController(), permanent: true);
+          AppLogger.success('KnockoutBracketController initialized');
+        } catch (e) {
+          AppLogger.error('Failed to initialize KnockoutBracketController: $e');
         }
 
         try {

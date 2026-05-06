@@ -312,6 +312,17 @@ class HomeService extends GetxService {
         'buttonText': 'Reward',
         'route': '/awards',
       },
+      {
+        'index': 3,
+        'bgImage': 'lib/assets/images/Onscreen/card2.png',
+        'title': "FIFA 2026 BRACKET 🏆",
+        'subtitle': "Predict the knockout stage winners and climb the ranks.",
+        'location': "Knockout Stages",
+        'dateRange': "FIFA World Cup 2026",
+        'accentColor': 0xFF5B8DEF, // Brand blue
+        'buttonText': 'Predict',
+        'route': '/fifa-bracket',
+      },
     ];
   }
 

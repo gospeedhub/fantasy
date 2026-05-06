@@ -25,6 +25,7 @@ import 'server/server_metrics_screen.dart';
 import 'logs/usage_logs_screen.dart';
 import 'videos/videos_management_screen.dart';
 import 'predictions/prediction_management_screen.dart';
+import 'knockout/knockout_manager_screen.dart';
 import 'profile/admin_profile_screen.dart';
 
 /// Main admin dashboard screen
@@ -61,6 +62,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     const UsageLogsScreen(),
     const VideosManagementScreen(),
     const PredictionManagementScreen(),
+    const KnockoutManagerScreen(),
     const AdminProfileScreen(),
   ];
 
@@ -198,7 +200,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         itemBuilder: (context) => [
           PopupMenuItem(
-            value: 12, // Profile
+            value: 13, // Profile
             child: Row(
               children: [
                 Icon(Icons.person_outline, size: 20, color: Colors.grey[700]),
@@ -208,7 +210,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           PopupMenuItem(
-            value: 14, // Return to App
+            value: 15, // Return to App
             child: Row(
               children: [
                 Icon(Icons.exit_to_app, size: 20, color: Colors.blue[600]),
@@ -219,7 +221,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const PopupMenuDivider(),
           PopupMenuItem(
-            value: 13, // Logout
+            value: 14, // Logout
             child: Row(
               children: [
                 Icon(Icons.logout, size: 20, color: Colors.red[400]),
@@ -471,6 +473,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   title: 'Predictions',
                   index: 11,
                 ),
+              if (auth.hasPermission('view_users'))
+                _buildMoreOptionItem(
+                  context,
+                  icon: Icons.account_tree_outlined,
+                  title: 'FIFA 2026 Bracket',
+                  index: 12,
+                ),
               SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
             ],
           ),
@@ -546,6 +555,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 11:
         return 'Prediction Management';
       case 12:
+        return 'FIFA 2026 Bracket';
+      case 13:
         return 'My Profile';
       default:
         return 'Admin Dashboard';
@@ -553,7 +564,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Future<void> _onItemSelected(int index) async {
-    if (index == 13) {
+    if (index == 14) {
       // Logout
       try {
         final authService = getAdminAuthService();
@@ -566,7 +577,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       Get.offAllNamed(AppRoutes.adminLogin);
       return;
     }
-    if (index == 14) {
+    if (index == 15) {
       // Return to Main App
       final service = getAdminAuthService();
       await service.switchToMainApp();

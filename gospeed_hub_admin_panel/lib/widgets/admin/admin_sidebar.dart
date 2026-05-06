@@ -345,12 +345,24 @@ class AdminSidebar extends StatelessWidget {
       );
     }
 
+    // FIFA 2026 Bracket
+    if (auth.hasPermission('view_users')) {
+      navItems.add(
+        _buildNavItem(
+          context,
+          icon: Icons.account_tree_outlined,
+          title: 'FIFA 2026 Bracket',
+          index: 12,
+        ),
+      );
+    }
+
     navItems.add(
       _buildNavItem(
         context,
         icon: Icons.person_outline,
         title: 'Profile',
-        index: 12,
+        index: 13,
       ),
     );
     // Switch to Main App
@@ -382,7 +394,7 @@ class AdminSidebar extends StatelessWidget {
           context,
           icon: Icons.logout,
           title: auth.isLoggingOut.value ? 'Logging out...' : 'Logout',
-          index: 13,
+          index: 14,
           isLogout: true,
           isLoading: auth.isLoggingOut.value,
         ),

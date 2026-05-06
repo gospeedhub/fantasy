@@ -1,0 +1,173 @@
+import 'package:get/get.dart';
+import '../models/knockout_match_model.dart';
+import '../models/knockout_team_model.dart';
+import '../models/user_bracket_prediction_model.dart';
+import '../services/knockout_bracket_service.dart';
+import '../services/toast_service.dart';
+import '../services/usage_logging_service.dart';
+import '../services/activity_tracking_service.dart';
+
+class KnockoutBracketController extends GetxController {
+  final KnockoutBracketService _service = Get.find<KnockoutBracketService>();
+  final UsageLoggingService _usageLogger = Get.find<UsageLoggingService>();
+  final ActivityTrackingService _activityTracker =
+      Get.find<ActivityTrackingService>();
+
+  final RxList<KnockoutMatch> matches = <KnockoutMatch>[].obs;
+  final RxMap<String, String> userPredictions = <String, String>{}.obs;
+  final RxBool isLoading = false.obs;
+  final RxBool isSaving = false.obs;
+  final RxBool isPredictionsMode = true.obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // Real-time listener for tournament matches
+    matches.bindStream(_service.getKnockoutMatchesStream());
+    loadBracketData();
+    _trackBracketView();
+  }
+
+  void _trackBracketView() {
+    _usageLogger.logScreenView('fifa_bracket');
+    _activityTracker.trackScreenView('fifa_bracket');
+  }
+
+  Future<void> loadBracketData() async {
+    isLoading.value = true;
+    try {
+      // Prediction is still a one-time fetch or manual refresh
+      final prediction = await _service.getUserBracketPrediction();
+      if (prediction != null) {
+        userPredictions.assignAll(prediction.predictions);
+      }
+    } catch (e) {
+      _usageLogger.logError(
+        'bracket_load_failed',
+        metadata: {'error': e.toString()},
+      );
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void updatePrediction(String matchId, String teamId) {
+    if (!isPredictionsMode.value) return;
+    userPredictions[matchId] = teamId;
+
+    _usageLogger.logAction(
+      'prediction_drag',
+      metadata: {'matchId': matchId, 'teamId': teamId},
+    );
+    _activityTracker.trackUserInteraction('bracket_prediction');
+
+    // Auto-propagate winner to the next match if possible
+    final match = matches.firstWhere((m) => m.id == matchId);
+    if (match.nextMatchId != null) {
+      // Note: Full propagation logic will be handled in the UI/Service to ensure
+      // that changing an early round winner clears subsequent round predictions for that branch.
+    }
+  }
+
+  Future<void> savePredictions() async {
+    isSaving.value = true;
+    try {
+      final prediction = UserBracketPrediction(
+        userId: '', // Service handles user ID
+        predictions: userPredictions,
+        lastUpdated: DateTime.now(),
+      );
+      await _service.saveUserBracketPrediction(prediction);
+
+      _usageLogger.logAction(
+        'predictions_save_success',
+        metadata: {'predictionCount': userPredictions.length},
+      );
+
+      ToastService.showSuccess('Predictions saved successfully');
+    } catch (e) {
+      _usageLogger.logError(
+        'predictions_save_failed',
+        metadata: {'error': e.toString()},
+      );
+      ToastService.showError('Failed to save predictions');
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  List<KnockoutMatch> _generateDefaultBracket() {
+    List<KnockoutMatch> list = [];
+
+    // Round of 32 (16 matches)
+    for (int i = 1; i <= 16; i++) {
+      list.add(
+        KnockoutMatch(
+          id: 'r32_$i',
+          round: BracketRound.r32,
+          positionIndex: i,
+          nextMatchId: 'r16_${(i + 1) ~/ 2}',
+          isTeam1InNextMatch: i % 2 != 0,
+        ),
+      );
+    }
+
+    // Round of 16 (8 matches)
+    for (int i = 1; i <= 8; i++) {
+      list.add(
+        KnockoutMatch(
+          id: 'r16_$i',
+          round: BracketRound.r16,
+          positionIndex: i + 16,
+          nextMatchId: 'qf_${(i + 1) ~/ 2}',
+          isTeam1InNextMatch: i % 2 != 0,
+        ),
+      );
+    }
+
+    // Quarter-finals (4 matches)
+    for (int i = 1; i <= 4; i++) {
+      list.add(
+        KnockoutMatch(
+          id: 'qf_$i',
+          round: BracketRound.qf,
+          positionIndex: i + 24,
+          nextMatchId: 'sf_${(i + 1) ~/ 2}',
+          isTeam1InNextMatch: i % 2 != 0,
+        ),
+      );
+    }
+
+    // Semi-finals (2 matches)
+    for (int i = 1; i <= 2; i++) {
+      list.add(
+        KnockoutMatch(
+          id: 'sf_$i',
+          round: BracketRound.sf,
+          positionIndex: i + 28,
+          nextMatchId: 'final_1',
+          isTeam1InNextMatch: i % 2 != 0,
+        ),
+      );
+    }
+
+    // Final (1 match)
+    list.add(
+      KnockoutMatch(
+        id: 'final_1',
+        round: BracketRound.finalMatch,
+        positionIndex: 31,
+      ),
+    );
+
+    return list;
+  }
+
+  KnockoutTeam? findTeamById(String teamId) {
+    for (var match in matches) {
+      if (match.team1?.id == teamId) return match.team1;
+      if (match.team2?.id == teamId) return match.team2;
+    }
+    return null;
+  }
+}

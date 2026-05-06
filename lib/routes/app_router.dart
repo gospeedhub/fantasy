@@ -35,6 +35,7 @@ import '../screens/predictions/predictions_screen.dart';
 import '../screens/predictions/live_match_updates_screen.dart';
 import '../screens/predictions/season_winner_prediction_screen.dart';
 import '../screens/predictions/weekly_match_prediction_screen.dart';
+import '../screens/predictions/fifa_bracket_screen.dart';
 
 import '../screens/fantasy_team/team_statistics_screen.dart';
 // import '../screens/league/epl_team_selection_screen.dart';
@@ -89,6 +90,7 @@ class AppRoutes {
   static const leagueTable = '/league-table';
   static const leaderboards = '/leaderboards';
   static const allWeeksRankings = '/all-weeks-rankings';
+  static const fifaBracket = '/fifa-bracket';
 
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';
@@ -212,6 +214,10 @@ class AppRoutes {
     GetPage(
       name: weeklyMatchPrediction,
       page: () => const WeeklyMatchPredictionScreen(),
+    ),
+    GetPage(
+      name: fifaBracket,
+      page: () => FifaBracketScreen(),
     ),
 
     GetPage(name: teamStatistics, page: () => const TeamStatisticsScreen()),

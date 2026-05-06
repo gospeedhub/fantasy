@@ -15,6 +15,7 @@ import 'firestore_admin_service.dart';
 import 'admin_prediction_service.dart';
 import 'master_data_service.dart';
 import 'admin_session_tracking_service.dart';
+import 'knockout_admin_service.dart';
 
 /// Initialize all admin services
 /// Call this before accessing admin dashboard
@@ -97,6 +98,11 @@ void initializeAdminServices() {
   // Register prediction management service
   if (!Get.isRegistered<AdminPredictionService>()) {
     Get.put(AdminPredictionService(), permanent: true);
+  }
+
+  // Register knockout bracket service
+  if (!Get.isRegistered<KnockoutAdminService>()) {
+    Get.put(KnockoutAdminService(), permanent: true);
   }
 }
 
