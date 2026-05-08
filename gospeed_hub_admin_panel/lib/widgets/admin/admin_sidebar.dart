@@ -351,7 +351,7 @@ class AdminSidebar extends StatelessWidget {
         _buildNavItem(
           context,
           icon: Icons.account_tree_outlined,
-          title: 'FIFA 2026 Bracket',
+          title: 'FIFA World Cup 2026',
           index: 12,
         ),
       );

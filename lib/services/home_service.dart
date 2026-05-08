@@ -315,7 +315,7 @@ class HomeService extends GetxService {
       {
         'index': 3,
         'bgImage': 'lib/assets/images/Onscreen/card2.png',
-        'title': "FIFA 2026 BRACKET 🏆",
+        'title': "FIFA 2026 Knockout Bracket 🏆",
         'subtitle': "Predict the knockout stage winners and climb the ranks.",
         'location': "Knockout Stages",
         'dateRange': "FIFA World Cup 2026",
@@ -339,14 +339,14 @@ class HomeService extends GetxService {
       {
         'icon': 'sports_soccer',
         'title': 'Predictions',
-        'subtitle': 'weekly and season winner predictions',
+        'subtitle': 'Weekly and season winner predictions',
         'color': 'teal',
         'route': '/predictions',
       },
       {
         'icon': 'sports_soccer',
         'title': 'Prediction Dashboard',
-        'subtitle': 'view your predictions',
+        'subtitle': 'View your predictions',
         'color': 'amber',
         'route': '/prediction-dashboard',
       },

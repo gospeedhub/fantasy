@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:gospeed_hub_admin_panel/utils/fifa_teams_data.dart';
 import '../../models/football/knockout_match_model.dart';
 import '../../models/football/knockout_team_model.dart';
 
@@ -109,10 +110,17 @@ class KnockoutAdminService extends GetxService {
     });
   }
 
-  /// Initialize the bracket slots if they don't exist
+  /// Initialize the bracket slots and seed teams if they don't exist
   Future<void> initializeBracket() async {
-    final existing = await _matchesColl.limit(1).get();
-    if (existing.docs.isNotEmpty) return;
+    // Always seed teams if they don't exist
+    await seedTeams();
+    
+    // Safety check: Don't initialize if ANY match data exists
+    final snapshot = await _matchesColl.limit(1).get();
+    if (snapshot.docs.isNotEmpty) {
+      print('DEBUG: Bracket already initialized, skipping generation.');
+      return;
+    }
 
     final matches = _generateFullBracket();
     final batch = _firestore.batch();
@@ -121,6 +129,25 @@ class KnockoutAdminService extends GetxService {
       batch.set(_matchesColl.doc(match.id), match.toJson());
     }
     
+    await batch.commit();
+  }
+
+  /// Seed the 48 qualified teams into the database
+  Future<void> seedTeams() async {
+    final existingTeams = await _teamsColl.limit(1).get();
+    if (existingTeams.docs.isNotEmpty) return;
+
+    final batch = _firestore.batch();
+    for (var teamData in FifaTeamData.allTeams) {
+      final id = teamData.name.toLowerCase().replaceAll(' ', '_');
+      final team = KnockoutTeam(
+        id: id,
+        name: teamData.name,
+        code: teamData.code,
+        flagUrl: teamData.flagUrl,
+      );
+      batch.set(_teamsColl.doc(id), team.toJson());
+    }
     await batch.commit();
   }
 

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import '../models/knockout_match_model.dart';
+import '../models/knockout_team_model.dart';
 import '../models/user_bracket_prediction_model.dart';
 import 'activity_tracking_service.dart';
 
@@ -39,6 +40,20 @@ class KnockoutBracketService extends GetxService {
         .map((snapshot) {
       return snapshot.docs
           .map((doc) => KnockoutMatch.fromJson({...doc.data(), 'id': doc.id}))
+          .toList();
+    });
+  }
+  
+  /// Stream of all teams participating in the knockout stage
+  Stream<List<KnockoutTeam>> getAllTeamsStream() {
+    return _firestore
+        .collection('knockout_stages')
+        .doc('fifa_2026')
+        .collection('teams')
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => KnockoutTeam.fromJson({...doc.data(), 'id': doc.id}))
           .toList();
     });
   }

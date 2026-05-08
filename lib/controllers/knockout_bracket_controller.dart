@@ -14,6 +14,7 @@ class KnockoutBracketController extends GetxController {
       Get.find<ActivityTrackingService>();
 
   final RxList<KnockoutMatch> matches = <KnockoutMatch>[].obs;
+  final RxList<KnockoutTeam> allTeams = <KnockoutTeam>[].obs;
   final RxMap<String, String> userPredictions = <String, String>{}.obs;
   final RxBool isLoading = false.obs;
   final RxBool isSaving = false.obs;
@@ -23,7 +24,14 @@ class KnockoutBracketController extends GetxController {
   void onInit() {
     super.onInit();
     // Real-time listener for tournament matches
-    matches.bindStream(_service.getKnockoutMatchesStream());
+    matches.bindStream(_service.getKnockoutMatchesStream().map((list) {
+      if (list.isEmpty) return _generateDefaultBracket();
+      return list;
+    }));
+    
+    // Real-time listener for all teams (important for predicted lookups)
+    allTeams.bindStream(_service.getAllTeamsStream());
+
     loadBracketData();
     _trackBracketView();
   }
@@ -103,10 +111,10 @@ class KnockoutBracketController extends GetxController {
     for (int i = 1; i <= 16; i++) {
       list.add(
         KnockoutMatch(
-          id: 'r32_$i',
+          id: 'r32_m$i',
           round: BracketRound.r32,
           positionIndex: i,
-          nextMatchId: 'r16_${(i + 1) ~/ 2}',
+          nextMatchId: 'r16_m${(i + 1) ~/ 2}',
           isTeam1InNextMatch: i % 2 != 0,
         ),
       );
@@ -116,10 +124,10 @@ class KnockoutBracketController extends GetxController {
     for (int i = 1; i <= 8; i++) {
       list.add(
         KnockoutMatch(
-          id: 'r16_$i',
+          id: 'r16_m$i',
           round: BracketRound.r16,
           positionIndex: i + 16,
-          nextMatchId: 'qf_${(i + 1) ~/ 2}',
+          nextMatchId: 'qf_m${(i + 1) ~/ 2}',
           isTeam1InNextMatch: i % 2 != 0,
         ),
       );
@@ -129,10 +137,10 @@ class KnockoutBracketController extends GetxController {
     for (int i = 1; i <= 4; i++) {
       list.add(
         KnockoutMatch(
-          id: 'qf_$i',
+          id: 'qf_m$i',
           round: BracketRound.qf,
           positionIndex: i + 24,
-          nextMatchId: 'sf_${(i + 1) ~/ 2}',
+          nextMatchId: 'sf_m${(i + 1) ~/ 2}',
           isTeam1InNextMatch: i % 2 != 0,
         ),
       );
@@ -142,19 +150,19 @@ class KnockoutBracketController extends GetxController {
     for (int i = 1; i <= 2; i++) {
       list.add(
         KnockoutMatch(
-          id: 'sf_$i',
+          id: 'sf_m$i',
           round: BracketRound.sf,
           positionIndex: i + 28,
-          nextMatchId: 'final_1',
+          nextMatchId: 'final_m1',
           isTeam1InNextMatch: i % 2 != 0,
         ),
       );
     }
 
-    // Final (1 match)
+    // Final
     list.add(
       KnockoutMatch(
-        id: 'final_1',
+        id: 'final_m1',
         round: BracketRound.finalMatch,
         positionIndex: 31,
       ),
@@ -164,6 +172,11 @@ class KnockoutBracketController extends GetxController {
   }
 
   KnockoutTeam? findTeamById(String teamId) {
+    // 1. Search in the global teams list first (most reliable)
+    final globalTeam = allTeams.firstWhereOrNull((t) => t.id == teamId);
+    if (globalTeam != null) return globalTeam;
+
+    // 2. Fallback: Search in matches
     for (var match in matches) {
       if (match.team1?.id == teamId) return match.team1;
       if (match.team2?.id == teamId) return match.team2;

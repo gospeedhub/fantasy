@@ -477,7 +477,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildMoreOptionItem(
                   context,
                   icon: Icons.account_tree_outlined,
-                  title: 'FIFA 2026 Bracket',
+                  title: 'FIFA World Cup 2026',
                   index: 12,
                 ),
               SizedBox(height: MediaQuery.of(context).padding.bottom + 8),
@@ -555,7 +555,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 11:
         return 'Prediction Management';
       case 12:
-        return 'FIFA 2026 Bracket';
+        return 'FIFA World Cup 2026';
       case 13:
         return 'My Profile';
       default:

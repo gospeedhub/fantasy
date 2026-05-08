@@ -38,7 +38,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: MainAppBar(
-        title: 'FIFA 2026 BRACKET',
+        title: 'FIFA WORLD CUP 2026 BRACKET',
         actions: [
           Obx(
             () => IconButton(
@@ -81,97 +81,99 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                       width: constraints.maxWidth * 0.7,
                       child: Column(
                         children: [
-                        _buildNavigationHeader(context),
+                          _buildNavigationHeader(context),
 
-                        // Sticky Headers
-                        SingleChildScrollView(
-                          controller: _headerController,
-                          scrollDirection: Axis.horizontal,
-                          physics: const NeverScrollableScrollPhysics(),
-                          child: Container(
-                            width:
-                                (cardWidth * 9) +
-                                (gapWidth * 8) +
-                                (centerGap * 2) +
-                                200,
-                            padding: const EdgeInsets.symmetric(horizontal: 40),
-                            child: Stack(children: _buildAllLabels(context)),
+                          // Sticky Headers
+                          SingleChildScrollView(
+                            controller: _headerController,
+                            scrollDirection: Axis.horizontal,
+                            physics: const NeverScrollableScrollPhysics(),
+                            child: Container(
+                              width:
+                                  (cardWidth * 9) +
+                                  (gapWidth * 8) +
+                                  (centerGap * 2) +
+                                  200,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 40,
+                              ),
+                              child: Stack(children: _buildAllLabels(context)),
+                            ),
                           ),
-                        ),
 
-                        // Main Scrollable Bracket
-                        Expanded(
-                          child: NotificationListener<ScrollNotification>(
-                            onNotification: (notification) {
-                              if (notification is ScrollUpdateNotification) {
-                                _headerController.jumpTo(
-                                  _bracketController.offset,
-                                );
-                              }
-                              return false;
-                            },
-                            child: SingleChildScrollView(
-                              controller: _bracketController,
-                              scrollDirection: Axis.horizontal,
-                              physics: const NeverScrollableScrollPhysics(),
+                          // Main Scrollable Bracket
+                          Expanded(
+                            child: NotificationListener<ScrollNotification>(
+                              onNotification: (notification) {
+                                if (notification is ScrollUpdateNotification) {
+                                  _headerController.jumpTo(
+                                    _bracketController.offset,
+                                  );
+                                }
+                                return false;
+                              },
                               child: SingleChildScrollView(
-                                scrollDirection: Axis.vertical,
-                                child: Container(
-                                  width:
-                                      (cardWidth * 9) +
-                                      (gapWidth * 8) +
-                                      (centerGap * 2) +
-                                      200,
-                                  height: dynamicHeight,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 40,
-                                    vertical: verticalOffset,
-                                  ),
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      // 1. Connection Lines Layer
-                                      Positioned.fill(
-                                        child: CustomPaint(
-                                          painter: DynamicBracketPainter(
-                                            color: isDark
-                                                ? Colors.white38
-                                                : Colors.black45,
-                                            totalHeight:
-                                                dynamicHeight -
-                                                (verticalOffset * 2),
-                                            cardWidth: cardWidth,
-                                            gapWidth: gapWidth,
-                                            centerGap: centerGap,
-                                          ),
-                                        ),
-                                      ),
-                                      // 2. Interactive Match Cards Layer
-                                      Positioned.fill(
-                                        child: Obx(
-                                          () => Stack(
-                                            clipBehavior: Clip.none,
-                                            children: _buildAllMatches(
-                                              context,
-                                              dynamicHeight -
+                                controller: _bracketController,
+                                scrollDirection: Axis.horizontal,
+                                physics: const NeverScrollableScrollPhysics(),
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.vertical,
+                                  child: Container(
+                                    width:
+                                        (cardWidth * 9) +
+                                        (gapWidth * 8) +
+                                        (centerGap * 2) +
+                                        200,
+                                    height: dynamicHeight,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 40,
+                                      vertical: verticalOffset,
+                                    ),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        // 1. Connection Lines Layer
+                                        Positioned.fill(
+                                          child: CustomPaint(
+                                            painter: DynamicBracketPainter(
+                                              color: isDark
+                                                  ? Colors.white38
+                                                  : Colors.black45,
+                                              totalHeight:
+                                                  dynamicHeight -
                                                   (verticalOffset * 2),
+                                              cardWidth: cardWidth,
+                                              gapWidth: gapWidth,
+                                              centerGap: centerGap,
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        // 2. Interactive Match Cards Layer
+                                        Positioned.fill(
+                                          child: Obx(
+                                            () => Stack(
+                                              clipBehavior: Clip.none,
+                                              children: _buildAllMatches(
+                                                context,
+                                                dynamicHeight -
+                                                    (verticalOffset * 2),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
             );
           });
         },
@@ -217,14 +219,6 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                 icon: Icons.arrow_back_ios_new,
                 onPressed: () => _animateScroll(-1),
               ),
-              Text(
-                'FIFA WORLD CUP 2026',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.5,
-                  color: theme.colorScheme.onSurface.withOpacity(0.8),
-                ),
-              ),
               _buildNavButton(
                 context,
                 icon: Icons.arrow_forward_ios,
@@ -234,20 +228,30 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
           ),
           const SizedBox(height: 12),
           // Mode Toggle
-          Obx(() => Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildModeToggle(context, 'OFFICIAL', !controller.isPredictionsMode.value),
-                    _buildModeToggle(context, 'PREDICTIONS', controller.isPredictionsMode.value),
-                  ],
-                ),
-              )),
+          Obx(
+            () => Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildModeToggle(
+                    context,
+                    'FIFA WORLD CUP 2026 KNOCKOUT BRACKET',
+                    !controller.isPredictionsMode.value,
+                  ),
+                  _buildModeToggle(
+                    context,
+                    'PREDICTIONS',
+                    controller.isPredictionsMode.value,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -262,13 +266,23 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.accentColor : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected ? [BoxShadow(color: AppTheme.accentColor.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 2))] : null,
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppTheme.accentColor.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             fontWeight: FontWeight.w900,
-            color: isSelected ? Colors.white : theme.colorScheme.onSurface.withOpacity(0.6),
+            color: isSelected
+                ? Colors.white
+                : theme.colorScheme.onSurface.withOpacity(0.6),
             letterSpacing: 1.0,
           ),
         ),
@@ -585,7 +599,9 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     if (parts.length != 2) return null;
 
     final round = parts[0];
-    final index = int.tryParse(parts[1]) ?? 0;
+    // Strip 'm' prefix if it exists before parsing the index
+    final indexStr = parts[1].startsWith('m') ? parts[1].substring(1) : parts[1];
+    final index = int.tryParse(indexStr) ?? 0;
 
     String prevRound;
     if (round == 'r16')
@@ -600,7 +616,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
       return null;
 
     final sourceIndex = (index - 1) * 2 + slotNum;
-    return '${prevRound}_$sourceIndex';
+    return '${prevRound}_m$sourceIndex';
   }
 
   Widget _buildTeamSlot(
@@ -624,7 +640,8 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
         },
         builder: (context, _, __) {
           final widget = Obx(() {
-            final String? predictedWinnerId = controller.userPredictions[match.id];
+            final String? predictedWinnerId =
+                controller.userPredictions[match.id];
             final String? officialWinnerId = match.winnerId;
             final bool isPredictedWinner = predictedWinnerId == team?.id;
             final bool isOfficialWinner = officialWinnerId == team?.id;
@@ -646,7 +663,9 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
               team,
               status: status,
               isPredicted: isPredictedWinner,
-              isOfficial: team != null && (team.id == match.team1?.id || team.id == match.team2?.id),
+              isOfficial:
+                  team != null &&
+                  (team.id == match.team1?.id || team.id == match.team2?.id),
             );
           });
 
