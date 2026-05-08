@@ -16,7 +16,7 @@ class KnockoutBracketController extends GetxController {
   final RxList<KnockoutMatch> matches = <KnockoutMatch>[].obs;
   final RxList<KnockoutTeam> allTeams = <KnockoutTeam>[].obs;
   final RxMap<String, String> userPredictions = <String, String>{}.obs;
-  final RxBool isLoading = false.obs;
+  final RxBool isLoading = true.obs;
   final RxBool isSaving = false.obs;
   final RxBool isPredictionsMode = true.obs;
 
@@ -33,6 +33,10 @@ class KnockoutBracketController extends GetxController {
     allTeams.bindStream(_service.getAllTeamsStream());
 
     loadBracketData();
+    
+    // Ensure loading stays true until matches are actually populated from the stream
+    once(matches, (_) => isLoading.value = false);
+    
     _trackBracketView();
   }
 
@@ -42,9 +46,7 @@ class KnockoutBracketController extends GetxController {
   }
 
   Future<void> loadBracketData() async {
-    isLoading.value = true;
     try {
-      // Prediction is still a one-time fetch or manual refresh
       final prediction = await _service.getUserBracketPrediction();
       if (prediction != null) {
         userPredictions.assignAll(prediction.predictions);
@@ -54,8 +56,6 @@ class KnockoutBracketController extends GetxController {
         'bracket_load_failed',
         metadata: {'error': e.toString()},
       );
-    } finally {
-      isLoading.value = false;
     }
   }
 
@@ -75,6 +75,17 @@ class KnockoutBracketController extends GetxController {
       // Note: Full propagation logic will be handled in the UI/Service to ensure
       // that changing an early round winner clears subsequent round predictions for that branch.
     }
+  }
+
+  void clearPrediction(String matchId) {
+    if (!isPredictionsMode.value) return;
+    userPredictions.remove(matchId);
+  }
+
+  bool get hasUnsavedChanges {
+    // This is a simple check; for full accuracy we'd compare with a deep copy of initial state.
+    // For now, we assume if the map is not empty, there might be unsaved changes.
+    return userPredictions.isNotEmpty;
   }
 
   Future<void> savePredictions() async {
