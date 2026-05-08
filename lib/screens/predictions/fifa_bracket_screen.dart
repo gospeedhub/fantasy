@@ -92,7 +92,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                   Expanded(
                     child: Center(
                       child: SizedBox(
-                        width: constraints.maxWidth * 0.7,
+                        width: constraints.maxWidth * (constraints.maxWidth < 600 ? 0.98 : 0.7),
                         child: Column(
                           children: [
                             _buildNavigationHeader(context),
@@ -280,7 +280,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                 children: [
                   _buildModeToggle(
                     context,
-                    'FIFA WORLD CUP 2026 KNOCKOUT BRACKET',
+                    'OFFICIAL',
                     !controller.isPredictionsMode.value,
                   ),
                   _buildModeToggle(
@@ -365,15 +365,15 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
   List<Widget> _buildAllLabels(BuildContext context) {
     List<Widget> widgets = [];
     final rounds = [
-      (BracketRound.r32, 'ROUND OF 32', true, 0),
-      (BracketRound.r16, 'ROUND OF 16', true, 1),
-      (BracketRound.qf, 'QUARTER-FINALS', true, 2),
-      (BracketRound.sf, 'SEMI-FINALS', true, 3),
+      (BracketRound.r32, 'R32', true, 0),
+      (BracketRound.r16, 'R16', true, 1),
+      (BracketRound.qf, 'QF', true, 2),
+      (BracketRound.sf, 'SF', true, 3),
       (BracketRound.finalMatch, 'FINAL', null, -1), // isCenter logic
-      (BracketRound.sf, 'SEMI-FINALS', false, 3),
-      (BracketRound.qf, 'QUARTER-FINALS', false, 2),
-      (BracketRound.r16, 'ROUND OF 16', false, 1),
-      (BracketRound.r32, 'ROUND OF 32', false, 0),
+      (BracketRound.sf, 'SF', false, 3),
+      (BracketRound.qf, 'QF', false, 2),
+      (BracketRound.r16, 'R16', false, 1),
+      (BracketRound.r32, 'R32', false, 0),
     ];
 
     double totalWidth = 9 * cardWidth + 8 * gapWidth + 2 * centerGap;
@@ -740,7 +740,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
               context,
               team,
               status: status,
-              isPredicted: isPredictedWinner,
+              isPredicted: isPredictedWinner && isPredictionsMode,
               isOfficial:
                   team != null &&
                   (team.id == match.team1?.id || team.id == match.team2?.id),
