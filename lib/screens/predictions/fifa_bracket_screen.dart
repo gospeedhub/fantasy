@@ -673,6 +673,12 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
           if (!isPredictionsMode || data == null) return false;
           
           final sourceId = _getSourceMatchId(match.id, slotNum);
+          
+          // LOCK CHECK: If this slot's source match is already saved, it's locked
+          if (sourceId != null && controller.savedMatchIds.contains(sourceId)) {
+            return false;
+          }
+
           // Only allow dropping if the team is coming from the specific match that feeds this slot
           return data.sourceMatchId == sourceId;
         },
@@ -711,15 +717,22 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
 
             // Determine which prediction to clear when clicking "X"
             VoidCallback? onClear;
+            bool isLocked = false;
+            
             if (isPredictionsMode) {
               if (isPredictedWinner) {
-                // If they are highlighted as the winner of THIS match, clear this match's prediction
-                onClear = () => controller.clearPrediction(match.id);
+                if (controller.savedMatchIds.contains(match.id)) {
+                  isLocked = true;
+                } else {
+                  onClear = () => controller.clearPrediction(match.id);
+                }
               } else if (isPredictedParticipant && team != null && 
                         (team.id != match.team1?.id && team.id != match.team2?.id)) {
-                // If they are here because of a PREVIOUS match prediction (and aren't official),
-                // clear the source match's prediction to remove them from this slot
-                onClear = () => controller.clearPrediction(sourceId!);
+                if (sourceId != null && controller.savedMatchIds.contains(sourceId)) {
+                  isLocked = true;
+                } else {
+                  onClear = () => controller.clearPrediction(sourceId!);
+                }
               }
             }
 
@@ -732,11 +745,15 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                   team != null &&
                   (team.id == match.team1?.id || team.id == match.team2?.id),
               onClear: onClear,
+              isLocked: isLocked,
             );
           });
 
-          if (!isPredictionsMode || team == null) return widget;
+          // Determine if this match is locked
+          final bool isLocked = controller.savedMatchIds.contains(match.id);
 
+          if (!isPredictionsMode || team == null || isLocked) return widget;
+  
           return Draggable<BracketDragData>(
             data: BracketDragData(team: team, sourceMatchId: match.id),
             feedback: SizedBox(
@@ -762,6 +779,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     bool isOfficial = true,
     TeamStatus status = TeamStatus.normal,
     VoidCallback? onClear,
+    bool isLocked = false,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -844,6 +862,14 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
               const Icon(Icons.close, color: Colors.red, size: 14),
             if (status == TeamStatus.officialWinner && isPredicted)
               const Icon(Icons.check_circle, color: Colors.green, size: 14),
+            
+            // Visual Lock Indicator
+            if (isLocked && !isFeedback)
+              Icon(
+                Icons.lock_outline,
+                color: textColor.withOpacity(0.4),
+                size: 12,
+              ),
           ] else ...[
             Icon(
               Icons.help_outline,

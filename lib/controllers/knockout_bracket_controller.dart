@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/knockout_match_model.dart';
 import '../models/knockout_team_model.dart';
@@ -19,6 +20,7 @@ class KnockoutBracketController extends GetxController {
   final RxBool isLoading = true.obs;
   final RxBool isSaving = false.obs;
   final RxBool isPredictionsMode = true.obs;
+  final RxSet<String> savedMatchIds = <String>{}.obs;
 
   @override
   void onInit() {
@@ -50,6 +52,7 @@ class KnockoutBracketController extends GetxController {
       final prediction = await _service.getUserBracketPrediction();
       if (prediction != null) {
         userPredictions.assignAll(prediction.predictions);
+        savedMatchIds.assignAll(prediction.predictions.keys);
       }
     } catch (e) {
       _usageLogger.logError(
@@ -61,6 +64,11 @@ class KnockoutBracketController extends GetxController {
 
   void updatePrediction(String matchId, String teamId) {
     if (!isPredictionsMode.value) return;
+    if (savedMatchIds.contains(matchId)) {
+      Get.snackbar('Locked', 'This prediction has already been saved and cannot be changed.', 
+        snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
     userPredictions[matchId] = teamId;
 
     _usageLogger.logAction(
@@ -79,6 +87,7 @@ class KnockoutBracketController extends GetxController {
 
   void clearPrediction(String matchId) {
     if (!isPredictionsMode.value) return;
+    if (savedMatchIds.contains(matchId)) return;
     userPredictions.remove(matchId);
   }
 
@@ -89,6 +98,27 @@ class KnockoutBracketController extends GetxController {
   }
 
   Future<void> savePredictions() async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Confirm Predictions'),
+        content: const Text(
+          'Are you sure you want to save these predictions? Once saved, they will be LOCKED and cannot be changed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
     isSaving.value = true;
     try {
       final prediction = UserBracketPrediction(
@@ -98,12 +128,15 @@ class KnockoutBracketController extends GetxController {
       );
       await _service.saveUserBracketPrediction(prediction);
 
+      // Lock all current predictions
+      savedMatchIds.addAll(userPredictions.keys);
+
       _usageLogger.logAction(
         'predictions_save_success',
         metadata: {'predictionCount': userPredictions.length},
       );
 
-      ToastService.showSuccess('Predictions saved successfully');
+      ToastService.showSuccess('Predictions saved and locked');
     } catch (e) {
       _usageLogger.logError(
         'predictions_save_failed',
