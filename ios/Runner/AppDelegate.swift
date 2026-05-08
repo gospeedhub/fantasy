@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 import FirebaseCore
 import FirebaseFirestore
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -15,6 +16,14 @@ import FirebaseFirestore
   ) -> Bool {
     FirebaseApp.configure()
     GeneratedPluginRegistrant.register(with: self)
+    
+    // Set notification center delegate
+    if #available(iOS 10.0, *) {
+      UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    }
+    
+    // Register for remote notifications
+    application.registerForRemoteNotifications()
     
     let controller : FlutterViewController = window?.rootViewController as! FlutterViewController
     let presenceChannel = FlutterMethodChannel(name: "com.ifemwireless.gospeedhub/presence",
