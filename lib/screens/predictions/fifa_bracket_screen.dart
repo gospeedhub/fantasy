@@ -35,148 +35,188 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      appBar: MainAppBar(
-        title: 'FIFA WORLD CUP 2026 BRACKET',
-        actions: [
-          Obx(
-            () => IconButton(
-              onPressed: controller.isSaving.value
-                  ? null
-                  : () => controller.savePredictions(),
-              icon: controller.isSaving.value
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              color: AppTheme.accentColor,
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (didPop) return;
+        
+        if (controller.hasUnsavedChanges) {
+          final shouldPop = await _showUnsavedChangesDialog(context);
+          if (shouldPop == true) {
+            Navigator.of(context).pop();
+          }
+        } else {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.colorScheme.surface,
+        appBar: MainAppBar(
+          title: 'FIFA WORLD CUP 2026 BRACKET',
+          actions: [
+            Obx(
+              () => IconButton(
+                onPressed: controller.isSaving.value
+                    ? null
+                    : () => controller.savePredictions(),
+                icon: controller.isSaving.value
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                color: AppTheme.accentColor,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // Use screen height if it's larger than our baseHeight, otherwise stick to baseHeight
-          final double dynamicHeight = constraints.maxHeight > baseHeight
-              ? constraints.maxHeight
-              : baseHeight;
-
-          return Obx(() {
-            if (controller.isLoading.value) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            return Column(
-              children: [
-                _buildInfoBanner(context),
-
-                // 70% Width Constraint Area (Centered)
-                Expanded(
-                  child: Center(
-                    child: SizedBox(
-                      width: constraints.maxWidth * 0.7,
-                      child: Column(
-                        children: [
-                          _buildNavigationHeader(context),
-
-                          // Sticky Headers
-                          SingleChildScrollView(
-                            controller: _headerController,
-                            scrollDirection: Axis.horizontal,
-                            physics: const NeverScrollableScrollPhysics(),
-                            child: Container(
-                              width:
-                                  (cardWidth * 9) +
-                                  (gapWidth * 8) +
-                                  (centerGap * 2) +
-                                  200,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 40,
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            // Use screen height if it's larger than our baseHeight, otherwise stick to baseHeight
+            final double dynamicHeight = constraints.maxHeight > baseHeight
+                ? constraints.maxHeight
+                : baseHeight;
+  
+            return Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+  
+              return Column(
+                children: [
+                  _buildInfoBanner(context),
+  
+                  // 70% Width Constraint Area (Centered)
+                  Expanded(
+                    child: Center(
+                      child: SizedBox(
+                        width: constraints.maxWidth * 0.7,
+                        child: Column(
+                          children: [
+                            _buildNavigationHeader(context),
+  
+                            // Sticky Headers
+                            SingleChildScrollView(
+                              controller: _headerController,
+                              scrollDirection: Axis.horizontal,
+                              physics: const NeverScrollableScrollPhysics(),
+                              child: Container(
+                                width:
+                                    (cardWidth * 9) +
+                                    (gapWidth * 8) +
+                                    (centerGap * 2) +
+                                    200,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 40,
+                                ),
+                                child: Stack(children: _buildAllLabels(context)),
                               ),
-                              child: Stack(children: _buildAllLabels(context)),
                             ),
-                          ),
-
-                          // Main Scrollable Bracket
-                          Expanded(
-                            child: NotificationListener<ScrollNotification>(
-                              onNotification: (notification) {
-                                if (notification is ScrollUpdateNotification) {
-                                  _headerController.jumpTo(
-                                    _bracketController.offset,
-                                  );
-                                }
-                                return false;
-                              },
-                              child: SingleChildScrollView(
-                                controller: _bracketController,
-                                scrollDirection: Axis.horizontal,
-                                physics: const NeverScrollableScrollPhysics(),
+  
+                            // Main Scrollable Bracket
+                            Expanded(
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (notification is ScrollUpdateNotification) {
+                                    _headerController.jumpTo(
+                                      _bracketController.offset,
+                                    );
+                                  }
+                                  return false;
+                                },
                                 child: SingleChildScrollView(
-                                  scrollDirection: Axis.vertical,
-                                  child: Container(
-                                    width:
-                                        (cardWidth * 9) +
-                                        (gapWidth * 8) +
-                                        (centerGap * 2) +
-                                        200,
-                                    height: dynamicHeight,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 40,
-                                      vertical: verticalOffset,
-                                    ),
-                                    child: Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        // 1. Connection Lines Layer
-                                        Positioned.fill(
-                                          child: CustomPaint(
-                                            painter: DynamicBracketPainter(
-                                              color: isDark
-                                                  ? Colors.white38
-                                                  : Colors.black45,
-                                              totalHeight:
-                                                  dynamicHeight -
-                                                  (verticalOffset * 2),
-                                              cardWidth: cardWidth,
-                                              gapWidth: gapWidth,
-                                              centerGap: centerGap,
-                                            ),
-                                          ),
-                                        ),
-                                        // 2. Interactive Match Cards Layer
-                                        Positioned.fill(
-                                          child: Obx(
-                                            () => Stack(
-                                              clipBehavior: Clip.none,
-                                              children: _buildAllMatches(
-                                                context,
-                                                dynamicHeight -
+                                  controller: _bracketController,
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.vertical,
+                                    child: Container(
+                                      width:
+                                          (cardWidth * 9) +
+                                          (gapWidth * 8) +
+                                          (centerGap * 2) +
+                                          200,
+                                      height: dynamicHeight,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 40,
+                                        vertical: verticalOffset,
+                                      ),
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          // 1. Connection Lines Layer
+                                          Positioned.fill(
+                                            child: CustomPaint(
+                                              painter: DynamicBracketPainter(
+                                                color: isDark
+                                                    ? Colors.white38
+                                                    : Colors.black45,
+                                                totalHeight:
+                                                    dynamicHeight -
                                                     (verticalOffset * 2),
+                                                cardWidth: cardWidth,
+                                                gapWidth: gapWidth,
+                                                centerGap: centerGap,
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                          // 2. Interactive Match Cards Layer
+                                          Positioned.fill(
+                                            child: Obx(
+                                              () => Stack(
+                                                clipBehavior: Clip.none,
+                                                children: _buildAllMatches(
+                                                  context,
+                                                  dynamicHeight -
+                                                      (verticalOffset * 2),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          });
-        },
+                ],
+              );
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<bool?> _showUnsavedChangesDialog(BuildContext context) {
+    return Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Unsaved Predictions'),
+        content: const Text(
+          'You have unsaved bracket predictions. Are you sure you want to leave? Your changes will be lost.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('STAY'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('LEAVE'),
+          ),
+        ],
       ),
     );
   }
@@ -628,14 +668,18 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     final bool isPredictionsMode = controller.isPredictionsMode.value;
 
     return Expanded(
-      child: DragTarget<KnockoutTeam>(
-        onWillAccept: (data) => isPredictionsMode && data != null,
+      child: DragTarget<BracketDragData>(
+        onWillAccept: (data) {
+          if (!isPredictionsMode || data == null) return false;
+          
+          final sourceId = _getSourceMatchId(match.id, slotNum);
+          // Only allow dropping if the team is coming from the specific match that feeds this slot
+          return data.sourceMatchId == sourceId;
+        },
         onAccept: (data) {
           final sourceId = _getSourceMatchId(match.id, slotNum);
           if (sourceId != null) {
-            controller.updatePrediction(sourceId, data.id);
-          } else if (match.round == BracketRound.finalMatch) {
-            controller.updatePrediction(match.id, data.id);
+            controller.updatePrediction(sourceId, data.team.id);
           }
         },
         builder: (context, _, __) {
@@ -643,19 +687,40 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
             final String? predictedWinnerId =
                 controller.userPredictions[match.id];
             final String? officialWinnerId = match.winnerId;
-            final bool isPredictedWinner = predictedWinnerId == team?.id;
-            final bool isOfficialWinner = officialWinnerId == team?.id;
+            final bool isPredictionsMode = controller.isPredictionsMode.value;
+
+            // 1. Prediction for THIS match (Peach highlight / winner selection)
+            final bool isPredictedWinner = predictedWinnerId != null && predictedWinnerId == team?.id;
+            final bool isOfficialWinner = officialWinnerId != null && officialWinnerId == team?.id;
+            
+            // 2. Prediction for SOURCE match (How this team got into this slot)
+            final sourceId = _getSourceMatchId(match.id, slotNum);
+            final bool isPredictedParticipant = sourceId != null && controller.userPredictions[sourceId] == team?.id;
 
             // Determine status
             TeamStatus status = TeamStatus.normal;
             if (officialWinnerId != null) {
               if (isOfficialWinner) {
                 status = TeamStatus.officialWinner;
-              } else if (isPredictedWinner) {
+              } else if (isPredictedWinner && isPredictionsMode) {
                 status = TeamStatus.wrong;
               }
-            } else if (isPredictedWinner) {
+            } else if (isPredictedWinner && isPredictionsMode) {
               status = TeamStatus.predicted;
+            }
+
+            // Determine which prediction to clear when clicking "X"
+            VoidCallback? onClear;
+            if (isPredictionsMode) {
+              if (isPredictedWinner) {
+                // If they are highlighted as the winner of THIS match, clear this match's prediction
+                onClear = () => controller.clearPrediction(match.id);
+              } else if (isPredictedParticipant && team != null && 
+                        (team.id != match.team1?.id && team.id != match.team2?.id)) {
+                // If they are here because of a PREVIOUS match prediction (and aren't official),
+                // clear the source match's prediction to remove them from this slot
+                onClear = () => controller.clearPrediction(sourceId!);
+              }
             }
 
             return _buildTeamItem(
@@ -666,13 +731,14 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
               isOfficial:
                   team != null &&
                   (team.id == match.team1?.id || team.id == match.team2?.id),
+              onClear: onClear,
             );
           });
 
           if (!isPredictionsMode || team == null) return widget;
 
-          return Draggable<KnockoutTeam>(
-            data: team,
+          return Draggable<BracketDragData>(
+            data: BracketDragData(team: team, sourceMatchId: match.id),
             feedback: SizedBox(
               width: cardWidth,
               child: _buildTeamItem(context, team, isFeedback: true),
@@ -695,6 +761,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     bool isPredicted = false,
     bool isOfficial = true,
     TeamStatus status = TeamStatus.normal,
+    VoidCallback? onClear,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -760,6 +827,19 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (onClear != null)
+              GestureDetector(
+                onTap: onClear,
+                child: Container(
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: Colors.black12,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.close, color: Colors.white, size: 10),
+                ),
+              ),
             if (status == TeamStatus.wrong)
               const Icon(Icons.close, color: Colors.red, size: 14),
             if (status == TeamStatus.officialWinner && isPredicted)
@@ -930,4 +1010,14 @@ class DynamicBracketPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CustomPainter oldDelegate) => true;
+}
+
+class BracketDragData {
+  final KnockoutTeam team;
+  final String sourceMatchId;
+
+  BracketDragData({
+    required this.team,
+    required this.sourceMatchId,
+  });
 }
