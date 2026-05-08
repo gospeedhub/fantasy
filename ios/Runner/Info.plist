@@ -85,8 +85,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<!-- TODO: Replace with your REVERSED_CLIENT_ID from GoogleService-Info.plist -->
-				<string>com.googleusercontent.apps.513615214821-hnqnba2blkpuca0emo0b736p9bfekq5j</string>
+				<string>com.googleusercontent.apps.282329571833-olomitr1i162sfjalmvtpmona5b480tt</string>
 			</array>
 		</dict>
 	</array>
