@@ -57,6 +57,12 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
     
+    // Public app assets (like email icons)
+    match /icon.png {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
     // Default deny rule
     match /{allPaths=**} {
       allow read, write: if false;

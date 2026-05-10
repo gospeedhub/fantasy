@@ -1,9 +1,11 @@
 const admin = require('firebase-admin');
 const appConfig = require("../config/app_config");
+const FixtureProcessingService = require("./FixtureProcessingService");
 
 class WeeklyEmailDataService {
   constructor() {
     this.db = admin.firestore();
+    this.fixtureService = new FixtureProcessingService();
   }
 
   /**
@@ -291,38 +293,24 @@ class WeeklyEmailDataService {
    */
   async getUpcomingFixtures(gameweek) {
     try {
-      // Get fixtures for the gameweek
-      const fixturesQuery = await this.db
-        .collection('fixtures')
-        .where('week', '==', gameweek)
-        .get();
+      // Use FixtureProcessingService to get correctly normalized fixtures
+      const fixtures = await this.fixtureService.getFixturesByGameweek(gameweek);
 
-      if (fixturesQuery.empty) {
+      if (!fixtures || fixtures.length === 0) {
         console.log(`[INFO] No fixtures found for gameweek ${gameweek}`);
         return [];
       }
 
-      const teamIds = new Set();
-      const fixtureDocs = [];
-
-      for (const doc of fixturesQuery.docs) {
-        const fixture = doc.data();
-        teamIds.add(fixture.homeTeamId);
-        teamIds.add(fixture.awayTeamId);
-        fixtureDocs.push({ id: doc.id, data: fixture });
-      }
-
-      const teamNames = await this.getTeamNamesBatch(Array.from(teamIds));
       const processedFixtures = [];
 
-      for (const { id, data } of fixtureDocs) {
+      for (const fixture of fixtures) {
         try {
-          const homeTeamName = teamNames[data.homeTeamId] || `Team ${data.homeTeamId}`;
-          const awayTeamName = teamNames[data.awayTeamId] || `Team ${data.awayTeamId}`;
+          const homeTeamName = fixture.homeTeamName || `Team ${fixture.homeTeamId}`;
+          const awayTeamName = fixture.awayTeamName || `Team ${fixture.awayTeamId}`;
 
           let kickoffFormatted = "TBD";
-          if (data.kickoff) {
-            const kickoffDate = new Date(data.kickoff);
+          if (fixture.kickoff) {
+            const kickoffDate = new Date(fixture.kickoff);
             kickoffFormatted = kickoffDate.toLocaleString('en-GB', {
               weekday: 'short',
               month: 'short',
@@ -336,18 +324,11 @@ class WeeklyEmailDataService {
             homeTeam: homeTeamName,
             awayTeam: awayTeamName,
             kickoff: kickoffFormatted,
-            matchId: data.matchId || id,
-            status: data.status || 'SCHEDULED'
+            matchId: fixture.matchId || fixture.id,
+            status: fixture.status || 'SCHEDULED'
           });
         } catch (error) {
-          console.error(`[ERROR] Error processing fixture ${id}:`, error);
-          processedFixtures.push({
-            homeTeam: `Team ${data.homeTeamId}`,
-            awayTeam: `Team ${data.awayTeamId}`,
-            kickoff: 'TBD',
-            matchId: data.matchId || id,
-            status: data.status || 'SCHEDULED'
-          });
+          console.error(`[ERROR] Error processing fixture ${fixture.id}:`, error);
         }
       }
 
@@ -372,26 +353,27 @@ class WeeklyEmailDataService {
    */
   async formatGameweekDates(gameweek) {
     try {
-      const fixturesSnapshot = await this.db
-        .collection('fixtures')
-        .where('week', '==', gameweek)
-        .limit(1)
-        .get();
+      const fixtures = await this.fixtureService.getFixturesByGameweek(gameweek);
 
-      if (!fixturesSnapshot.empty) {
-        const fixtureData = fixturesSnapshot.docs[0].data();
-        if (fixtureData.kickoff) {
-          const kickoffDate = new Date(fixtureData.kickoff);
-          const gameweekStart = new Date(kickoffDate);
-          gameweekStart.setDate(gameweekStart.getDate() - kickoffDate.getDay());
+      if (fixtures && fixtures.length > 0) {
+        // Find the earliest kickoff and latest kickoff
+        let earliestDate = new Date(fixtures[0].kickoff);
+        let latestDate = new Date(fixtures[0].kickoff);
 
-          const gameweekEnd = new Date(gameweekStart);
-          gameweekEnd.setDate(gameweekEnd.getDate() + 6);
-
-          return `${gameweekStart.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}-${gameweekEnd.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}, ${gameweekStart.getFullYear()}`;
+        for (const fixture of fixtures) {
+          if (fixture.kickoff) {
+            const kickoffDate = new Date(fixture.kickoff);
+            if (kickoffDate < earliestDate) earliestDate = kickoffDate;
+            if (kickoffDate > latestDate) latestDate = kickoffDate;
+          }
         }
+
+        const startStr = earliestDate.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
+        const endStr = latestDate.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
+        return `${startStr}-${endStr}, ${earliestDate.getFullYear()}`;
       }
 
+      // Fallback if no fixtures are found
       const currentSeason = await this.getCurrentSeason();
       const seasonYear = parseInt(currentSeason.split('/')[0]);
       const seasonStart = new Date(`${seasonYear}-08-17`);
@@ -465,7 +447,6 @@ class WeeklyEmailDataService {
       // Get all users who have an email
       const usersSnapshot = await this.db.collection('users')
         .where('email', '!=', null)
-        .where('receiveWeeklySummary', '==', true)
         .get();
 
       if (usersSnapshot.empty) {
@@ -473,7 +454,7 @@ class WeeklyEmailDataService {
         return { success: true, count: 0 };
       }
 
-      console.log(`[STATUS] Found ${usersSnapshot.size} users to notify`);
+      console.log(`[STATUS] Found ${usersSnapshot.size} users with valid emails`);
 
       const EmailService = require("../email-service");
       const WeeklyEmailTemplateService = require("./WeeklyEmailTemplateService");
@@ -487,6 +468,13 @@ class WeeklyEmailDataService {
       for (const userDoc of usersSnapshot.docs) {
         const userId = userDoc.id;
         const userData = userDoc.data();
+        
+        // Check if user has opted out of weekly summaries
+        // Default is true if emailNotifications.weeklySummary is not explicitly false
+        const optedOut = userData.emailNotifications && userData.emailNotifications.weeklySummary === false;
+        if (optedOut) {
+          continue;
+        }
         
         try {
           const emailData = await this.generateEmailDataForUser(userId, gameweek);
