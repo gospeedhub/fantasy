@@ -18,6 +18,8 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 import '../../models/video_model.dart';
 import '../../services/toast_service.dart';
 import '../../routes/app_router.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'dart:io';
 
 class TutorialGateScreen extends StatefulWidget {
   final Future<void> Function()? onVideoCompleted;
@@ -62,6 +64,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
   VideoModel? _uploadedVideo;
   Timer? _loadingTimer;
   Timer? _autoRetryTimer;
+  bool _isSimulator = false;
   final accent = AppTheme.accentColor;
   late ConnectivityService _connectivityService;
   final VideoService _videoService = VideoService();
@@ -80,6 +83,19 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
 
     // Add lifecycle observer for mobile backgrounding
     WidgetsBinding.instance.addObserver(this);
+    _checkSimulatorStatus();
+  }
+
+  Future<void> _checkSimulatorStatus() async {
+    if (kIsWeb) return;
+    try {
+      if (Platform.isIOS) {
+        final deviceInfo = DeviceInfoPlugin();
+        _isSimulator = !(await deviceInfo.iosInfo).isPhysicalDevice;
+      }
+    } catch (e) {
+      debugPrint('[TutorialGateScreen] Error checking simulator status: $e');
+    }
   }
 
   Future<void> _checkConnectivityAndInitialize() async {
@@ -209,6 +225,15 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
               setState(() {
                 _showPoorNetworkMessage = true;
               });
+
+              // On Simulator, if we hit a network error, allow skip
+              if (_isSimulator) {
+                Future.delayed(const Duration(seconds: 2), () {
+                  if (mounted && !_videoWatched) {
+                    setState(() => _videoWatched = true);
+                  }
+                });
+              }
               _startAutoRetry();
             } else {
               // Invalid URL or other error
@@ -301,6 +326,15 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
         setState(() {
           _showPoorNetworkMessage = true;
         });
+
+        // On Simulator, if video hangs, allow skip
+        if (_isSimulator) {
+          Future.delayed(const Duration(seconds: 2), () {
+            if (mounted && !_videoWatched) {
+              setState(() => _videoWatched = true);
+            }
+          });
+        }
         _startAutoRetry();
       }
     });

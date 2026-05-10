@@ -204,3 +204,8 @@ functions/test_*
 functions/trigger_*
 functions/firestore.indexesbackup.json
 firestore.indexesbackup.json
+
+# screenshots prep
+screenshot_builder.html
+mapping_check.html
+harvest_screenshots.sh

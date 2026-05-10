@@ -382,9 +382,10 @@ class AwardsAdminService extends GetxService {
 
       if (award.category != 'weekly' &&
           award.category != 'season' &&
-          award.category != 'prediction') {
+          award.category != 'prediction' &&
+          award.category != 'tournament') {
         throw Exception(
-          'Category must be either "weekly", "season", or "prediction"',
+          'Category must be either "weekly", "season", "prediction", or "tournament"',
         );
       }
 
@@ -487,8 +488,9 @@ class AwardsAdminService extends GetxService {
       // Validate category if provided (same as backend)
       if (award.category.isNotEmpty &&
           award.category != 'weekly' &&
-          award.category != 'season') {
-        throw Exception('Category must be either "weekly" or "season"');
+          award.category != 'season' &&
+          award.category != 'tournament') {
+        throw Exception('Category must be either "weekly", "season", or "tournament"');
       }
 
       // Prepare update data (same as backend)
@@ -584,6 +586,37 @@ class AwardsAdminService extends GetxService {
     } catch (e) {
       print('Error deleting award: $e');
       rethrow;
+    }
+  }
+
+  /// Get bracket/tournament winners
+  Future<List<Map<String, dynamic>>> getTournamentWinners({String season = '2026'}) async {
+    try {
+      final docId = 'bracket_$season';
+      final doc = await _firestore.collection('bracket_winners').doc(docId).get();
+      
+      if (!doc.exists) return [];
+      
+      final data = doc.data()!;
+      if (data.containsKey('winners')) {
+        final List<dynamic> winnersList = data['winners'] as List<dynamic>;
+        return winnersList.map((w) {
+          final winnerData = w as Map<String, dynamic>;
+          return {
+            'userId': winnerData['userId'] ?? '',
+            'displayName': winnerData['displayName'] ?? 'Unknown User',
+            'teamName': winnerData['teamName'] ?? 'No Team',
+            'points': ((winnerData['accuracyScore'] ?? 0) as num).toInt(),
+            'rank': winnerData['rank'] ?? 1,
+            'participation': winnerData['participationCount'] ?? 0,
+            'season': data['season'] ?? season,
+          };
+        }).toList();
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching tournament winners: $e');
+      return [];
     }
   }
 }

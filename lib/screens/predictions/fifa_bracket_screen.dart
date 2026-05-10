@@ -280,7 +280,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
                 children: [
                   _buildModeToggle(
                     context,
-                    'OFFICIAL',
+                    'OFFICIAL BRACKETS',
                     !controller.isPredictionsMode.value,
                   ),
                   _buildModeToggle(

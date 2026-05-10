@@ -33,6 +33,8 @@ class _AwardsScreenState extends State<AwardsScreen>
   int? _selectedWeek;
   List<WinnerRecord> _seasonWinners = [];
   List<WinnerRecord> _predictionWinners = [];
+  List<_Award> _tournamentAwards = [];
+  List<WinnerRecord> _tournamentWinners = [];
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -40,7 +42,7 @@ class _AwardsScreenState extends State<AwardsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addObserver(this);
     _loadAll();
   }
@@ -73,6 +75,8 @@ class _AwardsScreenState extends State<AwardsScreen>
         _awardsService.getAllWeeklyWinners(),
         _awardsService.getSeasonWinners(),
         _awardsService.getPredictionWinners(),
+        _awardsService.getTournamentAwards(),
+        _awardsService.getTournamentWinners(),
       ]);
 
       if (mounted) {
@@ -101,6 +105,10 @@ class _AwardsScreenState extends State<AwardsScreen>
 
           _seasonWinners = results[4] as List<WinnerRecord>;
           _predictionWinners = results[5] as List<WinnerRecord>;
+          _tournamentAwards = (results[6] as List<AwardModel>)
+              .map(_toAward)
+              .toList();
+          _tournamentWinners = results[7] as List<WinnerRecord>;
           _isLoading = false;
         });
       }
@@ -194,6 +202,13 @@ class _AwardsScreenState extends State<AwardsScreen>
                           ),
                           text: 'Season Awards',
                         ),
+                        Tab(
+                          icon: Icon(
+                            Icons.sports_soccer,
+                            size: Responsive.responsiveIconSize(context),
+                          ),
+                          text: 'FIFA World Cup 2026',
+                        ),
                       ],
                     ),
                   ),
@@ -230,6 +245,11 @@ class _AwardsScreenState extends State<AwardsScreen>
                         predictionAwards: _predictionAwards,
                         seasonWinners: _seasonWinners,
                         predictionWinners: _predictionWinners,
+                        onRefresh: () => _loadAll(silent: true),
+                      ),
+                      _TournamentTab(
+                        awards: _tournamentAwards,
+                        winners: _tournamentWinners,
                         onRefresh: () => _loadAll(silent: true),
                       ),
                     ],
@@ -868,7 +888,7 @@ class _WinnerTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (winner.points != null)
+              if (winner.points != null && winner.winnerType != 'tournament')
                 Text(
                   '${winner.points} pts',
                   style: GoogleFonts.poppins(
@@ -1557,4 +1577,179 @@ class _Award {
     required this.rules,
     this.notes,
   });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tournament Tab
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _TournamentTab extends StatelessWidget {
+  final List<_Award> awards;
+  final List<WinnerRecord> winners;
+  final VoidCallback? onRefresh;
+
+  const _TournamentTab({
+    required this.awards,
+    required this.winners,
+    this.onRefresh,
+  });
+
+  Widget _constrained(BuildContext context, Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: Responsive.maxContentWidth(context),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hPad = Responsive.responsiveHorizontalPadding(context);
+    final sp = Responsive.responsiveSpacing(context);
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        onRefresh?.call();
+        await Future.delayed(const Duration(milliseconds: 500));
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          // Banner
+          SliverToBoxAdapter(
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad.left,
+                  sp * 2.5,
+                  hPad.right,
+                  sp,
+                ),
+                child: _BannerHeader(
+                  title: 'FIFA World Cup 2026',
+                  subtitle:
+                      'The ultimate prize for the most accurate bracket predictors.',
+                  icon: Icons.sports_soccer,
+                ),
+              ),
+            ),
+          ),
+
+          // ── Winners ──────────────────────────────────────────────
+          SliverToBoxAdapter(
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
+                child: _SectionHeader(
+                  title: 'FIFA World Cup 2026 Winner',
+                  subtitle:
+                      'The winner of the FIFA 2026 Bracket Challenge.',
+                  icon: Icons.stars,
+                  color: Colors.blue[700]!,
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _constrained(
+              context,
+              Padding(
+                padding: EdgeInsets.fromLTRB(hPad.left, 0, hPad.right, sp * 2),
+                child: winners.isNotEmpty
+                    ? Column(
+                        children: winners
+                            .map(
+                              (w) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _WinnerTile(
+                                  winner: w,
+                                  prominent: true,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      )
+                    : _EmptyWinnerPlaceholder(
+                        message:
+                            'The FIFA World Cup 2026 winner will be selected after the Final!',
+                      ),
+              ),
+            ),
+          ),
+
+          // ── Prizes ──────────────────────────────────────────
+          if (awards.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
+                  child: _SectionHeader(
+                    title: 'FIFA World Cup 2026 Prizes',
+                    icon: Icons.military_tech,
+                    color: AppTheme.accentColor,
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: _constrained(
+                context,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad.left,
+                    0,
+                    hPad.right,
+                    sp * 3,
+                  ),
+                  child:
+                      Responsive.isDesktop(context) ||
+                           Responsive.isTablet(context)
+                      ? GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisExtent: Responsive.isTablet(context)
+                                    ? 450
+                                    : 480,
+                                crossAxisSpacing: sp * 2,
+                                mainAxisSpacing: sp * 2,
+                              ),
+                          itemCount: awards.length,
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: awards.length,
+                          separatorBuilder: (_, __) => SizedBox(height: sp * 2),
+                          itemBuilder: (_, i) => _AwardCard(award: awards[i]),
+                        ),
+                ),
+              ),
+            ),
+          ] else ...[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _constrained(
+                context,
+                _EmptyAwardsPlaceholder(
+                  title: 'No World Cup Awards',
+                  message:
+                      'FIFA World Cup 2026 prizes will appear here once added.',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

@@ -108,6 +108,8 @@ class AwardsService {
   Future<List<AwardModel>> getSeasonAwards() => getAwards(category: 'season');
   Future<List<AwardModel>> getPredictionAwards() =>
       getAwards(category: 'prediction');
+  Future<List<AwardModel>> getTournamentAwards() =>
+      getAwards(category: 'tournament');
 
   // ── Winners (finalized records) ─────────────────────────────────────────
 
@@ -195,6 +197,25 @@ class AwardsService {
       return _parseWinners(doc.data()!, 'prediction');
     } catch (e) {
       print('[ERROR] AwardsService.getPredictionWinners: $e');
+      return [];
+    }
+  }
+
+  /// Fetch the bracket/tournament winners
+  Future<List<WinnerRecord>> getTournamentWinners({
+    String season = '2026',
+  }) async {
+    try {
+      // Bracket winners are stored in bracket_winners collection
+      final doc = await _db
+          .collection('bracket_winners')
+          .doc('bracket_$season')
+          .get();
+
+      if (!doc.exists) return [];
+      return _parseWinners(doc.data()!, 'tournament');
+    } catch (e) {
+      print('[ERROR] AwardsService.getTournamentWinners: $e');
       return [];
     }
   }

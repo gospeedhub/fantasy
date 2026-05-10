@@ -126,6 +126,15 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             onTap: () =>
                                 controller.loadAwards(category: 'prediction'),
                           ),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(
+                            context,
+                            label: 'FIFA World Cup 2026',
+                            isSelected:
+                                controller.selectedCategory == 'tournament',
+                            onTap: () =>
+                                controller.loadAwards(category: 'tournament'),
+                          ),
                         ],
                       ),
                     if (_tabController.index == 1)
@@ -147,6 +156,14 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             isSelected:
                                 controller.winnersType.value == 'season',
                             onTap: () => controller.switchWinnersType('season'),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildWinnersTypeChip(
+                            context,
+                            label: 'FIFA World Cup 2026',
+                            isSelected:
+                                controller.winnersType.value == 'tournament',
+                            onTap: () => controller.switchWinnersType('tournament'),
                           ),
                         ],
                       ),
@@ -521,6 +538,13 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                           value: 'prediction',
                           child: Text(
                             'Prediction',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: 'tournament',
+                          child: Text(
+                            'Tournament',
                             style: TextStyle(color: Colors.black87),
                           ),
                         ),
@@ -913,12 +937,14 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                 final isLoading = controller.isTriggeringWinner.value;
                 final isWeekly = controller.winnersType.value == 'weekly';
                 final isSeason = controller.winnersType.value == 'season';
+                final isTournament = controller.winnersType.value == 'tournament';
 
                 final isWinnerFinalized = controller.isWinnerFinalized.value;
                 final isSeasonComplete = controller.isSeasonComplete.value;
+                final isBracketFinalized = controller.bracketWinners.isNotEmpty;
 
                 // Hide once already finalized
-                if (isWinnerFinalized) return const SizedBox.shrink();
+                if (isWinnerFinalized || (isTournament && isBracketFinalized)) return const SizedBox.shrink();
 
                 // Hide season button if season is ongoing (but show weekly regardless if not finalized)
                 if (isSeason && !isSeasonComplete) {
@@ -927,13 +953,15 @@ class _AwardsListScreenState extends State<AwardsListScreen>
 
                 final gw = controller.selectedGameweek.value;
                 return ElevatedButton.icon(
-                  onPressed: isLoading
+                  onPressed: isLoading || controller.isTriggeringBracketWinner.value
                       ? null
                       : () {
                           if (isWeekly) {
                             controller.triggerWeeklyWinner();
-                          } else {
+                          } else if (isSeason) {
                             controller.triggerSeasonWinner();
+                          } else if (isTournament) {
+                            controller.triggerBracketWinner();
                           }
                         },
                   icon: isLoading
@@ -952,11 +980,13 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                           size: 18,
                         ),
                   label: Text(
-                    isLoading
+                    isLoading || controller.isTriggeringBracketWinner.value
                         ? 'Processing...'
                         : isWeekly
                         ? 'Finalize Week $gw Winner'
-                        : 'Finalize Season Winner',
+                        : isSeason
+                        ? 'Finalize Season Winner'
+                        : 'Run FIFA 2026 Winner Selection',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -965,7 +995,9 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isWeekly
                         ? AppTheme.accentColor
-                        : Colors.amber[700],
+                        : isSeason
+                            ? Colors.amber[700]
+                            : Colors.blue[700],
                     foregroundColor: Colors.white,
                     elevation: 2,
                     padding: const EdgeInsets.symmetric(
@@ -1146,8 +1178,11 @@ class _AwardsListScreenState extends State<AwardsListScreen>
   ) {
     final winners = controller.winnersType.value == 'weekly'
         ? controller.weeklyWinners
-        : controller.seasonalWinners;
+        : controller.winnersType.value == 'season'
+            ? controller.seasonalWinners
+            : controller.bracketWinners;
     final isSeasonal = controller.winnersType.value == 'season';
+    final isTournament = controller.winnersType.value == 'tournament';
 
     // If no main winners yet, show empty state (plus prediction section for season)
     if (winners.isEmpty) {
@@ -1175,7 +1210,9 @@ class _AwardsListScreenState extends State<AwardsListScreen>
             Text(
               isSeasonal
                   ? 'The season rankings will appear here as the season progresses.'
-                  : 'Click "Finalize Week Winner" to record the winner for this gameweek.',
+                  : isTournament
+                      ? 'Click "Run FIFA 2026 Winner Selection" to record the tournament bracket winner.'
+                      : 'Click "Finalize Week Winner" to record the winner for this gameweek.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
@@ -1231,18 +1268,79 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     const SizedBox(height: 20),
                     ...winners.map(
                       (w) => Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _buildWinnerCard(context, controller, w),
-                      ),
-                    ),
-                  ],
-                )
-              : _buildContendersCards(context, controller, winners),
+                         padding: const EdgeInsets.only(bottom: 16),
+                         child: _buildWinnerCard(context, controller, w),
+                       ),
+                     ),
+                   ],
+                 )
+               : isTournament 
+                   ? _buildBracketWinnerSection(context, controller)
+                   : _buildContendersCards(context, controller, winners),
           const SizedBox(height: 32),
           // Prediction winner section — ONLY for seasonal
           if (isSeasonal) _buildPredictionWinnerSection(context, controller),
         ],
       ),
+    );
+  }
+
+  /// Tournament Bracket Winner Section
+  Widget _buildBracketWinnerSection(
+    BuildContext context,
+    AwardsManagementController controller,
+  ) {
+    final winners = controller.bracketWinners;
+
+    if (winners.isEmpty) {
+      return Center(
+        child: Column(
+          children: [
+            const SizedBox(height: 40),
+            Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              'No tournament winner yet',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[800],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Run the bracket selection engine to finalize the tournament winner.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.stars, color: Colors.blue[700], size: 24),
+            const SizedBox(width: 8),
+            Text(
+              'FIFA World Cup 2026 Bracket Winner',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey[900],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ...winners.map((w) => _buildWinnerCard(context, controller, w)),
+      ],
     );
   }
 
@@ -1609,6 +1707,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     }
 
     final isSeasonal = controller.winnersType.value == 'season';
+    final isTournament = controller.winnersType.value == 'tournament';
     final isSeasonComplete = controller.isSeasonComplete.value;
     final displayName = winner['displayName'] as String? ?? 'Unknown User';
     final teamName = winner['teamName'] as String? ?? 'No Team';
@@ -1621,16 +1720,18 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     final rank = winner['rank'] as int? ?? 1;
 
     // Get the award for this position and category
-    final category = isSeasonal ? 'season' : 'weekly';
+    final category = isTournament ? 'tournament' : (isSeasonal ? 'season' : 'weekly');
     final award = controller.getAwardForPosition(rank, category);
 
-    final title = isSeasonal && isSeasonComplete
-        ? 'Season Champion'
-        : isSeasonal
-        ? 'Current Seasonal Leader'
-        : controller.isWinnerFinalized.value
-        ? 'Final Week ${controller.selectedGameweek.value} Winner'
-        : 'Weekly Leader (Live)';
+    final title = isTournament
+        ? 'FIFA World Cup 2026 Champion'
+        : isSeasonal && isSeasonComplete
+            ? 'Season Champion'
+            : isSeasonal
+                ? 'Current Seasonal Leader'
+                : controller.isWinnerFinalized.value
+                    ? 'Final Week ${controller.selectedGameweek.value} Winner'
+                    : 'Weekly Leader (Live)';
 
     return Container(
       decoration: BoxDecoration(
@@ -1642,47 +1743,51 @@ class _AwardsListScreenState extends State<AwardsListScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            // Rank Badge (Simplified: No trophy, smaller)
+            // Rank Badge
             Container(
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: rank == 1
-                    ? Colors.amber[100]
-                    : rank == 2
-                    ? Colors.grey[100]
-                    : Colors.brown[50],
+                color: rank == 1 ? Colors.amber[100] : Colors.grey[100],
                 shape: BoxShape.circle,
               ),
               child: Center(
                 child: Text(
                   '#$rank',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: rank == 1
-                        ? Colors.amber[900]
-                        : rank == 2
-                        ? Colors.grey[800]
-                        : Colors.brown[900],
+                    color: rank == 1 ? Colors.amber[900] : Colors.grey[700],
                   ),
                 ),
               ),
             ),
             const SizedBox(width: 16),
-            // User details (Reduced font sizes)
+            // User Info
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    displayName,
+                    title,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey[900],
+                      color: AppTheme.primaryColor,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    displayName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     teamName,
@@ -1691,6 +1796,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                       fontWeight: FontWeight.w400,
                       color: Colors.grey[600],
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if (award != null) ...[
                     const SizedBox(height: 6),
@@ -1712,12 +1819,16 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             color: AppTheme.accentColor,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            award.prize,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey[800],
+                          Flexible(
+                            child: Text(
+                              award.prize,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey[800],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -1727,36 +1838,38 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                 ],
               ),
             ),
-            // Points display (More compact)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.grey[50],
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.grey[100]!),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$points',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[900],
+            const SizedBox(width: 8),
+            // Points display (Hidden for Tournament)
+            if (!isTournament)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.grey[50],
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.grey[100]!),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$points',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey[900],
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Points',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.grey[500],
+                    Text(
+                      'Points',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey[500],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

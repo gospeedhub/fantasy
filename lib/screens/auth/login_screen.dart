@@ -363,7 +363,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     fontWeight: FontWeight.w600,
                                     color: accent,
-                                  ),
+                                  ).copyWith(inherit: false),
                                 ),
                               ),
                               TextButton(
@@ -380,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     fontWeight: FontWeight.w600,
                                     color: accent,
-                                  ),
+                                  ).copyWith(inherit: false),
                                 ),
                               ),
                             ],
@@ -643,7 +643,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: accent,
-                                  ),
+                                  ).copyWith(inherit: false),
                                 ),
                               ),
                             ],
@@ -746,7 +746,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: accent,
-                                ),
+                                ).copyWith(inherit: false),
                               ),
                             ),
                           ),
@@ -885,7 +885,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               fontWeight: FontWeight.w600,
                               color: accent,
-                            ),
+                            ).copyWith(inherit: false),
                           ),
                         ),
                       ],
@@ -1599,7 +1599,7 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                                 ),
                                 fontWeight: FontWeight.w500,
                                 color: Theme.of(context).colorScheme.onSurface,
-                              ),
+                              ).copyWith(inherit: false),
                             ),
                           ),
                           Checkbox(
@@ -1703,7 +1703,7 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                                   style: GoogleFonts.poppins(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                  ),
+                                  ).copyWith(inherit: false),
                                 ),
                               ),
                             ),
@@ -1950,6 +1950,7 @@ class _GoogleSignInDialogState extends State<GoogleSignInDialog> {
                     child: Text(
                       'Continue',
                       style: TextStyle(
+                        inherit: false,
                         fontSize: Responsive.responsiveFontSize(
                           context,
                           mobile: 16,

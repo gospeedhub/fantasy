@@ -3,9 +3,11 @@ const router = express.Router();
 const appConfig = require("../config/app_config");
 const admin = require("firebase-admin");
 const WinnerSelectionService = require("../services/WinnerSelectionService");
+const BracketSelectionService = require("../services/BracketSelectionService");
 const { authenticateUser, requireAdmin, requirePermission } = require("../middleware/auth");
 
 const winnerService = new WinnerSelectionService();
+const bracketService = new BracketSelectionService();
 
 /**
  * GET /api/admin/winners/weekly - List all weekly winners
@@ -172,6 +174,28 @@ router.delete("/season-prediction/:docId", authenticateUser, requireAdmin, requi
     await admin.firestore().collection("season_prediction_winners").doc(req.params.docId).delete();
     res.json({ success: true, message: "Prediction winner record deleted." });
   } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ============================================================================
+// BRACKET/TOURNAMENT WINNER ROUTE
+// ============================================================================
+
+/**
+ * POST /api/admin/winners/bracket - Trigger bracket winner selection
+ * Body: { season, dryRun }
+ */
+router.post("/bracket", authenticateUser, requireAdmin, requirePermission("manage_awards"), async (req, res) => {
+  try {
+    const { season = "2026", dryRun = false } = req.body;
+    console.log(`[ADMIN] Manual Bracket Winner triggered — season: ${season}, dryRun: ${dryRun}`);
+    
+    // Call the selection service directly
+    const result = await bracketService.runSelection({ season, dryRun });
+    res.json(result);
+  } catch (error) {
+    console.error("[ADMIN] Error processing bracket winner:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 });

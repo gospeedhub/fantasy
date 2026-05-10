@@ -336,7 +336,7 @@ class StateClearService extends GetxService {
       }
 
       // Clear any keys that contain user-specific data patterns
-      final allKeys = _storage.getKeys();
+      final allKeys = _storage.getKeys().toList();
       for (final key in allKeys) {
         if (_isUserSpecificKey(key)) {
           _storage.remove(key);

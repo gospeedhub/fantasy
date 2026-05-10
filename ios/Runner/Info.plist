@@ -97,6 +97,18 @@
 		<string>mailto</string>
 		<string>tel</string>
 		<string>sms</string>
+		<string>youtube</string>
 	</array>
+
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
+
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
 </dict>
 </plist>

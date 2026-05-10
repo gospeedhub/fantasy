@@ -173,6 +173,11 @@ class ExecutionBridgeService {
       case "dynamic-scheduler-watchdog": {
         return () => this.processDynamicSchedules();
       }
+      case "bracket-winner-selection": {
+        const BracketSelectionService = require("./BracketSelectionService");
+        const service = new BracketSelectionService();
+        return (opts) => service.runSelection(opts);
+      }
       default:
         return null;
     }

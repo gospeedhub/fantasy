@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'dart:io';
 
 /// Service for checking internet connectivity and monitoring connection status
 class ConnectivityService extends GetxController {
@@ -13,6 +15,8 @@ class ConnectivityService extends GetxController {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   bool _isMonitoring = false;
   final Connectivity _connectivity = Connectivity();
+  final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
+  bool? _isSimulator;
 
   @override
   void onInit() {
@@ -54,15 +58,24 @@ class ConnectivityService extends GetxController {
 
       // 2. Platform-specific verification
       if (kIsWeb) {
-        // On Web, HTTP requests to google.com fail due to CORS.
-        // If the plugin passed or failed, we default to trusting the browser/assuming true
-        // because we can't do a real ping reliably without CORS issues.
         isConnected.value = true;
         return true;
       } else {
+        // iOS Simulator Check: If we are on a simulator, don't be too strict with the ping
+        // because simulators often have DNS/Proxy issues that make http.get fail.
+        if (Platform.isIOS) {
+          _isSimulator ??= !(await _deviceInfo.iosInfo).isPhysicalDevice;
+          if (_isSimulator!) {
+            final connectivityResults = await _connectivity.checkConnectivity();
+            final hasNetwork = connectivityResults.any((r) => r != ConnectivityResult.none);
+            if (hasNetwork) {
+              isConnected.value = true;
+              return true;
+            }
+          }
+        }
+
         // On Mobile/Desktop, verify actual internet access with a ping
-        // This detects cases where WiFi is on but has no internet (captive portals etc),
-        // AND it serves as the fallback if the plugin failed.
         try {
           final response = await http
               .get(Uri.parse('https://www.google.com'))
@@ -76,10 +89,15 @@ class ConnectivityService extends GetxController {
           final connected = response.statusCode == 200;
           isConnected.value = connected;
           return connected;
-        } catch (_) {
-          // Verification failed (timeout or error) -> Offline
-          isConnected.value = false;
-          return false;
+        } catch (e) {
+          debugPrint('[ConnectivityService] Verification failed: $e');
+          // If we are on iOS (even physical), and basic connectivity says we're good,
+          // but the ping failed, we might be in a restrictive network. 
+          // We'll return the basic connectivity status instead of a hard 'false'.
+          final results = await _connectivity.checkConnectivity();
+          final basicConnected = results.any((r) => r != ConnectivityResult.none);
+          isConnected.value = basicConnected;
+          return basicConnected;
         }
       }
     } catch (e) {

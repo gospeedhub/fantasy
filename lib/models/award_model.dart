@@ -12,8 +12,9 @@ class AwardModel {
   final String prize;
   final List<String> rules;
   final String? notes;
-  final String category; // 'weekly' or 'season'
-  final int? position; // Rank position (1, 2, 3, etc.) - null means award applies to all positions
+  final String category; // 'weekly', 'season', or 'tournament'
+  final int?
+  position; // Rank position (1, 2, 3, etc.) - null means award applies to all positions
   final int displayOrder;
   final bool isActive;
   final DateTime? createdAt;
@@ -54,9 +55,14 @@ class AwardModel {
     return AwardModel(
       id: json['id'] as String? ?? json['awardId'] as String? ?? '',
       title: json['title'] as String? ?? json['name'] as String? ?? '',
-      subtitle: json['subtitle'] as String? ?? json['description'] as String? ?? '',
-      iconCode: json['iconCode'] as String? ?? json['icon'] as String? ?? 'emoji_events',
-      colorHex: json['colorHex'] as String? ?? json['color'] as String? ?? '#FFD700',
+      subtitle:
+          json['subtitle'] as String? ?? json['description'] as String? ?? '',
+      iconCode:
+          json['iconCode'] as String? ??
+          json['icon'] as String? ??
+          'emoji_events',
+      colorHex:
+          json['colorHex'] as String? ?? json['color'] as String? ?? '#FFD700',
       prize: json['prize'] as String? ?? '',
       rules: json['rules'] != null
           ? (json['rules'] as List).map((e) => e.toString()).toList()
@@ -130,7 +136,6 @@ class AwardModel {
     );
   }
 
-
   /// Get IconData from icon code name
   static IconData _getIconFromCode(String code) {
     // Map common icon codes to Material icons
@@ -146,6 +151,8 @@ class AwardModel {
       'trophy': Icons.emoji_events,
       'medal': Icons.emoji_events,
       'award': Icons.emoji_events,
+      'sports_soccer': Icons.sports_soccer,
+      'military_tech': Icons.military_tech,
     };
 
     return iconMap[code] ?? Icons.emoji_events;
@@ -207,10 +214,10 @@ class AwardModel {
   /// Parse DateTime from various formats (String, Firestore Timestamp, Map, or null)
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;
-    
+
     // If it's already a DateTime
     if (value is DateTime) return value;
-    
+
     // If it's a String (ISO format)
     if (value is String) {
       try {
@@ -219,7 +226,7 @@ class AwardModel {
         return null;
       }
     }
-    
+
     // If it's a Map (Firestore Timestamp serialized as JSON)
     if (value is Map) {
       // Check if it has _seconds (Firestore Timestamp format)
@@ -244,7 +251,7 @@ class AwardModel {
       }
       return null;
     }
-    
+
     // If it has a toDate method (Firestore Timestamp object)
     try {
       if (value.toString().contains('toDate')) {
@@ -253,9 +260,7 @@ class AwardModel {
     } catch (e) {
       // Ignore and return null
     }
-    
+
     return null;
   }
 }
-
-

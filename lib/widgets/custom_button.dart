@@ -40,7 +40,7 @@ class CustomButton extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 color: textColor ?? Theme.of(context).colorScheme.primary,
-              ),
+              ).copyWith(inherit: false),
             ),
             onPressed: onPressed,
             style: OutlinedButton.styleFrom(
@@ -63,7 +63,7 @@ class CustomButton extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 color: textColor,
-              ),
+              ).copyWith(inherit: false),
             ),
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(

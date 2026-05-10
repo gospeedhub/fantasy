@@ -10,6 +10,8 @@ import '../widgets/predictions/players/video_ad_player.dart';
 import '../widgets/predictions/players/youtube_ad_player.dart';
 import '../widgets/predictions/players/iframe_ad_player.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:io';
+import 'package:device_info_plus/device_info_plus.dart';
 
 /// Controller for managing the professional advertisement experience
 class AdController extends GetxController {
@@ -34,7 +36,9 @@ class AdController extends GetxController {
   int _retryCount = 0;
   static final int maxRetries = kIsWeb
       ? 60
-      : 15; // Give Web 30 seconds (60 * 500ms) to load
+      : 20; // Give mobile 10 seconds (20 * 500ms) to load
+  
+  bool _isSimulator = false;
 
   AdController({required this.adVideo});
 
@@ -42,7 +46,20 @@ class AdController extends GetxController {
   void onInit() {
     super.onInit();
     remainingSkipSeconds.value = adVideo.skipDelaySeconds ?? 10;
+    _checkSimulatorStatus();
     _initializePlayer();
+  }
+
+  Future<void> _checkSimulatorStatus() async {
+    if (kIsWeb) return;
+    try {
+      if (Platform.isIOS) {
+        final deviceInfo = DeviceInfoPlugin();
+        _isSimulator = !(await deviceInfo.iosInfo).isPhysicalDevice;
+      }
+    } catch (e) {
+      debugPrint('[AdController] Error checking simulator status: $e');
+    }
   }
 
   void _initializePlayer() {
@@ -79,6 +96,14 @@ class AdController extends GetxController {
     player.initialize().then((_) {
       videoReady.value = true;
       _startPlaybackEnforcement();
+    }).catchError((error) {
+      debugPrint('[AdController] Player initialization failed: $error');
+      // If initialization fails completely, give them the skip button after a short delay
+      // to prevent the app from being stuck
+      Future.delayed(const Duration(seconds: 5), () {
+        if (isClosing.value) return;
+        canSkip.value = true;
+      });
     });
   }
 
@@ -138,10 +163,14 @@ class AdController extends GetxController {
       final status = player.status;
 
       // PATIENCE WINDOW (Smart Wiring):
-      // If we are currently buffering, do NOT spam play() commands.
-      // This allows the player to load naturally without glitching.
+      // Usually we don't enforce while buffering.
+      // BUT: If we are on a simulator and stuck in buffering for more than 5 seconds,
+      // we try to force play again just in case the driver is stuck.
+      final isStuckBuffering = status == AdPlayerStatus.buffering && _retryCount > 10;
       final needsEnforcement =
-          status == AdPlayerStatus.initial || status == AdPlayerStatus.paused;
+          status == AdPlayerStatus.initial || 
+          status == AdPlayerStatus.paused ||
+          (_isSimulator && isStuckBuffering);
 
       if (videoReady.value && needsEnforcement && !canSkip.value) {
         if (_retryCount < maxRetries) {
@@ -149,13 +178,14 @@ class AdController extends GetxController {
           player.play();
           _retryCount++;
         } else {
-          // Ultimate resilience: if force-play fails for 30s straight, allow skip
+          // Ultimate resilience: if force-play fails, allow skip
+          debugPrint('[AdController] Playback enforcement timed out. Allowing skip.');
           canSkip.value = true;
           timer.cancel();
         }
       } else if (status == AdPlayerStatus.playing ||
-          status == AdPlayerStatus.buffering) {
-        _retryCount = 0; // Reset retries if video is healthy or loading
+          (status == AdPlayerStatus.buffering && !isStuckBuffering)) {
+        _retryCount = 0; // Reset retries if video is healthy or loading normally
       }
 
       // Real-time progress update from player metadata

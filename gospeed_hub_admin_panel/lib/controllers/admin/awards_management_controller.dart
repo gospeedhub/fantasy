@@ -38,6 +38,12 @@ class AwardsManagementController extends GetxController {
   // Admin inputs the actual PL champion when finalizing prediction winner
   final RxString actualChampionTeamId = ''.obs;
   final RxString actualChampionTeamName = ''.obs;
+
+  // Bracket/Tournament winners data
+  final RxList<Map<String, dynamic>> bracketWinners =
+      <Map<String, dynamic>>[].obs;
+  final RxBool isLoadingBracketWinner = false.obs;
+  final RxBool isTriggeringBracketWinner = false.obs;
   
   StreamSubscription<List<AwardModel>>? _awardsSubscription;
 
@@ -100,10 +106,11 @@ class AwardsManagementController extends GetxController {
 
   int _getCategoryOrder(String category) {
     final categoryLower = category.toLowerCase().trim();
-    if (categoryLower == 'season') return 0;
-    if (categoryLower == 'prediction') return 1;
-    if (categoryLower == 'weekly') return 2;
-    return 3;
+    if (categoryLower == 'tournament') return 0;
+    if (categoryLower == 'season') return 1;
+    if (categoryLower == 'prediction') return 2;
+    if (categoryLower == 'weekly') return 3;
+    return 4;
   }
 
   Future<void> createAward(AwardModel award) async {
@@ -247,14 +254,16 @@ class AwardsManagementController extends GetxController {
     }
   }
 
-  /// Switch between weekly and seasonal winners
+  /// Switch between weekly, seasonal, and tournament winners
   void switchWinnersType(String type) {
     winnersType.value = type;
     if (type == 'weekly') {
       loadWeeklyWinners();
-    } else {
+    } else if (type == 'season') {
       loadSeasonalWinners();
       loadPredictionWinner(); // also load prediction winner when viewing season tab
+    } else if (type == 'tournament') {
+      loadBracketWinners();
     }
   }
 
@@ -395,6 +404,52 @@ class AwardsManagementController extends GetxController {
       );
     } finally {
       isTriggeringPredictionWinner.value = false;
+    }
+  }
+
+  // ============================================================================
+  // BRACKET/TOURNAMENT WINNER — calls backend BracketSelectionService
+  // ============================================================================
+
+  /// Load the finalized bracket winner from `bracket_winners`.
+  Future<void> loadBracketWinners({String season = '2026'}) async {
+    try {
+      isLoadingBracketWinner.value = true;
+      final winners = await _service.getTournamentWinners(season: season);
+      bracketWinners.value = winners;
+    } catch (e) {
+      print('[ERROR] AwardsManagementController: Error loading bracket winner: $e');
+      ToastService.showError('Failed to load tournament winner');
+      bracketWinners.clear();
+    } finally {
+      isLoadingBracketWinner.value = false;
+    }
+  }
+
+  /// Trigger the backend to finalize and record the bracket winner.
+  /// This calls POST /api/admin/winners/bracket
+  Future<void> triggerBracketWinner({String season = '2026'}) async {
+    try {
+      isTriggeringBracketWinner.value = true;
+      
+      // Call the dedicated backend route directly
+      final result = await _apiService.post(
+        '/api/admin/winners/bracket',
+        {'season': season, 'dryRun': false},
+      );
+
+      if (result['success'] == true) {
+        ToastService.showSuccess('🏆 Bracket selection started in background');
+        // Poll for results after a delay
+        Future.delayed(const Duration(seconds: 3), () => loadBracketWinners(season: season));
+      } else {
+        ToastService.showError(result['error']?.toString() ?? 'Failed to trigger selection');
+      }
+    } catch (e) {
+      print('[ERROR] triggerBracketWinner: $e');
+      ToastService.showError('Error: ${e.toString()}');
+    } finally {
+      isTriggeringBracketWinner.value = false;
     }
   }
 }

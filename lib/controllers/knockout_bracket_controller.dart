@@ -21,24 +21,12 @@ class KnockoutBracketController extends GetxController {
   final RxBool isSaving = false.obs;
   final RxBool isPredictionsMode = true.obs;
   final RxSet<String> savedMatchIds = <String>{}.obs;
+  bool _streamsInitialized = false;
 
   @override
   void onInit() {
     super.onInit();
-    // Real-time listener for tournament matches
-    matches.bindStream(_service.getKnockoutMatchesStream().map((list) {
-      if (list.isEmpty) return _generateDefaultBracket();
-      return list;
-    }));
-    
-    // Real-time listener for all teams (important for predicted lookups)
-    allTeams.bindStream(_service.getAllTeamsStream());
-
     loadBracketData();
-    
-    // Ensure loading stays true until matches are actually populated from the stream
-    once(matches, (_) => isLoading.value = false);
-    
     _trackBracketView();
   }
 
@@ -48,8 +36,21 @@ class KnockoutBracketController extends GetxController {
   }
 
   Future<void> loadBracketData() async {
+    isLoading.value = true;
     try {
-      final prediction = await _service.getUserBracketPrediction();
+      // Fetch matches and user predictions in parallel
+      final results = await Future.wait([
+        _service.getKnockoutMatches(),
+        _service.getUserBracketPrediction(),
+      ]);
+
+      final fetchedMatches = results[0] as List<KnockoutMatch>;
+      final prediction = results[1] as UserBracketPrediction?;
+
+      matches.assignAll(
+        fetchedMatches.isEmpty ? _generateDefaultBracket() : fetchedMatches,
+      );
+
       if (prediction != null) {
         userPredictions.assignAll(prediction.predictions);
         savedMatchIds.assignAll(prediction.predictions.keys);
@@ -59,14 +60,30 @@ class KnockoutBracketController extends GetxController {
         'bracket_load_failed',
         metadata: {'error': e.toString()},
       );
+      if (matches.isEmpty) matches.assignAll(_generateDefaultBracket());
+    } finally {
+      isLoading.value = false;
+      // Bind real-time streams only once, after the initial data is in place
+      if (!_streamsInitialized) {
+        _streamsInitialized = true;
+        matches.bindStream(
+          _service.getKnockoutMatchesStream().map((list) {
+            return list.isEmpty ? _generateDefaultBracket() : list;
+          }),
+        );
+        allTeams.bindStream(_service.getAllTeamsStream());
+      }
     }
   }
 
   void updatePrediction(String matchId, String teamId) {
     if (!isPredictionsMode.value) return;
     if (savedMatchIds.contains(matchId)) {
-      Get.snackbar('Locked', 'This prediction has already been saved and cannot be changed.', 
-        snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Locked',
+        'This prediction has already been saved and cannot be changed.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
       return;
     }
     userPredictions[matchId] = teamId;
@@ -125,6 +142,7 @@ class KnockoutBracketController extends GetxController {
         userId: '', // Service handles user ID
         predictions: userPredictions,
         lastUpdated: DateTime.now(),
+        isFinalized: true, 
       );
       await _service.saveUserBracketPrediction(prediction);
 
