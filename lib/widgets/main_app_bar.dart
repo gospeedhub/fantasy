@@ -29,6 +29,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? fallbackBackRoute;
   final PreferredSizeWidget? bottom;
   final Widget? titleWidget;
+  final Future<bool> Function()? onWillNavigate;
 
   const MainAppBar({
     super.key,
@@ -48,6 +49,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.fallbackBackRoute,
     this.bottom,
     this.titleWidget,
+    this.onWillNavigate,
   });
 
   @override
@@ -122,7 +124,11 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 padding: const EdgeInsets.only(right: 6.0),
                                 child: IconButton(
                                   icon: const Icon(Icons.arrow_back),
-                                  onPressed: () {
+                                  onPressed: () async {
+                                    if (onWillNavigate != null) {
+                                      final canNav = await onWillNavigate!();
+                                      if (!canNav) return;
+                                    }
                                     if (Navigator.of(context).canPop()) {
                                       Navigator.of(context).pop();
                                       return;
@@ -200,7 +206,13 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
     final bool showText = !iconOnly && (!isMobile || isHome);
 
     return InkWell(
-      onTap: isHome ? null : () => Get.offAllNamed('/home'),
+      onTap: isHome ? null : () async {
+        if (onWillNavigate != null) {
+          final canNav = await onWillNavigate!();
+          if (!canNav) return;
+        }
+        Get.offAllNamed('/home');
+      },
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -425,12 +437,20 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (value == 'logout') {
                 _showLogoutDialog(context, authService);
               } else if (value == 'profile') {
+                if (onWillNavigate != null) {
+                  final canNav = await onWillNavigate!();
+                  if (!canNav) return;
+                }
                 if (useProfileAsBack) {
                   Get.back();
                 } else {
                   Get.toNamed('/profile');
                 }
               } else if (value == 'settings') {
+                if (onWillNavigate != null) {
+                  final canNav = await onWillNavigate!();
+                  if (!canNav) return;
+                }
                 final isFromProfile =
                     Get.currentRoute == '/profile' || isProfile;
                 Get.toNamed(

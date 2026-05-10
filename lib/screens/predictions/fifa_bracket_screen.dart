@@ -53,6 +53,13 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
         backgroundColor: theme.colorScheme.surface,
         appBar: MainAppBar(
           title: 'FIFA WORLD CUP 2026 BRACKET',
+          onWillNavigate: () async {
+            if (controller.hasUnsavedChanges) {
+              final shouldPop = await _showUnsavedChangesDialog(context);
+              return shouldPop == true;
+            }
+            return true;
+          },
           actions: [
             Obx(
               () => IconButton(

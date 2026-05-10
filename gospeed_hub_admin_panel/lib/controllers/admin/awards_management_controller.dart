@@ -415,6 +415,7 @@ class AwardsManagementController extends GetxController {
   Future<void> loadBracketWinners({String season = '2026'}) async {
     try {
       isLoadingBracketWinner.value = true;
+      isWinnerFinalized.value = false; // Reset to prevent hiding the button based on other tabs
       final winners = await _service.getTournamentWinners(season: season);
       bracketWinners.value = winners;
     } catch (e) {

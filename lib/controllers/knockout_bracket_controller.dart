@@ -21,6 +21,7 @@ class KnockoutBracketController extends GetxController {
   final RxBool isSaving = false.obs;
   final RxBool isPredictionsMode = true.obs;
   final RxSet<String> savedMatchIds = <String>{}.obs;
+  final Map<String, String> _originalPredictions = {};
   bool _streamsInitialized = false;
 
   @override
@@ -54,6 +55,10 @@ class KnockoutBracketController extends GetxController {
       if (prediction != null) {
         userPredictions.assignAll(prediction.predictions);
         savedMatchIds.assignAll(prediction.predictions.keys);
+        _originalPredictions.clear();
+        _originalPredictions.addAll(prediction.predictions);
+      } else {
+        _originalPredictions.clear();
       }
     } catch (e) {
       _usageLogger.logError(
@@ -109,9 +114,13 @@ class KnockoutBracketController extends GetxController {
   }
 
   bool get hasUnsavedChanges {
-    // This is a simple check; for full accuracy we'd compare with a deep copy of initial state.
-    // For now, we assume if the map is not empty, there might be unsaved changes.
-    return userPredictions.isNotEmpty;
+    if (userPredictions.length != _originalPredictions.length) return true;
+    for (final entry in userPredictions.entries) {
+      if (_originalPredictions[entry.key] != entry.value) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> savePredictions() async {
@@ -148,6 +157,10 @@ class KnockoutBracketController extends GetxController {
 
       // Lock all current predictions
       savedMatchIds.addAll(userPredictions.keys);
+
+      // Update original predictions to match newly saved state
+      _originalPredictions.clear();
+      _originalPredictions.addAll(userPredictions);
 
       _usageLogger.logAction(
         'predictions_save_success',

@@ -65,6 +65,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             // Winners tab selected
                             if (controller.winnersType.value == 'weekly') {
                               controller.loadWeeklyWinners();
+                            } else if (controller.winnersType.value == 'tournament') {
+                              controller.loadBracketWinners();
                             } else {
                               controller.loadSeasonalWinners();
                             }
