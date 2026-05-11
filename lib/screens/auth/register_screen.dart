@@ -46,6 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool showReferralField = false;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false; // New loading state for Google Sign-In
+  bool _isAppleSignInLoading = false; // New loading state for Apple Sign-In
   bool _otpSent = false;
   bool _canResend = true;
   int _resendCooldown = 0;
@@ -289,40 +290,132 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   SizedBox(height: Responsive.responsiveSpacing(context) * 3),
 
                   // Google Sign-in button
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomButton(
-                          text: 'Continue with Google',
-                          leading: _isGoogleSignInLoading
-                              ? SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    color: Theme.of(context).colorScheme.error,
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
+                  if (Responsive.isMobile(context)) ...[
+                    CustomButton(
+                      text: 'Continue with Google',
+                      leading: _isGoogleSignInLoading
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Theme.of(context).colorScheme.error,
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            )
+                          : SvgPicture.asset(
+                              'lib/assets/svgs/google.svg',
+                              width: 24,
+                              height: 24,
+                            ),
+                      onPressed: _isGoogleSignInLoading
+                          ? null
+                          : () => _showGoogleSignInDialog(),
+                      isOutlined: true,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      textColor: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    const SizedBox(height: 12),
+                    CustomButton(
+                      text: 'Continue with Apple',
+                      leading: _isAppleSignInLoading
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                            )
+                          : SvgPicture.asset(
+                              'lib/assets/svgs/apple.svg',
+                              width: 24,
+                              height: 24,
+                              colorFilter: ColorFilter.mode(
+                                Theme.of(context).colorScheme.onSurface,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                      onPressed: _isAppleSignInLoading
+                          ? null
+                          : () => _showAppleSignInDialog(),
+                      isOutlined: true,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      textColor: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CustomButton(
+                            text: 'Continue with Google',
+                            leading: _isGoogleSignInLoading
+                                ? SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Theme.of(context).colorScheme.error,
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Theme.of(context).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  )
+                                : SvgPicture.asset(
+                                    'lib/assets/svgs/google.svg',
+                                    width: 24,
+                                    height: 24,
+                                  ),
+                            onPressed: _isGoogleSignInLoading
+                                ? null
+                                : () => _showGoogleSignInDialog(),
+                            isOutlined: true,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surface,
+                            textColor: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CustomButton(
+                            text: 'Continue with Apple',
+                            leading: _isAppleSignInLoading
+                                ? SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Theme.of(context).colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  )
+                                : SvgPicture.asset(
+                                    'lib/assets/svgs/apple.svg',
+                                    width: 24,
+                                    height: 24,
+                                    colorFilter: ColorFilter.mode(
                                       Theme.of(context).colorScheme.onSurface,
+                                      BlendMode.srcIn,
                                     ),
                                   ),
-                                )
-                              : SvgPicture.asset(
-                                  'lib/assets/svgs/google.svg',
-                                  width: 24,
-                                  height: 24,
-                                ),
-                          onPressed: _isGoogleSignInLoading
-                              ? null
-                              : () => _showGoogleSignInDialog(),
-                          isOutlined: true,
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.surface,
-                          textColor: Theme.of(context).colorScheme.onSurface,
+                            onPressed: _isAppleSignInLoading
+                                ? null
+                                : () => _showAppleSignInDialog(),
+                            isOutlined: true,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surface,
+                            textColor: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
 
                   // Divider with "or" text
                   SizedBox(height: Responsive.responsiveSpacing(context) * 3),
@@ -1210,8 +1303,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => GoogleSignInDialog(
+      builder: (context) => SocialSignInDialog(
         isSignUpFlow: true,
+        providerName: 'Google',
         initialIs18: is18,
         initialShowReferralField: showReferralField,
         initialInviteCode: referralCodeController.text,
@@ -1224,6 +1318,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
             showReferralField = confirmedShowReferral;
           });
           _handleGoogleSignIn();
+        },
+      ),
+    );
+  }
+
+  void _showAppleSignInDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SocialSignInDialog(
+        isSignUpFlow: true,
+        providerName: 'Apple',
+        initialIs18: is18,
+        initialShowReferralField: showReferralField,
+        initialInviteCode: referralCodeController.text,
+        referralCodeController: referralCodeController,
+        referralController: _referralController,
+        accent: accent,
+        onContinue: (bool confirmedIs18, bool confirmedShowReferral) {
+          setState(() {
+            is18 = confirmedIs18;
+            showReferralField = confirmedShowReferral;
+          });
+          _handleAppleSignIn();
         },
       ),
     );
@@ -1313,6 +1432,80 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         setState(() {
           _isGoogleSignInLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleAppleSignIn() async {
+    setState(() {
+      _isAppleSignInLoading = true;
+    });
+
+    try {
+      final referralCode = referralCodeController.text.trim().toUpperCase();
+
+      // Validate referral code if provided
+      if (referralCode.isNotEmpty && referralCode.length == 8) {
+        try {
+          final isValid = await _referralController.validateInviteCodeForSignup(
+            referralCode,
+          );
+          if (!isValid) {
+            ToastService.showError(
+              'Invalid referral code. Please check and try again.',
+            );
+            setState(() => _isAppleSignInLoading = false);
+            return;
+          }
+        } catch (e) {
+          print('Referral validation error: $e');
+          setState(() => _isAppleSignInLoading = false);
+          return;
+        }
+      }
+
+      await _authService.signOut(navigate: false);
+
+      final result = await _authService.signInWithApple();
+
+      if (result != null) {
+        final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
+
+        if (isNewUser) {
+          final registrationResult = await _referralController
+              .registerWithReferral(
+                displayName: result.user?.displayName ?? 'New Manager',
+                referralCode: referralCode.isNotEmpty ? referralCode : null,
+              );
+
+          if (!registrationResult) {
+            ToastService.showError(
+              'Could not finish account setup. Please try again.',
+            );
+            await _authService.signOut(navigate: false);
+            return;
+          }
+          Get.find<DeepLinkService>().consumePendingInviteCode();
+          Get.offAllNamed(AppRoutes.auth);
+        } else {
+          // EXISTING USER
+          await _authService.signOut(navigate: false);
+          ToastService.showError(
+            'An account with this email already exists. Please sign in instead.',
+          );
+        }
+      }
+    } catch (e, stack) {
+      print('[ERROR] [RegisterScreen] Apple Sign-in unexpected error: $e');
+      print('Stack trace: $stack');
+      // Toast is already shown by AuthService for core failures
+      if (!_isAppleSignInLoading) return; 
+      ToastService.showError('Apple sign-in could not be completed. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAppleSignInLoading = false;
         });
       }
     }

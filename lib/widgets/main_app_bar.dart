@@ -393,8 +393,7 @@ class MainAppBar extends StatelessWidget implements PreferredSizeWidget {
         // Welcome Text
         if (!Responsive.isMobile(context) && isHome)
           Obx(() {
-            final user = authService.currentUser;
-            final name = user?.displayName ?? 'User';
+            final name = authService.userName.value;
             return Padding(
               padding: const EdgeInsets.only(right: 12.0),
               child: Column(

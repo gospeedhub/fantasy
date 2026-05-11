@@ -5,11 +5,14 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import 'dart:async';
-
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'dart:io';
 import 'package:intl/intl.dart';
 import '../utils/network_config.dart';
 import 'state_clear_service.dart'; // Added for state clearing
@@ -135,6 +138,7 @@ class AuthService extends GetxController {
   final RxString _inviteLink = ''.obs;
   final RxBool _isLoggingOut = false.obs;
   final RxBool _isSwitchingToAdmin = false.obs;
+  final RxString _userName = 'User'.obs;
   final RxnString _blockedAccountMessage = RxnString();
   final RxnString _blockedAccountCode = RxnString();
   final Rxn<AccountRestrictionDetails> _blockedAccountDetails =
@@ -154,6 +158,7 @@ class AuthService extends GetxController {
   RxString get inviteLink => _inviteLink;
   RxBool get isLoggingOut => _isLoggingOut;
   RxBool get isSwitchingToAdmin => _isSwitchingToAdmin;
+  RxString get userName => _userName;
   RxnString get blockedAccountMessage => _blockedAccountMessage;
   RxnString get blockedAccountCode => _blockedAccountCode;
   Rxn<AccountRestrictionDetails> get blockedAccountDetails =>
@@ -367,6 +372,12 @@ class AuthService extends GetxController {
           (snap) async {
             firestoreUserGate.value = FirestoreUserGate.fromSnapshot(snap);
             final data = snap.data();
+            if (data != null) {
+              final name = data['name'] ?? data['displayName'] ?? 'User';
+              if (name != _userName.value) {
+                _userName.value = name;
+              }
+            }
             if (data == null || _isEnforcingRestrictionFromSnapshot) return;
 
             final isBanned = data['isBanned'] == true;
@@ -1723,6 +1734,132 @@ class AuthService extends GetxController {
       print('AuthService: Error switching to admin: $e');
       _toast.error('An error occurred during system switch.');
       _isSwitchingToAdmin.value = false;
+    } finally {
+      _isLoading.value = false;
+    }
+  }
+
+  /// Generates a cryptographically secure random nonce for Apple Sign-In.
+  String _generateNonce([int length = 32]) {
+    const charset =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    final random = Random.secure();
+    return List.generate(
+      length,
+      (index) => charset[random.nextInt(charset.length)],
+    ).join();
+  }
+
+
+  /// Apple Sign-In implementation.
+  /// Apple Sign-In implementation.
+  Future<UserCredential?> signInWithApple() async {
+    try {
+      _isLoading.value = true;
+      _clearBlockedAccountState();
+
+      UserCredential userCredential;
+
+      if (!kIsWeb && Platform.isIOS) {
+        // NATIVE IOS FLOW
+        final appleCredential = await SignInWithApple.getAppleIDCredential(
+          scopes: [
+            AppleIDAuthorizationScopes.email,
+            AppleIDAuthorizationScopes.fullName,
+          ],
+        );
+
+        final identityToken = appleCredential.identityToken;
+        if (identityToken == null) {
+          throw Exception('Apple identity token is null');
+        }
+
+        final oauthCredential = OAuthProvider('apple.com').credential(
+          idToken: identityToken,
+          accessToken: appleCredential.authorizationCode,
+        );
+
+        userCredential = await _auth.signInWithCredential(oauthCredential);
+
+        // Handle name update for iOS if available
+        if (userCredential.user != null &&
+            (userCredential.user!.displayName == null ||
+                userCredential.user!.displayName!.isEmpty)) {
+          if (appleCredential.givenName != null ||
+              appleCredential.familyName != null) {
+            final fullName =
+                '${appleCredential.givenName ?? ''} ${appleCredential.familyName ?? ''}'
+                    .trim();
+            if (fullName.isNotEmpty) {
+              await userCredential.user!.updateDisplayName(fullName);
+            }
+          }
+        }
+      } else if (!kIsWeb && Platform.isAndroid) {
+        // ANDROID FLOW (Official Firebase Provider - Now safe because manifest is fixed)
+        final appleProvider = OAuthProvider('apple.com');
+        appleProvider.addScope('email');
+        appleProvider.addScope('name');
+        
+        userCredential = await _auth.signInWithProvider(appleProvider);
+      } else {
+        // WEB FLOW
+        final appleProvider = OAuthProvider('apple.com');
+        appleProvider.addScope('email');
+        appleProvider.addScope('name');
+        userCredential = await _auth.signInWithPopup(appleProvider);
+      }
+
+      await _enforceUserAccountAccessAfterSignIn(userCredential.user);
+
+      // Reset logout flag
+      _isLoggingOut.value = false;
+
+      // Log auth event
+      try {
+        if (_usageLogging != null) {
+          await _usageLogging!.logAction(
+            'auth_login',
+            screen: 'login',
+            metadata: {'method': 'apple', 'email': userCredential.user?.email},
+          );
+        }
+      } catch (_) {}
+
+      return userCredential;
+    } on PlatformException catch (e) {
+      print(
+        '[ERROR] AuthService: Apple Sign-In PlatformException: Code: ${e.code}, Message: ${e.message}, Details: ${e.details}',
+      );
+
+      // User friendly errors
+      String userMessage =
+          'Sign-in failed. Please check your settings and try again.';
+      if (e.code == 'SIGN_IN_WITH_APPLE_NOT_SUPPORTED') {
+        userMessage = 'Sign in with Apple is not supported on this device.';
+      } else if (e.code ==
+          'com.apple.AuthenticationServices.AuthorizationError') {
+        userMessage = 'Apple authorization failed. Please try again.';
+      }
+
+      _toast.error(userMessage);
+      return null;
+    } on SignInWithAppleAuthorizationException catch (e) {
+      print(
+        '[ERROR] AuthService: Apple Authorization Exception: Code: ${e.code}, Message: ${e.message}',
+      );
+
+      if (e.code == AuthorizationErrorCode.canceled) {
+        return null;
+      }
+
+      _toast.error('Apple Sign-In could not be completed. Please try again.');
+      return null;
+    } catch (e, stack) {
+      print('[ERROR] AuthService: Unexpected Apple Sign-In error: $e');
+      print('Stack trace: $stack');
+      _toast.error('An unexpected error occurred. Please try again.');
+      return null;
     } finally {
       _isLoading.value = false;
     }

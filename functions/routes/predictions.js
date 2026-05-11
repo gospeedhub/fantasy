@@ -3,6 +3,12 @@ const router = express.Router();
 const PredictionService = require("../services/PredictionService");
 const FixtureProcessingService = require("../services/FixtureProcessingService");
 
+// In-memory cache for high-frequency data (Scalability for 1M+ users)
+let bracketConfigCache = null;
+let knockoutMatchesCache = null;
+let lastCacheUpdate = 0;
+const CACHE_TTL = 60 * 1000; // 1 minute TTL
+
 // Get global prediction settings
 router.get("/settings", async (req, res) => {
   try {
@@ -768,13 +774,14 @@ router.get("/status", async (req, res) => {
 // Save user bracket prediction with backend validation
 router.post("/bracket/save", async (req, res) => {
   try {
-    const { userId: payloadUserId, predictions, lastUpdated, isFinalized } = req.body;
-    const userId = req.user?.uid || req.headers["user-id"] || payloadUserId;
-
+    const { predictions, lastUpdated, isFinalized } = req.body;
+    
+    // SECURITY: Strictly resolve userId from authenticated token only
+    const userId = req.user?.uid;
     if (!userId) {
       return res.status(401).json({
         success: false,
-        error: "User ID is required",
+        error: "Authentication required. Please login to save predictions.",
       });
     }
 
@@ -785,29 +792,56 @@ router.post("/bracket/save", async (req, res) => {
       });
     }
 
+    // SECURITY: Limit number of predictions to prevent DB bloat/DoS
+    const predictedMatchIds = Object.keys(predictions);
+    if (predictedMatchIds.length > 64) {
+      return res.status(400).json({
+        success: false,
+        error: "Too many predictions in a single request.",
+      });
+    }
+
     const admin = require("firebase-admin");
     const db = admin.firestore();
+    const now = new Date();
+
+    // SCALABILITY: Use in-memory cache for config and matches to handle 1M+ users
+    const currentTime = Date.now();
+    if (!bracketConfigCache || !knockoutMatchesCache || (currentTime - lastCacheUpdate > CACHE_TTL)) {
+      console.log("[CACHE] Refreshing bracket configuration and matches data...");
+      
+      const [configDoc, matchesSnapshot] = await Promise.all([
+        db.collection("systemConfig").doc("bracket").get(),
+        db.collection("knockout_stages").doc("fifa_2026").collection("matches").get()
+      ]);
+
+      bracketConfigCache = configDoc.exists ? configDoc.data() : {};
+      
+      const matchesData = {};
+      matchesSnapshot.forEach(doc => {
+        matchesData[doc.id] = doc.data();
+      });
+      knockoutMatchesCache = matchesData;
+      
+      lastCacheUpdate = currentTime;
+    }
 
     // 1. Validate Global Window config
-    const bracketConfigDoc = await db.collection("systemConfig").doc("bracket").get();
-    const bracketConfig = bracketConfigDoc.exists ? bracketConfigDoc.data() : {};
-
-    if (bracketConfig.isPredictionOpen !== true) {
+    if (bracketConfigCache.isPredictionOpen !== true) {
       return res.status(403).json({
         success: false,
         error: "Bracket prediction window is currently closed.",
       });
     }
 
-    const now = new Date();
-    if (bracketConfig.windowOpensAt && now < bracketConfig.windowOpensAt.toDate()) {
+    if (bracketConfigCache.windowOpensAt && now < bracketConfigCache.windowOpensAt.toDate()) {
       return res.status(403).json({
         success: false,
         error: "Bracket prediction window has not opened yet.",
       });
     }
 
-    if (bracketConfig.windowClosesAt && now > bracketConfig.windowClosesAt.toDate()) {
+    if (bracketConfigCache.windowClosesAt && now > bracketConfigCache.windowClosesAt.toDate()) {
       return res.status(403).json({
         success: false,
         error: "Bracket prediction window has closed.",
@@ -815,21 +849,8 @@ router.post("/bracket/save", async (req, res) => {
     }
 
     // 2. Validate individual matches
-    // Fetch all knockout matches to ensure none of the predicted matches already have a winner
-    const matchesSnapshot = await db
-      .collection("knockout_stages")
-      .doc("fifa_2026")
-      .collection("matches")
-      .get();
-    
-    const matchesData = {};
-    matchesSnapshot.forEach(doc => {
-      matchesData[doc.id] = doc.data();
-    });
-
-    const predictedMatchIds = Object.keys(predictions);
     for (const matchId of predictedMatchIds) {
-      const match = matchesData[matchId];
+      const match = knockoutMatchesCache[matchId];
       if (!match) {
         return res.status(400).json({
           success: false,
@@ -837,6 +858,8 @@ router.post("/bracket/save", async (req, res) => {
         });
       }
 
+      // If match is completed, the frontend should NOT send it (it should send a diff)
+      // If it IS sent, it must NOT have a winnerId already recorded in our authoritative cache
       if (match.winnerId) {
         return res.status(403).json({
           success: false,
