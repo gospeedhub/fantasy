@@ -15,7 +15,7 @@ const app = express();
 
 // Trust proxy is required for express-rate-limit to find the client IP
 // especially behind Firebase Functions / Emulators
-app.set("trust proxy", true);
+app.set("trust proxy", appConfig.isProduction() ? 1 : true);
 
 // Import utilities
 const { serializeFirestoreData } = require("./utils/serialization");
@@ -162,6 +162,12 @@ const limiter = rateLimit({
   message: "Too many requests from this IP, please try again later.",
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => {
+    return req.ip || req.headers["x-forwarded-for"] || req.user?.uid || "local";
+  },
+  validate: {
+    trustProxy: appConfig.isProduction(),
+  },
 });
 app.use(limiter);
 

@@ -261,4 +261,43 @@ router.post("/notify", async (req, res) => {
 
 
 
+/**
+ * @route POST /api/admin/predictions/notify-bracket
+ * @desc Manually send "Bracket Predictions Open" notification
+ */
+router.post("/notify-bracket", async (req, res) => {
+  try {
+    const db = admin.firestore();
+    
+    // Security check: Verify that bracket predictions are open
+    const settingsDoc = await db.collection("systemConfig").doc("bracket").get();
+    const settings = settingsDoc.exists ? settingsDoc.data() : {};
+    
+    if (settings.isPredictionOpen !== true) {
+      return res.status(403).json({ 
+        success: false, 
+        error: "Notifications can only be sent when bracket predictions are marked as open." 
+      });
+    }
+
+    const fcmService = new FCMService(db);
+    const usersSnapshot = await db.collection("users").where("fcmToken", "!=", null).count().get();
+    const recipientCount = usersSnapshot.data().count;
+
+    await fcmService.sendNotificationToTopic("bracket_open", 
+      "FIFA 2026 Bracket Open! 🏆", 
+      "The FIFA World Cup 2026 Bracket prediction window is now LIVE! Make your picks before it closes."
+    );
+    
+    res.json({ 
+      success: true, 
+      message: "Bracket Notification sent successfully",
+      recipientCount: recipientCount
+    });
+  } catch (error) {
+    console.error("[ADMIN PREDICTIONS] Error sending bracket notification:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;

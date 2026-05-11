@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -17,7 +18,7 @@ class PredictionManagementScreen extends StatelessWidget {
     return Container(
       color: Colors.grey[50],
       child: DefaultTabController(
-        length: 4,
+        length: 5,
         child: Obx(() {
           if (controller.isLoading.value) {
             return const Center(child: CircularProgressIndicator());
@@ -78,6 +79,7 @@ class PredictionManagementScreen extends StatelessWidget {
                                 Tab(text: 'Open Matches'),
                                 Tab(text: 'Scheduled Matches'),
                                 Tab(text: 'Hidden Matches'),
+                                Tab(text: 'FIFA 2026 Bracket'),
                               ],
                             ),
                           ),
@@ -107,6 +109,7 @@ class PredictionManagementScreen extends StatelessWidget {
                         controller,
                         filter: 'hidden',
                       ),
+                      _buildBracketConfigTab(context, controller),
                     ],
                   ),
                 ),
@@ -116,6 +119,13 @@ class PredictionManagementScreen extends StatelessWidget {
         }),
       ),
     );
+  }
+
+  Widget _buildBracketConfigTab(
+    BuildContext context,
+    AdminPredictionController controller,
+  ) {
+    return _BracketConfigTab(controller: controller);
   }
 
   Widget _buildHeader(
@@ -149,11 +159,15 @@ class PredictionManagementScreen extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          IconButton(
-            onPressed: controller.loadData,
-            icon: const Icon(Icons.refresh, size: 24),
-            color: AppTheme.accentColor,
-            tooltip: 'Refresh',
+          Row(
+            children: [
+              IconButton(
+                onPressed: controller.loadData,
+                icon: const Icon(Icons.refresh, size: 24),
+                color: AppTheme.accentColor,
+                tooltip: 'Refresh',
+              ),
+            ],
           ),
         ],
       ),
@@ -345,9 +359,12 @@ class PredictionManagementScreen extends StatelessWidget {
             end = DateTime.tryParse(endVal);
           } else if (endVal is Map) {
             final seconds = endVal['_seconds'] ?? endVal['seconds'];
-            final nanoseconds = endVal['_nanoseconds'] ?? endVal['nanoseconds'] ?? 0;
+            final nanoseconds =
+                endVal['_nanoseconds'] ?? endVal['nanoseconds'] ?? 0;
             if (seconds != null) {
-              end = DateTime.fromMillisecondsSinceEpoch(seconds * 1000 + (nanoseconds / 1000000).toInt());
+              end = DateTime.fromMillisecondsSinceEpoch(
+                seconds * 1000 + (nanoseconds / 1000000).toInt(),
+              );
             }
           }
           if (end != null && DateTime.now().isAfter(end.toLocal())) {
@@ -438,19 +455,19 @@ class PredictionManagementScreen extends StatelessWidget {
                     color: isHidden
                         ? Colors.grey.withOpacity(0.1)
                         : (isCurrentlyOpen
-                            ? Colors.green.withOpacity(0.1)
-                            : (showAsClosed
-                                ? Colors.red.withOpacity(0.1)
-                                : Colors.orange.withOpacity(0.1))),
+                              ? Colors.green.withOpacity(0.1)
+                              : (showAsClosed
+                                    ? Colors.red.withOpacity(0.1)
+                                    : Colors.orange.withOpacity(0.1))),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isHidden
                           ? Colors.grey.withOpacity(0.3)
                           : (isCurrentlyOpen
-                              ? Colors.green.withOpacity(0.3)
-                              : (showAsClosed
-                                  ? Colors.red.withOpacity(0.3)
-                                  : Colors.orange.withOpacity(0.3))),
+                                ? Colors.green.withOpacity(0.3)
+                                : (showAsClosed
+                                      ? Colors.red.withOpacity(0.3)
+                                      : Colors.orange.withOpacity(0.3))),
                     ),
                   ),
                   child: Row(
@@ -464,8 +481,10 @@ class PredictionManagementScreen extends StatelessWidget {
                           color: isHidden
                               ? Colors.grey
                               : (isCurrentlyOpen
-                                  ? Colors.green
-                                  : (showAsClosed ? Colors.red : Colors.orange)),
+                                    ? Colors.green
+                                    : (showAsClosed
+                                          ? Colors.red
+                                          : Colors.orange)),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -473,18 +492,18 @@ class PredictionManagementScreen extends StatelessWidget {
                         isHidden
                             ? 'HIDDEN'
                             : (showAsClosed
-                                ? 'CLOSED'
-                                : (isCurrentlyOpen ? 'OPEN' : 'NOT OPEN')),
+                                  ? 'CLOSED'
+                                  : (isCurrentlyOpen ? 'OPEN' : 'NOT OPEN')),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: isHidden
                               ? Colors.grey[700]
                               : (isCurrentlyOpen
-                                  ? Colors.green[700]
-                                  : (showAsClosed
-                                      ? Colors.red[700]
-                                      : Colors.orange[700])),
+                                    ? Colors.green[700]
+                                    : (showAsClosed
+                                          ? Colors.red[700]
+                                          : Colors.orange[700])),
                         ),
                       ),
                     ],
@@ -1148,4 +1167,479 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         minHeight != oldDelegate.minHeight ||
         child != oldDelegate.child;
   }
+}
+
+class _BracketConfigTab extends StatefulWidget {
+  final AdminPredictionController controller;
+
+  const _BracketConfigTab({required this.controller});
+
+  @override
+  State<_BracketConfigTab> createState() => _BracketConfigTabState();
+}
+
+class _BracketConfigTabState extends State<_BracketConfigTab> {
+  late bool isOpen;
+  late DateTime opensAt;
+  late DateTime closesAt;
+
+  final openDateController = TextEditingController();
+  final openTimeController = TextEditingController();
+  final closeDateController = TextEditingController();
+  final closeTimeController = TextEditingController();
+
+  final dateFormat = DateFormat('yyyy-MM-dd');
+  final timeFormat = DateFormat('hh:mm a');
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeData();
+  }
+
+  void _initializeData() {
+    isOpen = widget.controller.bracketConfig['isPredictionOpen'] ?? false;
+
+    DateTime now = DateTime.now();
+    // Round to the hour for cleaner "o'clock" times
+    DateTime nowRounded = DateTime(now.year, now.month, now.day, now.hour);
+
+    final dynamic rawOpensAt = widget.controller.bracketConfig['windowOpensAt'];
+    if (rawOpensAt != null && rawOpensAt is Timestamp) {
+      opensAt = rawOpensAt.toDate().toLocal();
+      // If it's in the past, reset to now (rounded)
+      if (opensAt.isBefore(nowRounded)) {
+        opensAt = nowRounded;
+      }
+    } else {
+      opensAt = nowRounded;
+    }
+
+    final dynamic rawClosesAt =
+        widget.controller.bracketConfig['windowClosesAt'];
+    if (rawClosesAt != null && rawClosesAt is Timestamp) {
+      closesAt = rawClosesAt.toDate().toLocal();
+      // Ensure closing is at least 1 day after opening
+      if (closesAt.isBefore(opensAt)) {
+        closesAt = opensAt.add(const Duration(days: 1));
+      }
+    } else {
+      closesAt = opensAt.add(const Duration(days: 1));
+    }
+
+    openDateController.text = dateFormat.format(opensAt);
+    openTimeController.text = timeFormat.format(opensAt);
+    closeDateController.text = dateFormat.format(closesAt);
+    closeTimeController.text = timeFormat.format(closesAt);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Obx(() {
+            if (widget.controller.isBracketConfigLoading.value) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(100.0),
+                  child: CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Colors.grey[200]!),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.settings_outlined,
+                              color: Colors.blueGrey,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'FIFA 2026 Configuration',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey[800],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'FIFA 2026 Prediction Window',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          subtitle: const Text(
+                            'When active, users can submit and modify their FIFA 2026 bracket predictions.',
+                          ),
+                          value: isOpen,
+                          activeColor: AppTheme.accentColor,
+                          onChanged: (val) {
+                            setState(() => isOpen = val);
+                            // Auto-save if toggling OFF, otherwise wait for user to set times
+                            if (!val) {
+                              _saveConfig();
+                            }
+                          },
+                        ),
+                        if (isOpen) ...[
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Divider(),
+                          ),
+                          _buildHybridField(
+                            context,
+                            label: 'Opening Time',
+                            dateController: openDateController,
+                            timeController: openTimeController,
+                            onPickDate: () async {
+                              final picked = await _pickDateOnly(
+                                context,
+                                opensAt,
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  opensAt = DateTime(
+                                    picked.year,
+                                    picked.month,
+                                    picked.day,
+                                    opensAt.hour,
+                                    opensAt.minute,
+                                  );
+                                  openDateController.text = dateFormat.format(
+                                    opensAt,
+                                  );
+                                });
+                              }
+                            },
+                            onPickTime: () async {
+                              final picked = await _pickTimeOnly(
+                                context,
+                                opensAt,
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  opensAt = DateTime(
+                                    opensAt.year,
+                                    opensAt.month,
+                                    opensAt.day,
+                                    picked.hour,
+                                    picked.minute,
+                                  );
+                                  openTimeController.text = timeFormat.format(
+                                    opensAt,
+                                  );
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          _buildHybridField(
+                            context,
+                            label: 'Closing Time',
+                            dateController: closeDateController,
+                            timeController: closeTimeController,
+                            onPickDate: () async {
+                              final picked = await _pickDateOnly(
+                                context,
+                                closesAt,
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  closesAt = DateTime(
+                                    picked.year,
+                                    picked.month,
+                                    picked.day,
+                                    closesAt.hour,
+                                    closesAt.minute,
+                                  );
+                                  closeDateController.text = dateFormat.format(
+                                    closesAt,
+                                  );
+                                });
+                              }
+                            },
+                            onPickTime: () async {
+                              final picked = await _pickTimeOnly(
+                                context,
+                                closesAt,
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  closesAt = DateTime(
+                                    closesAt.year,
+                                    closesAt.month,
+                                    closesAt.day,
+                                    picked.hour,
+                                    picked.minute,
+                                  );
+                                  closeTimeController.text = timeFormat.format(
+                                    closesAt,
+                                  );
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 40),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _saveConfig,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.accentColor,
+                                foregroundColor: Colors.white,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text(
+                                'Save Configuration',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (isOpen) ...[
+                  const SizedBox(height: 24),
+                  Card(
+                    elevation: 0,
+                    color: Colors.orange.withOpacity(0.05),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: Colors.orange.withOpacity(0.2)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.notification_important_outlined,
+                                color: Colors.orange,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'User Notifications',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange[900],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'The prediction window is currently open. You can notify all users via push notification to encourage participation.',
+                            style: TextStyle(color: Colors.black87),
+                          ),
+                          const SizedBox(height: 20),
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              // Ensure config is actually saved as open in the database
+                              // before trying to trigger the notification
+                              final isCurrentlyOpen = widget.controller.bracketConfig['isPredictionOpen'] == true;
+                              if (!isCurrentlyOpen) {
+                                ToastService.showError(
+                                  'Please Save your configuration as "Active" before sending notifications.',
+                                );
+                                return;
+                              }
+                              await widget.controller.notifyUsersBracketOpen();
+                            },
+                            icon: const Icon(Icons.send_rounded),
+                            label: const Text('Send Notifications Now'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.orange,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveConfig() async {
+    try {
+      final finalOpen = _parseHybrid(
+        openDateController.text,
+        openTimeController.text,
+      );
+      final finalClose = _parseHybrid(
+        closeDateController.text,
+        closeTimeController.text,
+      );
+
+      if (finalClose.isBefore(finalOpen)) {
+        ToastService.showError('Closing time must be after opening time');
+        return;
+      }
+
+      if (isOpen && finalClose.isBefore(DateTime.now())) {
+        ToastService.showError('Closing time cannot be in the past');
+        return;
+      }
+
+      await widget.controller.saveBracketConfig(
+        isOpen: isOpen,
+        opensAt: finalOpen,
+        closesAt: finalClose,
+      );
+    } catch (e) {
+      if (e is FormatException) {
+        ToastService.showError(
+          'Numbers only in date/time fields. Format: YYYY-MM-DD and HH:MM AM/PM',
+        );
+      } else {
+        ToastService.showError(
+          'Please ensure all date and time fields are filled correctly.',
+        );
+      }
+    }
+  }
+}
+
+Widget _buildHybridField(
+  BuildContext context, {
+  required String label,
+  required TextEditingController dateController,
+  required TextEditingController timeController,
+  required VoidCallback onPickDate,
+  required VoidCallback onPickTime,
+}) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          color: Colors.blueGrey,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          // Date Field
+          Expanded(
+            flex: 3,
+            child: TextFormField(
+              controller: dateController,
+              decoration: InputDecoration(
+                hintText: 'YYYY-MM-DD',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.calendar_today, size: 18),
+                  onPressed: onPickDate,
+                ),
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Time Field
+          Expanded(
+            flex: 2,
+            child: TextFormField(
+              controller: timeController,
+              decoration: InputDecoration(
+                hintText: '12:00 PM',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.access_time, size: 18),
+                  onPressed: onPickTime,
+                ),
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+DateTime _parseHybrid(String dateStr, String timeStr) {
+  final dateParts = dateStr.split('-');
+  if (dateParts.length != 3) throw Exception('Invalid date format');
+
+  final year = int.parse(dateParts[0]);
+  final month = int.parse(dateParts[1]);
+  final day = int.parse(dateParts[2]);
+
+  // Use the existing timeFormat to parse AM/PM strings
+  final timeFormat = DateFormat('hh:mm a');
+  final parsedTime = timeFormat.parse(timeStr.trim());
+
+  return DateTime(year, month, day, parsedTime.hour, parsedTime.minute);
+}
+
+Future<DateTime?> _pickDateOnly(BuildContext context, DateTime initial) async {
+  final now = DateTime.now();
+  return await showDatePicker(
+    context: context,
+    initialDate: initial.isBefore(now) ? now : initial,
+    firstDate: now.subtract(const Duration(days: 365)),
+    lastDate: now.add(const Duration(days: 365)),
+    initialEntryMode: DatePickerEntryMode.calendarOnly,
+  );
+}
+
+Future<TimeOfDay?> _pickTimeOnly(BuildContext context, DateTime initial) async {
+  return await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(initial),
+    initialEntryMode: TimePickerEntryMode.dialOnly,
+  );
 }

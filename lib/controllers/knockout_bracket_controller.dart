@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/knockout_match_model.dart';
@@ -23,6 +25,12 @@ class KnockoutBracketController extends GetxController {
   final RxSet<String> savedMatchIds = <String>{}.obs;
   final Map<String, String> _originalPredictions = {};
   bool _streamsInitialized = false;
+
+  // Prediction Window Config State
+  final RxBool isPredictionWindowOpen = true.obs;
+  final RxString predictionWindowBannerMessage = ''.obs;
+  final Rxn<DateTime> predictionWindowOpensAt = Rxn<DateTime>();
+  final Rxn<DateTime> predictionWindowClosesAt = Rxn<DateTime>();
 
   @override
   void onInit() {
@@ -60,6 +68,10 @@ class KnockoutBracketController extends GetxController {
       } else {
         _originalPredictions.clear();
       }
+
+      // Fetch Bracket Config
+      await _fetchBracketConfig();
+
     } catch (e) {
       _usageLogger.logError(
         'bracket_load_failed',
@@ -71,24 +83,111 @@ class KnockoutBracketController extends GetxController {
       // Bind real-time streams only once, after the initial data is in place
       if (!_streamsInitialized) {
         _streamsInitialized = true;
+        
+        // 1. Listen to Matches
         matches.bindStream(
           _service.getKnockoutMatchesStream().map((list) {
             return list.isEmpty ? _generateDefaultBracket() : list;
           }),
         );
+
+        // 2. Listen to All Teams
         allTeams.bindStream(_service.getAllTeamsStream());
+
+        // 3. Listen to Bracket Configuration (Opening/Closing windows)
+        FirebaseFirestore.instance
+            .collection('systemConfig')
+            .doc('bracket')
+            .snapshots()
+            .listen((doc) {
+          if (doc.exists) {
+            _updateConfigFromData(doc.data()!);
+          }
+        });
       }
     }
   }
 
+  Future<void> _fetchBracketConfig() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('systemConfig')
+          .doc('bracket')
+          .get();
+      if (doc.exists) {
+        _updateConfigFromData(doc.data()!);
+      }
+    } catch (e) {
+      print('[ERROR] Initial bracket config fetch failed: $e');
+    }
+  }
+
+  void _updateConfigFromData(Map<String, dynamic> data) {
+    try {
+      final bool isOpen = data['isPredictionOpen'] ?? false;
+      final dynamic rawOpens = data['windowOpensAt'];
+      final dynamic rawCloses = data['windowClosesAt'];
+
+      DateTime? opensAt;
+      DateTime? closesAt;
+
+      if (rawOpens != null && rawOpens is Timestamp) {
+        opensAt = rawOpens.toDate().toLocal();
+        predictionWindowOpensAt.value = opensAt;
+      }
+      if (rawCloses != null && rawCloses is Timestamp) {
+        closesAt = rawCloses.toDate().toLocal();
+        predictionWindowClosesAt.value = closesAt;
+      }
+
+      final now = DateTime.now();
+
+      if (!isOpen) {
+        isPredictionWindowOpen.value = false;
+        predictionWindowBannerMessage.value =
+            'Predictions are locked. Enjoy the tournament!';
+        return;
+      }
+
+      if (opensAt != null && now.isBefore(opensAt)) {
+        isPredictionWindowOpen.value = false;
+        predictionWindowBannerMessage.value =
+            'Window opens on ${opensAt.day}/${opensAt.month}/${opensAt.year}';
+        return;
+      }
+
+      if (closesAt != null && now.isAfter(closesAt)) {
+        isPredictionWindowOpen.value = false;
+        predictionWindowBannerMessage.value = 'The prediction window has closed.';
+        return;
+      }
+
+      isPredictionWindowOpen.value = true;
+      if (closesAt != null) {
+        predictionWindowBannerMessage.value =
+            'Window closes on ${closesAt.day}/${closesAt.month}/${closesAt.year}';
+      } else {
+        predictionWindowBannerMessage.value = '';
+      }
+    } catch (e) {
+      print('[ERROR] Error updating bracket config from data: $e');
+    }
+  }
+
   void updatePrediction(String matchId, String teamId) {
-    if (!isPredictionsMode.value) return;
+    if (!isPredictionWindowOpen.value) {
+      ToastService.showError('The prediction window is currently closed.');
+      return;
+    }
+
+    final match = matches.firstWhere((m) => m.id == matchId);
+    if (match.winnerId != null) {
+      ToastService.showError('This match has already been completed.');
+      return;
+    }
+
     if (savedMatchIds.contains(matchId)) {
-      Get.snackbar(
-        'Locked',
-        'This prediction has already been saved and cannot be changed.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      ToastService.showError('This prediction has already been saved and cannot be changed.');
       return;
     }
     userPredictions[matchId] = teamId;
@@ -100,7 +199,6 @@ class KnockoutBracketController extends GetxController {
     _activityTracker.trackUserInteraction('bracket_prediction');
 
     // Auto-propagate winner to the next match if possible
-    final match = matches.firstWhere((m) => m.id == matchId);
     if (match.nextMatchId != null) {
       // Note: Full propagation logic will be handled in the UI/Service to ensure
       // that changing an early round winner clears subsequent round predictions for that branch.
@@ -108,7 +206,10 @@ class KnockoutBracketController extends GetxController {
   }
 
   void clearPrediction(String matchId) {
-    if (!isPredictionsMode.value) return;
+    if (!isPredictionWindowOpen.value) {
+      ToastService.showError('The prediction window is currently closed.');
+      return;
+    }
     if (savedMatchIds.contains(matchId)) return;
     userPredictions.remove(matchId);
   }
@@ -124,6 +225,13 @@ class KnockoutBracketController extends GetxController {
   }
 
   Future<void> savePredictions() async {
+    // Ultimate failsafe check right before saving
+    await _fetchBracketConfig();
+    if (!isPredictionWindowOpen.value) {
+      ToastService.showError('The prediction window has closed.');
+      return;
+    }
+
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
         title: const Text('Confirm Predictions'),
@@ -147,11 +255,25 @@ class KnockoutBracketController extends GetxController {
 
     isSaving.value = true;
     try {
+      // Only send new or changed predictions that are not already locked
+      final Map<String, String> filteredPredictions = {};
+      userPredictions.forEach((key, value) {
+        if (!savedMatchIds.contains(key)) {
+          filteredPredictions[key] = value;
+        }
+      });
+
+      if (filteredPredictions.isEmpty) {
+        ToastService.showInfo('No new predictions to save');
+        isSaving.value = false;
+        return;
+      }
+
       final prediction = UserBracketPrediction(
-        userId: '', // Service handles user ID
-        predictions: userPredictions,
+        userId: FirebaseAuth.instance.currentUser?.uid ?? '',
+        predictions: filteredPredictions,
         lastUpdated: DateTime.now(),
-        isFinalized: true, 
+        isFinalized: true,
       );
       await _service.saveUserBracketPrediction(prediction);
 
@@ -173,7 +295,9 @@ class KnockoutBracketController extends GetxController {
         'predictions_save_failed',
         metadata: {'error': e.toString()},
       );
-      ToastService.showError('Failed to save predictions');
+      // Clean up the error message from Exception
+      final errorMsg = e.toString().replaceAll('Exception: ', '');
+      ToastService.showError('Failed to save predictions: $errorMsg');
     } finally {
       isSaving.value = false;
     }

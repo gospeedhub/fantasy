@@ -5,6 +5,7 @@ import '../models/knockout_match_model.dart';
 import '../models/knockout_team_model.dart';
 import '../models/user_bracket_prediction_model.dart';
 import 'activity_tracking_service.dart';
+import 'api_service.dart';
 
 class KnockoutBracketService extends GetxService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -78,23 +79,28 @@ class KnockoutBracketService extends GetxService {
     }
   }
 
-  /// Save user's bracket prediction
+  /// Save user's bracket prediction with API validation
   Future<void> saveUserBracketPrediction(UserBracketPrediction prediction) async {
     final user = _auth.currentUser;
     if (user == null) return;
 
     try {
-      await _firestore
-          .collection('user_bracket_predictions')
-          .doc(user.uid)
-          .set(prediction.toJson());
+      final apiService = ApiService();
+      final response = await apiService.post(
+        '/api/predictions/bracket/save',
+        body: prediction.toJson(),
+      );
+
+      if (!response.success) {
+        throw Exception(response.message);
+      }
 
       // Track engagement
       if (Get.isRegistered<ActivityTrackingService>()) {
         Get.find<ActivityTrackingService>().trackUserInteraction('save_bracket_prediction');
       }
     } catch (e) {
-      print('[ERROR] KnockoutBracketService: Failed to save prediction: $e');
+      print('[ERROR] KnockoutBracketService: Failed to save prediction via API: $e');
       rethrow;
     }
   }

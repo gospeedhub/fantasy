@@ -53,5 +53,8 @@ class AdminPredictionService extends GetxService {
     return _apiService.post('/api/admin/predictions/notify', {});
   }
 
-
+  /// Send notifications to users that bracket predictions are open
+  Future<Map<String, dynamic>> notifyBracketOpen() async {
+    return _apiService.post('/api/admin/predictions/notify-bracket', {});
+  }
 }

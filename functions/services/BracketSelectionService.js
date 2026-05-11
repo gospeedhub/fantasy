@@ -20,7 +20,7 @@ class BracketSelectionService {
 
     try {
       // 1. Fetch Official Results
-      const results = await this._getOfficialResults();
+      const results = await this._getOfficialResults(season);
       if (!results.final_m1 || !results.final_m1.winnerId) {
         throw new Error("Final match result not yet updated in system.");
       }
@@ -35,49 +35,55 @@ class BracketSelectionService {
       }
 
       const candidates = [];
+      const allParticipants = [];
       const finalWinnerId = results.final_m1.winnerId;
 
       // 3. Process each user
       usersSnap.forEach(doc => {
         const data = doc.data();
         const predictions = data.predictions || {};
+        const stats = this._calculateUserStats(predictions, results);
+        
+        const participant = {
+          userId: doc.id,
+          displayName: data.displayName || "Unknown",
+          teamName: data.teamName || "No Team",
+          ...stats
+        };
 
-        // Gatekeeper: Must have predicted the correct Final Winner
+        allParticipants.push(participant);
+
+        // Gatekeeper for Winners: Must have predicted the correct Final Winner
         if (predictions.final_m1 === finalWinnerId) {
-          const stats = this._calculateUserStats(predictions, results);
-          candidates.push({
-            userId: doc.id,
-            displayName: data.displayName || "Unknown",
-            teamName: data.teamName || "No Team",
-            ...stats
-          });
+          candidates.push(participant);
         }
       });
 
-      if (candidates.length === 0) {
-        return { success: true, message: "No users predicted the correct final winner.", winners: [] };
-      }
-
-      // 4. Rank Candidates
-      // Priority 1: AccuracyScore (Weighted)
-      // Priority 2: ParticipationCount (Tie-breaker)
-      candidates.sort((a, b) => {
+      // 4. Rank candidates and participants
+      const rankFn = (a, b) => {
         if (b.accuracyScore !== a.accuracyScore) {
           return b.accuracyScore - a.accuracyScore;
         }
         return b.participationCount - a.participationCount;
-      });
+      };
 
-      // 5. Determine Top Tier (Selection Pool)
-      const topScore = candidates[0].accuracyScore;
-      const topParticipation = candidates[0].participationCount;
-      
-      const selectionPool = candidates.filter(c => 
-        c.accuracyScore === topScore && c.participationCount === topParticipation
-      );
+      candidates.sort(rankFn);
+      allParticipants.sort(rankFn);
+
+      // 5. Determine Selection Pool (from winners)
+      let selectionPool = [];
+      let topScore = 0;
+      let topParticipation = 0;
+
+      if (candidates.length > 0) {
+        topScore = candidates[0].accuracyScore;
+        topParticipation = candidates[0].participationCount;
+        selectionPool = candidates.filter(c => 
+          c.accuracyScore === topScore && c.participationCount === topParticipation
+        );
+      }
 
       // 6. Select Final Winner(s)
-      // If dryRun, just return the candidates. If live, pick one randomly and save.
       let finalWinner = null;
       if (selectionPool.length > 0) {
         const randomIndex = Math.floor(Math.random() * selectionPool.length);
@@ -90,12 +96,18 @@ class BracketSelectionService {
 
       return {
         success: true,
-        totalEligible: candidates.length,
-        poolSize: selectionPool.length,
-        topScore,
-        topParticipation,
+        summary: {
+          totalParticipants: allParticipants.length,
+          correctWinnerCount: candidates.length,
+          topOverallScore: allParticipants.length > 0 ? allParticipants[0].accuracyScore : 0,
+          selectionPoolSize: selectionPool.length,
+        },
+        message: candidates.length === 0 
+          ? "No users predicted the correct final winner. Showing top participants by accuracy." 
+          : `Found ${candidates.length} eligible candidates.`,
         winner: finalWinner,
-        candidates: candidates.slice(0, 10) // Return top 10 for admin preview
+        candidates: candidates.slice(0, 10),
+        topParticipants: allParticipants.slice(0, 10) // "Best Losers" or Top overall
       };
 
     } catch (error) {
@@ -107,8 +119,12 @@ class BracketSelectionService {
   /**
    * Fetches official knockout results from Firestore
    */
-  async _getOfficialResults() {
-    const snap = await this.db.collection("knockout_matches").get();
+  async _getOfficialResults(season) {
+    const snap = await this.db
+      .collection("knockout_stages")
+      .doc(`fifa_${season}`)
+      .collection("matches")
+      .get();
     const results = {};
     snap.forEach(doc => {
       results[doc.id] = doc.data();

@@ -765,4 +765,108 @@ router.get("/status", async (req, res) => {
   }
 });
 
+// Save user bracket prediction with backend validation
+router.post("/bracket/save", async (req, res) => {
+  try {
+    const { userId: payloadUserId, predictions, lastUpdated, isFinalized } = req.body;
+    const userId = req.user?.uid || req.headers["user-id"] || payloadUserId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: "User ID is required",
+      });
+    }
+
+    if (!predictions || typeof predictions !== "object") {
+      return res.status(400).json({
+        success: false,
+        error: "Predictions payload is invalid or missing",
+      });
+    }
+
+    const admin = require("firebase-admin");
+    const db = admin.firestore();
+
+    // 1. Validate Global Window config
+    const bracketConfigDoc = await db.collection("systemConfig").doc("bracket").get();
+    const bracketConfig = bracketConfigDoc.exists ? bracketConfigDoc.data() : {};
+
+    if (bracketConfig.isPredictionOpen !== true) {
+      return res.status(403).json({
+        success: false,
+        error: "Bracket prediction window is currently closed.",
+      });
+    }
+
+    const now = new Date();
+    if (bracketConfig.windowOpensAt && now < bracketConfig.windowOpensAt.toDate()) {
+      return res.status(403).json({
+        success: false,
+        error: "Bracket prediction window has not opened yet.",
+      });
+    }
+
+    if (bracketConfig.windowClosesAt && now > bracketConfig.windowClosesAt.toDate()) {
+      return res.status(403).json({
+        success: false,
+        error: "Bracket prediction window has closed.",
+      });
+    }
+
+    // 2. Validate individual matches
+    // Fetch all knockout matches to ensure none of the predicted matches already have a winner
+    const matchesSnapshot = await db
+      .collection("knockout_stages")
+      .doc("fifa_2026")
+      .collection("matches")
+      .get();
+    
+    const matchesData = {};
+    matchesSnapshot.forEach(doc => {
+      matchesData[doc.id] = doc.data();
+    });
+
+    const predictedMatchIds = Object.keys(predictions);
+    for (const matchId of predictedMatchIds) {
+      const match = matchesData[matchId];
+      if (!match) {
+        return res.status(400).json({
+          success: false,
+          error: `Invalid match ID in predictions: ${matchId}`,
+        });
+      }
+
+      if (match.winnerId) {
+        return res.status(403).json({
+          success: false,
+          error: `Match ${matchId} has already been completed. You cannot submit predictions for completed matches.`,
+        });
+      }
+    }
+
+    // 3. Save prediction securely
+    const predictionData = {
+      userId,
+      predictions,
+      lastUpdated: lastUpdated || now.toISOString(),
+      isFinalized: isFinalized || false,
+    };
+
+    await db.collection("user_bracket_predictions").doc(userId).set(predictionData, { merge: true });
+
+    res.json({
+      success: true,
+      message: "Bracket predictions saved successfully",
+      data: predictionData
+    });
+  } catch (error) {
+    console.error("[PREDICTION_BRACKET] Error saving bracket predictions:", error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
 module.exports = router;

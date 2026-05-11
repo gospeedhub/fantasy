@@ -113,7 +113,7 @@ class FCMService {
         },
       };
 
-      const response = await this.messaging.sendMulticast(message);
+      const response = await this.messaging.sendEachForMulticast(message);
       console.log(`[SUCCESS] FCMService: Successfully sent ${response.successCount} notifications, ${response.failureCount} failed`);
 
       // Log batch notification

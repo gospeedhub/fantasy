@@ -122,14 +122,25 @@ class KnockoutManagerController extends GetxController {
     matches.bindStream(_service.getMatchesStream());
     teams.bindStream(_service.getTeamsStream());
     
-    // Once data starts arriving, we can stop the loading indicator
-    // This provides a much faster perceived start time
-    once(matches, (_) => isLoading.value = false);
-    once(teams, (_) => isLoading.value = false);
-    
-    // Safety timeout: if no data arrives in 3 seconds, stop loading anyway
-    Future.delayed(const Duration(seconds: 3), () {
-      isLoading.value = false;
+    // Once both streams have emitted at least once, we stop the loading indicator.
+    // This ensures that "No Teams" is only shown if the database is truly empty.
+    var matchesArrived = false;
+    var teamsArrived = false;
+
+    void checkLoading() {
+      if (matchesArrived && teamsArrived) {
+        isLoading.value = false;
+      }
+    }
+
+    once(matches, (_) {
+      matchesArrived = true;
+      checkLoading();
+    });
+
+    once(teams, (_) {
+      teamsArrived = true;
+      checkLoading();
     });
   }
 

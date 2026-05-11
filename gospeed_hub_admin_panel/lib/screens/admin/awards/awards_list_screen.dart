@@ -51,7 +51,10 @@ class _AwardsListScreenState extends State<AwardsListScreen>
               Container(
                 color: Colors.white,
                 padding: Responsive.isMobile(context)
-                    ? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0)
+                    ? const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 8.0,
+                      )
                     : Responsive.responsivePadding(context),
                 child: Row(
                   children: [
@@ -65,7 +68,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             // Winners tab selected
                             if (controller.winnersType.value == 'weekly') {
                               controller.loadWeeklyWinners();
-                            } else if (controller.winnersType.value == 'tournament') {
+                            } else if (controller.winnersType.value ==
+                                'tournament') {
                               controller.loadBracketWinners();
                             } else {
                               controller.loadSeasonalWinners();
@@ -165,7 +169,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                             label: 'FIFA World Cup 2026',
                             isSelected:
                                 controller.winnersType.value == 'tournament',
-                            onTap: () => controller.switchWinnersType('tournament'),
+                            onTap: () =>
+                                controller.switchWinnersType('tournament'),
                           ),
                         ],
                       ),
@@ -546,7 +551,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                         DropdownMenuItem(
                           value: 'tournament',
                           child: Text(
-                            'Tournament',
+                            'FIFA 2026 ',
                             style: TextStyle(color: Colors.black87),
                           ),
                         ),
@@ -880,7 +885,6 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     'shield': Icons.shield,
   };
 
-
   /// Helper method to get display name for an icon key
   String _getDisplayIconName(String iconKey) {
     switch (iconKey) {
@@ -939,14 +943,16 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                 final isLoading = controller.isTriggeringWinner.value;
                 final isWeekly = controller.winnersType.value == 'weekly';
                 final isSeason = controller.winnersType.value == 'season';
-                final isTournament = controller.winnersType.value == 'tournament';
+                final isTournament =
+                    controller.winnersType.value == 'tournament';
 
                 final isWinnerFinalized = controller.isWinnerFinalized.value;
                 final isSeasonComplete = controller.isSeasonComplete.value;
                 final isBracketFinalized = controller.bracketWinners.isNotEmpty;
 
                 // Hide once already finalized
-                if (isWinnerFinalized || (isTournament && isBracketFinalized)) return const SizedBox.shrink();
+                if (isWinnerFinalized || (isTournament && isBracketFinalized))
+                  return const SizedBox.shrink();
 
                 // Hide season button if season is ongoing (but show weekly regardless if not finalized)
                 if (isSeason && !isSeasonComplete) {
@@ -955,7 +961,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
 
                 final gw = controller.selectedGameweek.value;
                 return ElevatedButton.icon(
-                  onPressed: isLoading || controller.isTriggeringBracketWinner.value
+                  onPressed:
+                      isLoading || controller.isTriggeringBracketWinner.value
                       ? null
                       : () {
                           if (isWeekly) {
@@ -998,8 +1005,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     backgroundColor: isWeekly
                         ? AppTheme.accentColor
                         : isSeason
-                            ? Colors.amber[700]
-                            : Colors.blue[700],
+                        ? Colors.amber[700]
+                        : Colors.blue[700],
                     foregroundColor: Colors.white,
                     elevation: 2,
                     padding: const EdgeInsets.symmetric(
@@ -1181,8 +1188,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     final winners = controller.winnersType.value == 'weekly'
         ? controller.weeklyWinners
         : controller.winnersType.value == 'season'
-            ? controller.seasonalWinners
-            : controller.bracketWinners;
+        ? controller.seasonalWinners
+        : controller.bracketWinners;
     final isSeasonal = controller.winnersType.value == 'season';
     final isTournament = controller.winnersType.value == 'tournament';
 
@@ -1213,8 +1220,8 @@ class _AwardsListScreenState extends State<AwardsListScreen>
               isSeasonal
                   ? 'The season rankings will appear here as the season progresses.'
                   : isTournament
-                      ? 'Click "Run FIFA 2026 Winner Selection" to record the tournament bracket winner.'
-                      : 'Click "Finalize Week Winner" to record the winner for this gameweek.',
+                  ? 'Click "Run FIFA 2026 Winner Selection" to record the tournament bracket winner.'
+                  : 'Click "Finalize Week Winner" to record the winner for this gameweek.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
@@ -1270,15 +1277,15 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     const SizedBox(height: 20),
                     ...winners.map(
                       (w) => Padding(
-                         padding: const EdgeInsets.only(bottom: 16),
-                         child: _buildWinnerCard(context, controller, w),
-                       ),
-                     ),
-                   ],
-                 )
-               : isTournament 
-                   ? _buildBracketWinnerSection(context, controller)
-                   : _buildContendersCards(context, controller, winners),
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _buildWinnerCard(context, controller, w),
+                      ),
+                    ),
+                  ],
+                )
+              : isTournament
+              ? _buildBracketWinnerSection(context, controller)
+              : _buildContendersCards(context, controller, winners),
           const SizedBox(height: 32),
           // Prediction winner section — ONLY for seasonal
           if (isSeasonal) _buildPredictionWinnerSection(context, controller),
@@ -1294,15 +1301,21 @@ class _AwardsListScreenState extends State<AwardsListScreen>
   ) {
     final winners = controller.bracketWinners;
 
-    if (winners.isEmpty) {
+    final hasSelectionResult = controller.lastBracketSelectionResult.isNotEmpty;
+
+    if (winners.isEmpty && !hasSelectionResult) {
       return Center(
         child: Column(
           children: [
             const SizedBox(height: 40),
-            Icon(Icons.emoji_events_outlined, size: 64, color: Colors.grey[400]),
+            Icon(
+              Icons.emoji_events_outlined,
+              size: 64,
+              color: Colors.grey[400],
+            ),
             const SizedBox(height: 16),
             Text(
-              'No tournament winner yet',
+              'No FIFA 2026 winner yet',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -1311,12 +1324,9 @@ class _AwardsListScreenState extends State<AwardsListScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'Run the bracket selection engine to finalize the tournament winner.',
+              'Run the bracket selection engine to finalize the FIFA 2026 winner.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
           ],
         ),
@@ -1341,7 +1351,134 @@ class _AwardsListScreenState extends State<AwardsListScreen>
           ],
         ),
         const SizedBox(height: 16),
+        // Selection Summary
+        Obx(() {
+          final res = controller.lastBracketSelectionResult;
+          if (res.isEmpty) return const SizedBox.shrink();
+
+          final summary = res['summary'] as Map<String, dynamic>?;
+          if (summary == null) return const SizedBox.shrink();
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.blue[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.blue[100]!),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Last Selection Summary',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildSummaryStat(
+                      'Participants',
+                      summary['totalParticipants']?.toString() ?? '0',
+                    ),
+                    _buildSummaryStat(
+                      'Correct Winner',
+                      summary['correctWinnerCount']?.toString() ?? '0',
+                    ),
+                    _buildSummaryStat(
+                      'Top Score',
+                      summary['topOverallScore']?.toString() ?? '0',
+                    ),
+                    _buildSummaryStat(
+                      'Pool Size',
+                      summary['selectionPoolSize']?.toString() ?? '0',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
         ...winners.map((w) => _buildWinnerCard(context, controller, w)),
+
+        // Top Performers / Best Losers (New)
+        Obx(() {
+          final res = controller.lastBracketSelectionResult;
+          final top = res['topParticipants'] as List<dynamic>?;
+          if (top == null || top.isEmpty) return const SizedBox.shrink();
+
+          final isNoWinner = (res['summary']?['correctWinnerCount'] ?? 0) == 0;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 24),
+              Text(
+                isNoWinner
+                    ? 'Top Performers (No one got final winner)'
+                    : 'Other Top Performers',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...top
+                  .take(5)
+                  .map(
+                    (p) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.person_outline, size: 20),
+                        ),
+                        title: Text(p['displayName'] ?? 'Unknown'),
+                        subtitle: Text(p['teamName'] ?? 'No Team'),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${p['accuracyScore']} pts',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '${p['participationCount']} pred',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildSummaryStat(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.blue,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10, color: Colors.blueGrey),
+        ),
       ],
     );
   }
@@ -1603,7 +1740,7 @@ class _AwardsListScreenState extends State<AwardsListScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                   Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: ElevatedButton.icon(
                       onPressed: isTriggering
@@ -1722,18 +1859,20 @@ class _AwardsListScreenState extends State<AwardsListScreen>
     final rank = winner['rank'] as int? ?? 1;
 
     // Get the award for this position and category
-    final category = isTournament ? 'tournament' : (isSeasonal ? 'season' : 'weekly');
+    final category = isTournament
+        ? 'tournament'
+        : (isSeasonal ? 'season' : 'weekly');
     final award = controller.getAwardForPosition(rank, category);
 
     final title = isTournament
         ? 'FIFA World Cup 2026 Champion'
         : isSeasonal && isSeasonComplete
-            ? 'Season Champion'
-            : isSeasonal
-                ? 'Current Seasonal Leader'
-                : controller.isWinnerFinalized.value
-                    ? 'Final Week ${controller.selectedGameweek.value} Winner'
-                    : 'Weekly Leader (Live)';
+        ? 'Season Champion'
+        : isSeasonal
+        ? 'Current Seasonal Leader'
+        : controller.isWinnerFinalized.value
+        ? 'Final Week ${controller.selectedGameweek.value} Winner'
+        : 'Weekly Leader (Live)';
 
     return Container(
       decoration: BoxDecoration(
@@ -1844,7 +1983,10 @@ class _AwardsListScreenState extends State<AwardsListScreen>
             // Points display (Hidden for Tournament)
             if (!isTournament)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.grey[50],
                   borderRadius: BorderRadius.circular(6),
@@ -1979,12 +2121,16 @@ class _ExpandableAwardRowState extends State<_ExpandableAwardRow> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          widget.award.category.toUpperCase(),
+                          widget.award.category == 'tournament'
+                              ? 'FIFA 2026'
+                              : widget.award.category.toUpperCase(),
                           style: TextStyle(
                             fontSize: 13,
                             color: widget.award.category == 'weekly'
                                 ? Colors.blue.shade700
-                                : Colors.orange.shade700,
+                                : widget.award.category == 'tournament'
+                                    ? Colors.purple.shade700
+                                    : Colors.orange.shade700,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.5,
                           ),

@@ -230,26 +230,35 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
 
   Widget _buildInfoBanner(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      color: AppTheme.accentColor.withOpacity(0.05),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.info_outline, size: 14, color: AppTheme.accentColor),
-          const SizedBox(width: 8),
-          Text(
-            'DRAG TEAMS TO THE NEXT STAGE TO PREDICT',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppTheme.accentColor,
-              letterSpacing: 0.5,
+    return Obx(() {
+      final bannerMsg = controller.predictionWindowBannerMessage.value;
+      final isClosed = !controller.isPredictionWindowOpen.value;
+      
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        color: isClosed ? Colors.red.withOpacity(0.1) : AppTheme.accentColor.withOpacity(0.05),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isClosed ? Icons.lock : Icons.info_outline, 
+              size: 14, 
+              color: isClosed ? Colors.red : AppTheme.accentColor
             ),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(width: 8),
+            Text(
+              bannerMsg.isNotEmpty ? bannerMsg.toUpperCase() : 'DRAG TEAMS TO THE NEXT STAGE TO PREDICT',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: isClosed ? Colors.red : AppTheme.accentColor,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildNavigationHeader(BuildContext context) {
@@ -677,7 +686,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     return Expanded(
       child: DragTarget<BracketDragData>(
         onWillAccept: (data) {
-          if (!isPredictionsMode || data == null) return false;
+          if (!isPredictionsMode || !controller.isPredictionWindowOpen.value || data == null) return false;
           
           final sourceId = _getSourceMatchId(match.id, slotNum);
           
@@ -759,7 +768,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
           // Determine if this match is locked
           final bool isLocked = controller.savedMatchIds.contains(match.id);
 
-          if (!isPredictionsMode || team == null || isLocked) return widget;
+          if (!isPredictionsMode || !controller.isPredictionWindowOpen.value || team == null || isLocked) return widget;
   
           return Draggable<BracketDragData>(
             data: BracketDragData(team: team, sourceMatchId: match.id),

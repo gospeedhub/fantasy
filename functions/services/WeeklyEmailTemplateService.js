@@ -241,7 +241,7 @@ class WeeklyEmailTemplateService {
       <img src="https://firebasestorage.googleapis.com/v0/b/gospeed-hub.firebasestorage.app/o/icon.png?alt=media" alt="GoSpeed Hub Logo" class="footer-logo">
       <a href="#">Unsubscribe</a>
       <div class="footer-text">
-        You're receiving this because you're part of the Fantasy Weekly League.
+        You're receiving this because you are subscribed to weekly performance summaries from GoSpeed Hub.
       </div>
       <div class="footer-text">
         © ${new Date().getFullYear()} GoSpeed Hub. All rights reserved.

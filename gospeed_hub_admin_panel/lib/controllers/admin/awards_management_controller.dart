@@ -44,6 +44,8 @@ class AwardsManagementController extends GetxController {
       <Map<String, dynamic>>[].obs;
   final RxBool isLoadingBracketWinner = false.obs;
   final RxBool isTriggeringBracketWinner = false.obs;
+  final RxMap<String, dynamic> lastBracketSelectionResult = <String, dynamic>{}.obs;
+ 
   
   StreamSubscription<List<AwardModel>>? _awardsSubscription;
 
@@ -440,10 +442,12 @@ class AwardsManagementController extends GetxController {
       );
 
       if (result['success'] == true) {
-        ToastService.showSuccess('🏆 Bracket selection started in background');
+        lastBracketSelectionResult.value = result;
+        ToastService.showSuccess(result['message'] ?? '🏆 Bracket selection completed');
         // Poll for results after a delay
         Future.delayed(const Duration(seconds: 3), () => loadBracketWinners(season: season));
       } else {
+        lastBracketSelectionResult.clear();
         ToastService.showError(result['error']?.toString() ?? 'Failed to trigger selection');
       }
     } catch (e) {

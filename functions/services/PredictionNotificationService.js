@@ -2,6 +2,7 @@ const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const appConfig = require("../config/app_config");
 const FCMService = require("./FCMService");
+const PredictionService = require("./PredictionService");
 
 /**
  * PredictionNotificationService
@@ -33,7 +34,7 @@ class PredictionNotificationService {
 
     // Prioritize fixtures collection with safe season format (2025_26)
     const seasonId = appConfig.getCurrentSeasonString().replace(/\//g, "_");
-    
+
     let matchesSnapshot = await this.db
       .collection("fixtures")
       .doc(seasonId)
@@ -143,15 +144,24 @@ class PredictionNotificationService {
       console.log(`[PREDICTION NOTIFICATION] First match kickoff: ${kickoffTime.toISOString()}`);
       console.log(`[PREDICTION NOTIFICATION] Days until kickoff: ${daysUntilKickoff.toFixed(2)}`);
 
-      // Check if within 24 hours before first match kickoff (same logic as prediction banner)
-      // Window opens when: hoursUntilKickoff > 0 && hoursUntilKickoff <= 24
-      const isWithin24Hours = hoursUntilKickoff > 0 && hoursUntilKickoff <= 24;
-
-      if (!isWithin24Hours) {
-        console.log(`[PREDICTION NOTIFICATION] Prediction window not open yet (${daysUntilKickoff.toFixed(2)} days remaining, need to be within 24 hours)`);
+      if (firstMatch.isHidden === true) {
+        console.log("[PREDICTION NOTIFICATION] First match is hidden. Skipping.");
         return {
           success: true,
-          message: "Not within 24 hours of first match kickoff - no notification needed",
+          message: "First match is hidden - no notification needed",
+          notified: false,
+        };
+      }
+
+      // Check if the prediction window is OPEN according to the centralized rules
+      const predictionService = new PredictionService();
+      const statusEval = await predictionService.evaluatePredictionStatus(firstMatch);
+
+      if (!statusEval.isOpen) {
+        console.log(`[PREDICTION NOTIFICATION] Prediction window not open yet. Status: ${statusEval.status}, Message: ${statusEval.message}`);
+        return {
+          success: true,
+          message: `Prediction window not open yet: ${statusEval.message}`,
           notified: false,
           hoursUntilKickoff: hoursUntilKickoff,
           daysUntilKickoff: daysUntilKickoff,
@@ -161,7 +171,7 @@ class PredictionNotificationService {
       // Get gameweek to check if we've already sent notification
       const gameweek = firstMatch.gameweek || 1;
       const season = firstMatch.season || appConfig.getCurrentSeasonString();
-      const safeSeason = season.replace(/\//g, "-");
+      const safeSeason = season.toString().replace(/\//g, "-");
       const notificationDocId = `gw${gameweek}_${safeSeason}`;
 
       // Check in Firestore if we've already sent notification for this gameweek
@@ -170,7 +180,7 @@ class PredictionNotificationService {
         .doc(notificationDocId)
         .get();
 
-      if (notificationDoc.exists) {
+      if (notificationDoc.exists && !isManual) {
         const notificationData = notificationDoc.data();
         const sentAt = notificationData.sentAt?.toDate?.() || new Date(notificationData.sentAt);
         const hoursSinceSent = (now.getTime() - sentAt.getTime()) / (1000 * 60 * 60);
@@ -276,12 +286,27 @@ class PredictionNotificationService {
       };
 
       // Send batch notification to all users
-      const result = await this.fcmService.sendNotificationToMultipleUsers(
-        allFcmTokens,
-        title,
-        body,
-        notificationData,
-      );
+      // FCM allows max 500 tokens per multicast request
+      const maxFcmBatchSize = 500;
+      let successCount = 0;
+      let failureCount = 0;
+
+      for (let i = 0; i < allFcmTokens.length; i += maxFcmBatchSize) {
+        const tokenBatch = allFcmTokens.slice(i, i + maxFcmBatchSize);
+        console.log(`[PREDICTION NOTIFICATION] Sending batch ${Math.floor(i / maxFcmBatchSize) + 1} of ${Math.ceil(allFcmTokens.length / maxFcmBatchSize)} (${tokenBatch.length} tokens)...`);
+        
+        const result = await this.fcmService.sendNotificationToMultipleUsers(
+          tokenBatch,
+          title,
+          body,
+          notificationData,
+        );
+        
+        if (result.success) {
+          successCount += result.successCount || tokenBatch.length;
+          failureCount += result.failureCount || 0;
+        }
+      }
 
       // Store notification sent record in Firestore
       await this.db
@@ -292,22 +317,22 @@ class PredictionNotificationService {
           season: season,
           sentAt: FieldValue.serverTimestamp(),
           firstMatchKickoff: Timestamp.fromDate(kickoffTime),
-          usersNotified: result.successCount || allFcmTokens.length,
-          failures: result.failureCount || 0,
+          usersNotified: successCount,
+          failures: failureCount,
           fcmTokensCount: allFcmTokens.length,
           timeRemaining: timeRemaining,
           createdAt: FieldValue.serverTimestamp(),
         });
 
-      console.log(`[PREDICTION NOTIFICATION] ✅ Notifications sent successfully to ${result.successCount || allFcmTokens.length} users`);
+      console.log(`[PREDICTION NOTIFICATION] ✅ Notifications sent successfully to ${successCount} users`);
       console.log(`[PREDICTION NOTIFICATION] Notification record saved for Gameweek ${gameweek}`);
 
       return {
         success: true,
         message: "Predictions open notifications sent to all users",
         gameweek: gameweek,
-        usersNotified: result.successCount || allFcmTokens.length,
-        failures: result.failureCount || 0,
+        usersNotified: successCount,
+        failures: failureCount,
         timeRemaining: timeRemaining,
         daysUntilKickoff: daysUntilKickoff,
       };
