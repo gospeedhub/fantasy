@@ -52,6 +52,13 @@ class ExecutionBridgeService {
     let errorMessage = null;
 
     try {
+      // 0. Check if the job is active
+      const jobDoc = await this.db.collection("cronJobs").doc(jobId).get();
+      if (jobDoc.exists && jobDoc.data().isActive === false) {
+        logger.info(`[BRIDGE] Skipping job ${jobId} because it is inactive.`);
+        return { success: true, message: "Job is inactive" };
+      }
+
       // 1. Get the executor for this specific jobId
       // We lazily require services here to avoid circular dependencies and heavy cold starts
       const executor = await this._getExecutor(jobId);
@@ -233,10 +240,10 @@ class ExecutionBridgeService {
       const jobs = pendingJobsQuery.docs;
       for (const doc of jobs) {
         const jobId = doc.id;
-        
+
         // 1. CLEAR the manual trigger IMMEDIATELY to prevent duplicate triggers by the next watchdog run
         // We do this BEFORE the async execution call.
-        await this._updateJobStatus(jobId, { 
+        await this._updateJobStatus(jobId, {
           manualNextExecutionTime: null,
           lastManualTriggerTime: now,
           lastTriggerSource: "watchdog_manual"

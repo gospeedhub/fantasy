@@ -116,7 +116,7 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen>
                               Icons.sports_soccer,
                               size: Responsive.responsiveIconSize(context),
                             ),
-                            text: 'Premier League',
+                            text: 'Standings',
                           ),
                         ),
                         Builder(

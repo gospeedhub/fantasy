@@ -15,7 +15,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:upgrader/upgrader.dart';
@@ -204,11 +203,6 @@ void main() async {
               '[EMULATOR] Connected to Auth(9099), Firestore(8080), Storage(9199), Functions(5001)',
             );
           }
-
-          // Initialize Firebase Analytics
-          final analytics = FirebaseAnalytics.instance;
-          await analytics.setAnalyticsCollectionEnabled(true);
-          AppLogger.success('Firebase Analytics initialized and enabled');
 
           // Set up Crashlytics error handling (Only for non-web platforms)
           if (!kIsWeb) {
@@ -598,7 +592,6 @@ class MyApp extends StatelessWidget {
       getPages: AppRoutes.routes,
       // Automatically track screen views with Firebase Analytics and usage logging
       navigatorObservers: [
-        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
         UsageLoggingNavigatorObserver(),
       ],
       builder: (context, child) {

@@ -1292,49 +1292,94 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final referralCode = referralCodeController.text.trim().toUpperCase();
+      print(
+        '[INFO] [LoginScreen] Referral code: ${referralCode.isEmpty ? "None" : referralCode}',
+      );
+
+      // Validate referral code if provided
+      if (referralCode.isNotEmpty) {
+        if (referralCode.length != 8) {
+          ToastService.showError('Referral code must be 8 characters long.');
+          return;
+        }
+        try {
+          final isValid = await _referralController.validateInviteCodeForSignup(
+            referralCode,
+          );
+          if (!isValid) {
+            ToastService.showError(
+              'Please check your referral code and try again.',
+            );
+            return;
+          }
+        } catch (e) {
+          print('Referral code validation error: $e');
+          ToastService.showError(
+            'Failed to validate referral code. Please try again.',
+          );
+          return;
+        }
+      }
+
+      print('[INFO] [LoginScreen] Calling AuthService.signInWithApple()...');
+      final authServiceStopwatch = Stopwatch()..start();
+
+      // Pre-sign-in cleanup: MUST be navigate: false to stay on this screen
+      await _authService.signOut(navigate: false);
 
       // Sign in with Apple
       final result = await _authService.signInWithApple();
 
+      final authServiceTime = authServiceStopwatch.elapsedMilliseconds;
+      print(
+        '[TIMING] [LoginScreen] AuthService.signInWithApple() completed in ${authServiceTime}ms',
+      );
+
       if (result != null) {
-        print(
-          '[SUCCESS] [LoginScreen] Apple Sign-In successful, processing result...',
-        );
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
-          final registrationResult = await _referralController
-              .registerWithReferral(
-                displayName: result.user?.displayName ?? 'New Manager',
-                referralCode: referralCode.isNotEmpty ? referralCode : null,
-              );
-
-          if (!registrationResult) {
-            ToastService.showError(
-              'Could not finish account setup. Please try again.',
-            );
-            await _authService.signOut(navigate: false);
-            return;
-          }
-          Get.find<DeepLinkService>().consumePendingInviteCode();
-          Get.offAllNamed(AppRoutes.auth);
-        } else {
-          // EXISTING USER
-          try {
-            await _referralController.loadReferralStats();
-          } catch (e) {
-            print('Error loading referral stats for existing user: $e');
-          }
-          Get.find<DeepLinkService>().consumePendingInviteCode();
-          Get.offAllNamed(AppRoutes.auth);
+          // BLOCK REGISTRATION ON LOGIN SCREEN
+          print('[INFO] [LoginScreen] New user detected on Login screen. Redirecting to Signup.');
+          
+          await _authService.signOut(navigate: false);
+          
+          ToastService.showError('No account found for this Apple ID. Please sign up first.');
+          return;
         }
+
+        // EXISTING USER: Only fetch referral stats
+        try {
+          await _referralController.loadReferralStats();
+        } catch (e) {
+          print('Error loading referral stats: $e');
+        }
+
+        // Clear pending invite code upon successful Apple login
+        Get.find<DeepLinkService>().consumePendingInviteCode();
+
+        // Wait for token to propagate before navigating
+        // This prevents the "Partial Login" / "Permission Denied" errors on rapid sign-in
+        await Future.delayed(const Duration(milliseconds: 300));
+
+        // Navigate to main app
+        print('[INFO] [LoginScreen] Navigating to Home after stable Apple Sign-In...');
+        Get.offAllNamed(AppRoutes.auth);
       } else {
+        // Sign-in cancelled or failed
         _navigateToRestrictionScreenIfPresent();
       }
     } catch (e, stack) {
-      print('[ERROR] [LoginScreen] Apple Sign-in unexpected error: $e');
+      print('[ERROR] [LoginScreen] Apple Sign-In handler error: $e');
       print('Stack trace: $stack');
-     
+      
+      // Detailed error handling for the user
+      String errorMsg = 'Apple Sign-In failed. Please try again.';
+      if (e.toString().contains('canceled')) {
+        return; // User cancelled, no need for toast
+      }
+      
+      ToastService.showError(errorMsg);
     } finally {
       if (mounted) {
         setState(() {

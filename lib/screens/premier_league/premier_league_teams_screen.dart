@@ -124,7 +124,7 @@ class _PremierLeagueTeamsScreenState extends State<PremierLeagueTeamsScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: const MainAppBar(
-        title: 'Premier League Teams',
+        title: 'Teams',
         showSearch: false,
         showBackWhenNoStack: true,
         fallbackBackRoute: AppRoutes.home,

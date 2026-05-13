@@ -730,7 +730,7 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 700),
                   child: Text(
-                    "The ultimate fantasy football experience. Build your dream team, and earn points by predicting real-world match outcomes in the Premier League.",
+                    "The ultimate fantasy football experience. Build your dream team, and earn points by predicting real-world match outcomes in the Football.",
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: Responsive.responsiveFontSize(
@@ -1036,7 +1036,7 @@ class _LandingPageScreenState extends State<LandingPageScreen> {
       const _FeatureItem(
         title: "Squad Building",
         description:
-            "Draft a 16-player Premier League squad, set your starting XI, and manage your roster for the upcoming match weeks.",
+            "Draft a 16-player squad, set your starting XI, and manage your roster for the upcoming match weeks.",
       ),
       const _FeatureItem(
         title: "Match Predictions",

@@ -109,7 +109,7 @@ class _LiveMatchUpdatesScreenState extends State<LiveMatchUpdatesScreen> {
     if (matches.isEmpty) return {};
     final groups = <String, Map<String, dynamic>>{};
     for (final match in matches) {
-      final leagueName = match['leagueName'] as String? ?? 'Premier League';
+      final leagueName = match['leagueName'] as String? ?? 'Football';
       if (!groups.containsKey(leagueName)) {
         groups[leagueName] = {
           'name': leagueName,

@@ -53,7 +53,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surfaceSoft,
-      appBar: const MainAppBar(title: 'EPL League Table', showSearch: false),
+      appBar: const MainAppBar(title: 'League Table', showSearch: false),
       body: Obx(() {
         if (_controller.isLoading.value) {
           return _buildLoadingState();
@@ -285,7 +285,7 @@ class _LeagueTableScreenState extends State<LeagueTableScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'English Premier League ${leagueTable.season}',
+                      'Global Football League ${leagueTable.season}',
                       style: GoogleFonts.poppins(
                         color: Colors.white,
                         fontSize: Responsive.responsiveFontSize(

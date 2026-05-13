@@ -293,7 +293,7 @@ class HomeScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Premier League',
+          'League',
           style: GoogleFonts.poppins(
             fontSize: Responsive.responsiveFontSize(
               context,

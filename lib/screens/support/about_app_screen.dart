@@ -63,7 +63,7 @@ class AboutAppScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   // Intro
                   Text(
-                    'GoSpeed Hub is your ultimate companion for the football fantasy league season. Built by passionate fans for fans, our mission is to enhance your fantasy sports experience with intuitive tools and competitive gameplay.',
+                    'GoSpeed Hub is your ultimate companion for the football league season. Built by passionate fans for fans, our mission is to enhance your sports experience with intuitive tools and competitive gameplay.',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 16,

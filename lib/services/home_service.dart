@@ -268,7 +268,7 @@ class HomeService extends GetxService {
       'showCard': true,
       'color': 'purple',
       'title': 'Draft Team',
-      'subtitle': 'Choose an EPL team and draft your players',
+      'subtitle': 'Choose a team and draft your players',
       'icon': 'edit',
       'buttonText': 'Start',
       'action': 'start_draft',

@@ -284,7 +284,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: const MainAppBar(title: 'Select EPL Team'),
+      appBar: const MainAppBar(title: 'Select Team'),
       body: Column(
         children: [
           // Search Bar - Always show
@@ -522,7 +522,7 @@ class _EPLTeamSelectionScreenState extends State<EPLTeamSelectionScreen>
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                'Premier League',
+                'Football',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppTheme.accentColor,
                   fontWeight: FontWeight.w500,

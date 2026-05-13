@@ -223,7 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ? 8.0
                               : 12.0,
                         ),
-                        child: _buildProfileHeader(context, user, accent),
+                        child: _buildProfileHeader(context, authService, user, accent),
                       ),
                     ),
                   ),
@@ -277,12 +277,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         icon: Icons.edit_outlined,
                         title: 'profile_edit_name'.tr,
-                        subtitle: user?.displayName ?? 'profile_no_name'.tr,
+                        subtitle: authService.userName.value,
                         color: Colors.blue,
                         onTap: () => _editDisplayName(
                           context,
                           authService,
-                          user?.displayName ?? '',
+                          authService.userName.value,
                         ),
                       ),
                       Divider(
@@ -379,7 +379,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileHeader(BuildContext context, dynamic user, Color accent) {
+  Widget _buildProfileHeader(BuildContext context, AuthService authService, dynamic user, Color accent) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       child: Row(
@@ -510,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   text: TextSpan(
                     children: [
                       TextSpan(
-                        text: user?.displayName ?? 'profile_no_name'.tr,
+                        text: authService.userName.value,
                         style: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontSize: Responsive.responsiveFontSize(

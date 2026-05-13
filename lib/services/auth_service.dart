@@ -338,11 +338,20 @@ class AuthService extends GetxController {
 
         if (user.uid == _lastProcessedUid) {
           print(
-            'AuthService: User UID unchanged (${user.uid}), skipping re-initialization',
+            'AuthService: User UID already active (${user.uid}), skipping re-initialization',
           );
           return;
         }
+        
         _lastProcessedUid = user.uid;
+        
+      
+        // We use displayName first, then email prefix, then 'Manager'
+        _userName.value = user.displayName ?? 
+                         (user.email != null ? user.email!.split('@')[0] : 'Manager');
+        
+        print('[INFO] AuthService: Atomic login for ${user.uid} - Initial name: ${_userName.value}');
+        
         _bindUserDocumentListener(user.uid);
         _handleUserLogin(user);
       } else {
@@ -1756,6 +1765,8 @@ class AuthService extends GetxController {
   Future<UserCredential?> signInWithApple() async {
     try {
       _isLoading.value = true;
+      // Start performance tracking
+      _activityTracking?.trackAuthActivity('apple_login_attempt');
       _clearBlockedAccountState();
 
       UserCredential userCredential;
@@ -1801,7 +1812,15 @@ class AuthService extends GetxController {
         appleProvider.addScope('email');
         appleProvider.addScope('name');
         
-        userCredential = await _auth.signInWithProvider(appleProvider);
+        try {
+          userCredential = await _auth.signInWithProvider(appleProvider);
+        } on FirebaseAuthException catch (e) {
+          if (e.code == 'web-context-already-presented') {
+            print('[INFO] AuthService: Apple Sign-In session already active');
+            return null;
+          }
+          rethrow;
+        }
       } else {
         // WEB FLOW
         final appleProvider = OAuthProvider('apple.com');
@@ -1811,6 +1830,10 @@ class AuthService extends GetxController {
       }
 
       await _enforceUserAccountAccessAfterSignIn(userCredential.user);
+
+      // Start session tracking
+      await _startSessionTracking('apple');
+      _activityTracking?.trackAuthActivity('apple_login_success');
 
       // Reset logout flag
       _isLoggingOut.value = false;
@@ -1827,6 +1850,21 @@ class AuthService extends GetxController {
       } catch (_) {}
 
       return userCredential;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'web-context-already-presented') {
+        print('[INFO] AuthService: Apple Sign-In session already active');
+        return null;
+      }
+
+      // User friendly errors
+      String userMessage =
+          'Sign-in failed. Please check your settings and try again.';
+      if (e.code == 'SIGN_IN_WITH_APPLE_NOT_SUPPORTED') {
+        userMessage = 'Sign in with Apple is not supported on this device.';
+      }
+
+      _toast.error(userMessage);
+      return null;
     } on PlatformException catch (e) {
       print(
         '[ERROR] AuthService: Apple Sign-In PlatformException: Code: ${e.code}, Message: ${e.message}, Details: ${e.details}',

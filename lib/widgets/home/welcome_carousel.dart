@@ -179,7 +179,7 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
           child: FantasyCard(
             bgImage:
                 cardData['bgImage']?.toString() ??
-                'lib/assets/images/Onscreen/premmier.jpg',
+                'lib/assets/images/Onscreen/league.jpg',
             title: cardData['title']?.toString() ?? 'Welcome',
             subtitle: cardData['subtitle']?.toString() ?? 'Get started',
             location: cardData['location']?.toString() ?? 'GoSpeed Hub',

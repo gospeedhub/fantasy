@@ -16,7 +16,7 @@ class ProfileController extends GetxController {
   final RxInt gamesPlayed = 0.obs;
   final RxString winRate = '0%'.obs;
   final RxInt totalPoints = 0.obs;
-  final RxString selectedEplTeam = 'Not Selected'.obs;
+  final RxString selectedLeagueTeam = 'Not Selected'.obs;
   final RxInt currentGameweek = 1.obs;
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
@@ -104,7 +104,7 @@ class ProfileController extends GetxController {
       gamesPlayed.value = 0;
       totalPoints.value = 0;
       winRate.value = '0';
-      selectedEplTeam.value = 'Not Selected';
+      selectedLeagueTeam.value = 'Not Selected';
       currentGameweek.value = 1;
 
       // Still try to load data asynchronously
@@ -162,7 +162,7 @@ class ProfileController extends GetxController {
       print('[SUCCESS] ║  Total Points: ${totalPoints.value}');
       print('[SUCCESS] ║  Current Gameweek: ${currentGameweek.value}');
       print('[SUCCESS] ║  Win Rate: ${winRate.value}');
-      print('[SUCCESS] ║  Selected Team: ${selectedEplTeam.value}');
+      print('[SUCCESS] ║  Selected Team: ${selectedLeagueTeam.value}');
       print(
         '[SUCCESS] ╚════════════════════════════════════════════════════════╝',
       );
@@ -189,7 +189,7 @@ class ProfileController extends GetxController {
       if (gamesPlayed.value == 0) gamesPlayed.value = 0;
       if (totalPoints.value == 0) totalPoints.value = 0;
       if (winRate.value.isEmpty) winRate.value = '0';
-      if (selectedEplTeam.value.isEmpty) selectedEplTeam.value = 'Not Selected';
+      if (selectedLeagueTeam.value.isEmpty) selectedLeagueTeam.value = 'Not Selected';
       if (currentGameweek.value == 0) currentGameweek.value = 1;
 
       print('[INFO] ProfileController: Using default values after error');
@@ -280,18 +280,18 @@ class ProfileController extends GetxController {
         print(
           '[WARNING] ProfileController: DirectFirestoreService not registered',
         );
-        selectedEplTeam.value = 'Not Selected';
+        selectedLeagueTeam.value = 'Not Selected';
         return;
       }
 
       final userTeam = await _directFirestoreService.getUserTeam(userId);
       if (userTeam != null && userTeam['teamName'] != null) {
-        selectedEplTeam.value = userTeam['teamName'] as String;
+        selectedLeagueTeam.value = userTeam['teamName'] as String;
         print(
           '[INFO] ProfileController: Selected EPL team: ${userTeam['teamName']}',
         );
       } else {
-        selectedEplTeam.value = 'Not Selected';
+        selectedLeagueTeam.value = 'Not Selected';
         print(
           '[WARNING] ProfileController: No EPL team selected or team data is null',
         );
@@ -299,7 +299,7 @@ class ProfileController extends GetxController {
     } catch (e, stackTrace) {
       print('[ERROR] ProfileController: Error loading selected EPL team: $e');
       print('[ERROR] ProfileController: Stack trace: $stackTrace');
-      selectedEplTeam.value = 'Not Selected';
+      selectedLeagueTeam.value = 'Not Selected';
       // Don't throw - this is not critical, just use default value
     }
   }
@@ -431,9 +431,9 @@ class ProfileController extends GetxController {
       try {
         final userTeam = await _directFirestoreService.getUserTeam(user.uid);
         if (userTeam != null && userTeam['teamName'] != null) {
-          selectedEplTeam.value = userTeam['teamName'] as String;
+          selectedLeagueTeam.value = userTeam['teamName'] as String;
           print(
-            '[INFO] ProfileController: EPL team loaded: ${selectedEplTeam.value}',
+            '[INFO] ProfileController: League team loaded: ${selectedLeagueTeam.value}',
           );
         }
       } catch (e) {
@@ -489,7 +489,7 @@ class ProfileController extends GetxController {
         gamesPlayed.value = 0;
         totalPoints.value = 0;
         winRate.value = '0';
-        selectedEplTeam.value = 'Not Selected';
+        selectedLeagueTeam.value = 'Not Selected';
         currentGameweek.value = 1;
         return;
       }
@@ -572,7 +572,7 @@ class ProfileController extends GetxController {
         gamesPlayed.value = 0;
         totalPoints.value = 0;
         winRate.value = '0';
-        selectedEplTeam.value = 'Not Selected';
+        selectedLeagueTeam.value = 'Not Selected';
         currentGameweek.value = 1;
       }
     }
@@ -642,8 +642,8 @@ class ProfileController extends GetxController {
     return winRate.value;
   }
 
-  /// Get formatted selected EPL team
-  String get formattedSelectedEplTeam {
-    return selectedEplTeam.value;
+  /// Get formatted selected team
+  String get formattedSelectedTeam {
+    return selectedLeagueTeam.value;
   }
 }

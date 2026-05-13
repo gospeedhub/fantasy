@@ -289,18 +289,18 @@ class FantasyPointAnalysisProvider {
   static List<DataSource> generateSampleDataSources() {
     return [
       DataSource(
-        name: 'Premier League API',
+        name: 'League Data API',
         reliability: 99.2,
         lastUpdated: DateTime(2024, 10, 27, 14, 32, 15),
         status: DataSourceStatus.active,
-        coverage: 'Premier League, Championship',
+        coverage: 'League, Championship',
       ),
       DataSource(
-        name: 'Fantasy Premier League',
+        name: 'Fantasy League',
         reliability: 98.8,
         lastUpdated: DateTime(2024, 10, 27, 14, 30, 45),
         status: DataSourceStatus.active,
-        coverage: 'Official FPL Data',
+        coverage: 'Official League Data',
       ),
       DataSource(
         name: 'Football API',
