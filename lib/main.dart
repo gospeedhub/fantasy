@@ -73,6 +73,7 @@ import 'controllers/profile_controller.dart';
 import 'controllers/firebase_fantasy_rankings_controller.dart';
 import 'utils/network_config.dart';
 import 'utils/app_logger.dart';
+import 'utils/keyboard_dismiss_wrapper.dart';
 
 void main() async {
   // Use runZonedGuarded to intercept and suppress prints in production
@@ -595,13 +596,16 @@ class MyApp extends StatelessWidget {
         UsageLoggingNavigatorObserver(),
       ],
       builder: (context, child) {
-        if (kIsWeb) return child!;
-        
+        // Dismiss keyboard on tap outside any input field (global, all platforms)
+        final wrappedChild = KeyboardDismissWrapper(child: child!);
+
+        if (kIsWeb) return wrappedChild;
+
         // Wrap with Obx to react to app readiness
         return Obx(() {
           final isReady = Get.find<AppLaunchService>().isAppReadyForUpgrader.value;
-          
-          if (!isReady) return child!;
+
+          if (!isReady) return wrappedChild;
 
           return Theme(
             data: Theme.of(context).copyWith(
@@ -634,7 +638,7 @@ class MyApp extends StatelessWidget {
               showPrompt: false,
               barrierDismissible: true,
               dialogStyle: Platform.isIOS ? UpgradeDialogStyle.cupertino : UpgradeDialogStyle.material,
-              child: child,
+              child: wrappedChild,
             ),
           );
         });
