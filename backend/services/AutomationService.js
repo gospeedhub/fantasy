@@ -728,7 +728,7 @@ class AutomationService {
       isRunning: this.isRunning,
       services: {
         dailyPointsCalculation: '0 2 * * *',
-        weeklyGameweekFinalization: '0 6 * * 1',
+        weeklyGameweekFinalization: '0 6 * * 2',
         teamPerformanceUpdates: '0 23 * * 0'
       }
     };
@@ -1300,7 +1300,7 @@ class AutomationService {
       }
     }, {
       scheduled: true,
-      timezone: 'Europe/London'
+      timezone: 'UTC'
     });
 
     console.log('📅 AutomationService: Data health monitoring scheduled (30 min intervals)');
@@ -1324,7 +1324,7 @@ class AutomationService {
       }
     }, {
       scheduled: true,
-      timezone: 'Europe/London'
+      timezone: 'UTC'
     });
 
     console.log('📅 AutomationService: Cache cleanup scheduled (10 min intervals)');

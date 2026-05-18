@@ -122,9 +122,9 @@ class CronJobRegistrationService {
         {
           jobId: "send-weekly-summary",
           jobName: "Weekly Summary Emails",
-          description: "Sends weekly overview emails to all subscribers (every Monday at 9 AM International/UK)",
-          schedule: "0 9 * * 1",
-          scheduleDescription: "Every Monday at 9:00 AM",
+          description: "Sends weekly overview emails to all subscribers (every Tuesday at 9 AM International/UK)",
+          schedule: "0 9 * * 2",
+          scheduleDescription: "Every Tuesday at 9:00 AM",
           category: "notifications",
           service: "WeeklyEmailDataService",
           isActive: true,

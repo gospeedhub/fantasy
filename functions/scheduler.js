@@ -114,10 +114,10 @@ exports.gameweekAutoProcessing = onSchedule({
   await bridge.execute("gameweek-auto-processing");
 });
 
-// 11. Weekly Summary Emails - Every Monday at 9 AM
+// 11. Weekly Summary Emails - Every Tuesday at 9 AM
 exports.sendWeeklySummary = onSchedule({
-  schedule: "0 9 * * 1",
-  timeZone: "Europe/London",
+  schedule: "0 9 * * 2",
+  timeZone: "UTC",
   memory: "512MiB",
   timeoutSeconds: 540,
 }, async (event) => {
@@ -136,9 +136,9 @@ exports.aggregateApiUsage = onSchedule({
   await bridge.execute("aggregate-api-usage");
 });
 
-// 13. Weekly Gameweek Finalization - Every Monday at 6 AM
+// 13. Weekly Gameweek Finalization - Every Tuesday at 6 AM
 exports.gameweekFinalization = onSchedule({
-  schedule: "0 6 * * 1",
+  schedule: "0 6 * * 2",
   timeZone: "UTC",
   memory: "512MiB",
   timeoutSeconds: 540,

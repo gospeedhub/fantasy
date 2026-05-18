@@ -44,11 +44,11 @@ class WeeklyEmailDataService {
         // User Stats (NEW: Using userPoints data)
         weeklyPoints: weeklyStats.weeklyPoints || 0,
         totalPoints: userPointsData.totalPoints || 0,
-        weeklyPosition: weeklyStats.weeklyPosition || "N/A", // CHANGED: weekly position instead of league position
-        rankChange: weeklyStats.rankChange || "N/A",
+        weeklyPosition: weeklyStats.weeklyPosition || "0", // CHANGED: weekly position instead of league position
+        rankChange: weeklyStats.rankChange || "0",
 
         // Team Performance
-        teamName: userPointsData.teamName || "Your Team",
+        teamName: userPointsData.teamName || "No Team",
         players: teamPerformance.players || [],
 
         // Upcoming Fixtures
@@ -57,7 +57,7 @@ class WeeklyEmailDataService {
         fixtures: upcomingFixtures || [],
 
         // Unsubscribe link
-        unsubscribeLink: `https://your-app.com/unsubscribe?token=${await this.generateUnsubscribeToken(userId)}`
+        unsubscribeLink: `https://gospeedhub.com/unsubscribe?token=${await this.generateUnsubscribeToken(userId)}`
       };
     } catch (error) {
       console.error(`[ERROR] Error generating email data for user ${userId}:`, error);
@@ -96,8 +96,8 @@ class WeeklyEmailDataService {
       if (!userPointsData || !userPointsData.gameweekBreakdown) {
         return {
           weeklyPoints: 0,
-          weeklyPosition: "N/A",
-          rankChange: "N/A"
+          weeklyPosition: "-",
+          rankChange: "-"
         };
       }
 
@@ -105,7 +105,7 @@ class WeeklyEmailDataService {
       const prevGameweekData = userPointsData.gameweekBreakdown[(gameweek - 1).toString()];
 
       // Calculate rank change
-      let rankChange = "N/A";
+      let rankChange = "-";
       if (gameweekData && prevGameweekData && gameweekData.rank && prevGameweekData.rank) {
         const change = prevGameweekData.rank - gameweekData.rank;
         rankChange = change > 0 ? `+${change}` : change.toString();
@@ -113,15 +113,15 @@ class WeeklyEmailDataService {
 
       return {
         weeklyPoints: gameweekData?.points || 0,
-        weeklyPosition: gameweekData?.rank || "N/A",
+        weeklyPosition: gameweekData?.rank || "-",
         rankChange: rankChange
       };
     } catch (error) {
       console.error(`[ERROR] Error getting weekly stats for ${userId}:`, error);
       return {
         weeklyPoints: 0,
-        weeklyPosition: "N/A",
-        rankChange: "N/A"
+        weeklyPosition: "-",
+        rankChange: "-"
       };
     }
   }
@@ -161,11 +161,11 @@ class WeeklyEmailDataService {
         teamDoc = await this.db.collection('userTeams').doc(userId).get();
       }
       if (!teamDoc.exists) {
-        return { teamName: "Your Team", weeklyPoints: 0, players: [] };
+        return { teamName: "No Team", weeklyPoints: 0, players: [] };
       }
 
       const teamData = teamDoc.data();
-      const teamName = teamData.teamName || "Your Team";
+      const teamName = teamData.teamName || "No Team";
 
       // Get selected players
       const selectedPlayers = teamData.selectedPlayers || [];
@@ -232,7 +232,7 @@ class WeeklyEmailDataService {
       };
     } catch (error) {
       console.error(`[ERROR] Error getting team performance for ${userId}:`, error);
-      return { teamName: "Your Team", weeklyPoints: 0, players: [] };
+      return { teamName: "No Team", weeklyPoints: 0, players: [] };
     }
   }
 
@@ -305,16 +305,29 @@ class WeeklyEmailDataService {
 
       for (const fixture of fixtures) {
         try {
-          const homeTeamName = fixture.homeTeamName || `Team ${fixture.homeTeamId}`;
-          const awayTeamName = fixture.awayTeamName || `Team ${fixture.awayTeamId}`;
+          const homeTeamName = fixture.homeTeamName || fixture.homeTeam?.name || `Team ${fixture.homeTeamId}`;
+          const awayTeamName = fixture.awayTeamName || fixture.awayTeam?.name || `Team ${fixture.awayTeamId}`;
+          
+          // Extract logos
+          const homeTeamLogo = fixture.homeTeam?.logoUrl || fixture.homeTeam?.logo || fixture.homeTeamLogo || null;
+          const awayTeamLogo = fixture.awayTeam?.logoUrl || fixture.awayTeam?.logo || fixture.awayTeamLogo || null;
 
-          let kickoffFormatted = "TBD";
+          let kickoffDay = "TBD";
+          let kickoffTime = "TBD";
+          let kickoffDateObj = null;
+
           if (fixture.kickoff) {
             const kickoffDate = new Date(fixture.kickoff);
-            kickoffFormatted = kickoffDate.toLocaleString('en-GB', {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
+            kickoffDateObj = kickoffDate;
+            
+            // Format Day: "Saturday 9 May"
+            const weekday = kickoffDate.toLocaleDateString('en-GB', { weekday: 'long' });
+            const dayNum = kickoffDate.toLocaleDateString('en-GB', { day: 'numeric' });
+            const monthStr = kickoffDate.toLocaleDateString('en-GB', { month: 'long' });
+            kickoffDay = `${weekday} ${dayNum} ${monthStr}`;
+            
+            // Format Time: "15:00"
+            kickoffTime = kickoffDate.toLocaleTimeString('en-GB', {
               hour: '2-digit',
               minute: '2-digit',
             });
@@ -322,8 +335,12 @@ class WeeklyEmailDataService {
 
           processedFixtures.push({
             homeTeam: homeTeamName,
+            homeTeamLogo: homeTeamLogo,
             awayTeam: awayTeamName,
-            kickoff: kickoffFormatted,
+            awayTeamLogo: awayTeamLogo,
+            kickoffDay: kickoffDay,
+            kickoffTime: kickoffTime,
+            kickoffDateObj: kickoffDateObj,
             matchId: fixture.matchId || fixture.id,
             status: fixture.status || 'SCHEDULED'
           });
@@ -332,14 +349,32 @@ class WeeklyEmailDataService {
         }
       }
 
+      // Sort by kickoff date natively
       processedFixtures.sort((a, b) => {
-        if (a.kickoff === 'TBD' && b.kickoff === 'TBD') return 0;
-        if (a.kickoff === 'TBD') return 1;
-        if (b.kickoff === 'TBD') return -1;
-        return a.kickoff.localeCompare(b.kickoff);
+        if (!a.kickoffDateObj && !b.kickoffDateObj) return 0;
+        if (!a.kickoffDateObj) return 1;
+        if (!b.kickoffDateObj) return -1;
+        return a.kickoffDateObj.getTime() - b.kickoffDateObj.getTime();
       });
 
-      return processedFixtures;
+      // Group by day
+      const groupedFixtures = [];
+      let currentDay = null;
+      let currentGroup = null;
+
+      for (const fixture of processedFixtures) {
+        if (fixture.kickoffDay !== currentDay) {
+          currentDay = fixture.kickoffDay;
+          currentGroup = {
+            day: currentDay,
+            matches: []
+          };
+          groupedFixtures.push(currentGroup);
+        }
+        currentGroup.matches.push(fixture);
+      }
+
+      return groupedFixtures;
     } catch (error) {
       console.error(`[ERROR] Error getting upcoming fixtures for gameweek ${gameweek}:`, error);
       return [];
@@ -356,21 +391,23 @@ class WeeklyEmailDataService {
       const fixtures = await this.fixtureService.getFixturesByGameweek(gameweek);
 
       if (fixtures && fixtures.length > 0) {
-        // Find the earliest kickoff and latest kickoff
-        let earliestDate = new Date(fixtures[0].kickoff);
+        // Find the latest kickoff
         let latestDate = new Date(fixtures[0].kickoff);
 
         for (const fixture of fixtures) {
           if (fixture.kickoff) {
             const kickoffDate = new Date(fixture.kickoff);
-            if (kickoffDate < earliestDate) earliestDate = kickoffDate;
             if (kickoffDate > latestDate) latestDate = kickoffDate;
           }
         }
 
-        const startStr = earliestDate.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
+        // Calculate weekly range spanning 7 days ending on the latest kickoff
+        const weekStartDate = new Date(latestDate);
+        weekStartDate.setDate(latestDate.getDate() - 6);
+        
+        const startStr = weekStartDate.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
         const endStr = latestDate.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
-        return `${startStr}-${endStr}, ${earliestDate.getFullYear()}`;
+        return `${startStr}-${endStr}, ${latestDate.getFullYear()}`;
       }
 
       // Fallback if no fixtures are found
@@ -444,6 +481,76 @@ class WeeklyEmailDataService {
       const gameweek = await this.getCurrentGameweek();
       const season = await this.getCurrentSeason();
 
+      const GameweekService = require("./GameweekService");
+      const gameweekService = new GameweekService(this.db);
+      const isComplete = await gameweekService.isGameweekComplete(gameweek, season);
+
+      const safeSeason = season.replace(/\//g, "-");
+      const rankingsDoc = await this.db.collection("gameweekRankings").doc(`${gameweek}_${safeSeason}`).get();
+      const rankingsExist = rankingsDoc.exists && rankingsDoc.data().rankings && rankingsDoc.data().rankings.length > 0;
+
+      if (!isComplete) {
+        console.log(`[EMAIL] Postponing weekly summary: matches are not yet completed.`);
+        
+        // Calculate dynamic schedule time: day after the last kickoff
+        const fixtures = await this.fixtureService.getFixturesByGameweek(gameweek);
+        const validFixtures = fixtures.filter(f => f.kickoff && !isNaN(new Date(f.kickoff).getTime()));
+        
+        let nextRun = new Date();
+        nextRun.setDate(nextRun.getDate() + 1);
+        nextRun.setHours(9, 0, 0, 0);
+
+        if (validFixtures.length > 0) {
+          let latestKickoff = new Date(validFixtures[0].kickoff);
+          for (const fixture of validFixtures) {
+            const kickoffDate = new Date(fixture.kickoff);
+            if (kickoffDate > latestKickoff) {
+              latestKickoff = kickoffDate;
+            }
+          }
+          
+          const dayAfter = new Date(latestKickoff);
+          dayAfter.setDate(dayAfter.getDate() + 1);
+          dayAfter.setHours(9, 0, 0, 0);
+          
+          if (dayAfter > new Date()) {
+            nextRun = dayAfter;
+          }
+        }
+
+        await this.db.collection("cronJobs").doc("send-weekly-summary").set({
+          manualNextExecutionTime: admin.firestore.Timestamp.fromDate(nextRun),
+          lastTriggerSource: "auto_reschedule_waiting_for_completion",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        
+        console.log(`[EMAIL] Rescheduled weekly summary execution for ${nextRun.toISOString()}`);
+        return { 
+          success: false, 
+          message: `Gameweek matches are not completed. Rescheduled for ${nextRun.toISOString()}` 
+        };
+      }
+
+      if (!rankingsExist) {
+        console.log(`[EMAIL] Postponing weekly summary: rankings are not yet calculated.`);
+        
+        const nextRun = new Date();
+        nextRun.setDate(nextRun.getDate() + 1);
+        nextRun.setHours(9, 0, 0, 0);
+
+        await this.db.collection("cronJobs").doc("send-weekly-summary").set({
+          manualNextExecutionTime: admin.firestore.Timestamp.fromDate(nextRun),
+          lastTriggerSource: "auto_reschedule_waiting_for_rankings",
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        
+        console.log(`[EMAIL] Rescheduled weekly summary execution for ${nextRun.toISOString()} (waiting for rankings)`);
+        return { 
+          success: false, 
+          message: `Rankings are not calculated. Rescheduled for ${nextRun.toISOString()}` 
+        };
+      }
+
       // Get all users who have an email
       const usersSnapshot = await this.db.collection('users')
         .where('email', '!=', null)
@@ -469,8 +576,6 @@ class WeeklyEmailDataService {
         const userId = userDoc.id;
         const userData = userDoc.data();
         
-        // Check if user has opted out of weekly summaries
-        // Default is true if emailNotifications.weeklySummary is not explicitly false
         const optedOut = userData.emailNotifications && userData.emailNotifications.weeklySummary === false;
         if (optedOut) {
           continue;

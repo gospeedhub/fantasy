@@ -136,23 +136,60 @@ class WeeklyEmailTemplateService {
       color: #2f855a;
     }
 
-    /* Matches Table */
+    /* Matches Table - New Premier League Style */
     .matches-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 10px 0;
+      margin: 0;
       font-size: 14px;
     }
 
-    .matches-table th, .matches-table td {
-      border: 1px solid #e2e8f0;
-      padding: 8px 10px;
+    .day-header {
+      text-align: center;
+      color: #000000;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 15px 0 10px 0;
     }
 
-    .matches-table th {
-      background: #ebf8ff;
-      color: #2b6cb0;
-      font-weight: 600;
+    .matches-table td {
+      padding: 10px 5px;
+      vertical-align: middle;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .matches-table .team-home {
+      text-align: right;
+      color: #000000;
+      font-weight: 400;
+      width: 35%;
+    }
+
+    .matches-table .team-away {
+      text-align: left;
+      color: #000000;
+      font-weight: 400;
+      width: 35%;
+    }
+
+    .matches-table .match-time {
+      text-align: center;
+      color: #000000;
+      font-weight: 500;
+      width: 10%;
+    }
+
+    .matches-table .badge-cell {
+      text-align: center;
+      width: 10%;
+    }
+
+    .matches-table .team-badge {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      vertical-align: middle;
     }
 
     .footer {
@@ -197,8 +234,8 @@ class WeeklyEmailTemplateService {
     <div class="email-header">
       <h1 class="logo">GoSpeed Hub</h1>
       <div class="week-info">
-        <strong>Gameweek ${emailData.gameweek} Summary</strong><br>
-        ${emailData.gameweekDates} • Premier League
+        <strong>Gameweek ${emailData.gameweek} Summary</strong>
+        <!-- <br>${emailData.gameweekDates} • Premier League -->
       </div>
     </div>
 
@@ -227,13 +264,25 @@ class WeeklyEmailTemplateService {
       </table>
 
       <!-- Upcoming Matches -->
-      <h3 class="section-title">Next Gameweek Preview</h3>
-      <table class="matches-table">
-        <tr><th>Fixture</th><th>Time</th></tr>
-        ${emailData.fixtures.map((fixture) => `
-          <tr><td>${fixture.homeTeam} vs ${fixture.awayTeam}</td><td>${fixture.kickoff}</td></tr>
-        `).join("")}
-      </table>
+      <h3 class="section-title" style="text-align:center; color:#000000; font-size: 24px; border-bottom:none; margin-bottom:0; padding-bottom: 0;">Next Gameweek Matches</h3>
+      ${emailData.fixtures.map((group) => `
+        <div class="day-header">${group.day}</div>
+        <table class="matches-table">
+          ${group.matches.map((match) => `
+            <tr>
+              <td class="team-home">${match.homeTeam}</td>
+              <td class="badge-cell">
+                ${match.homeTeamLogo ? `<img src="${match.homeTeamLogo}" alt="${match.homeTeam}" class="team-badge">` : ''}
+              </td>
+              <td class="match-time">${match.kickoffTime}</td>
+              <td class="badge-cell">
+                ${match.awayTeamLogo ? `<img src="${match.awayTeamLogo}" alt="${match.awayTeam}" class="team-badge">` : ''}
+              </td>
+              <td class="team-away">${match.awayTeam}</td>
+            </tr>
+          `).join("")}
+        </table>
+      `).join("")}
     </div>
 
     <!-- Footer -->
