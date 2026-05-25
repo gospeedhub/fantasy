@@ -127,6 +127,7 @@ android/.gradle/
 android/app/debug/
 android/app/profile/
 android/app/release/
+android/signing_report.txt
 
 # iOS specific
 ios/Pods/
