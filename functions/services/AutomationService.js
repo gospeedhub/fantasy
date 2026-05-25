@@ -46,10 +46,10 @@ class AutomationService {
 
     // Feature flags for selective disabling - now controlled by environment variables
     this.featureFlags = {
-      caching: this.getEnvBoolean("ENABLE_CACHING", true),
+      caching: this.getEnvBoolean("ENABLE_CACHING", false),
       processingQueues: this.getEnvBoolean("ENABLE_PROCESSING_QUEUES", true),
-      dataHealthMonitoring: this.getEnvBoolean("ENABLE_DATA_HEALTH_MONITORING", true),
-      cacheCleanup: this.getEnvBoolean("ENABLE_CACHE_CLEANUP", true),
+      dataHealthMonitoring: this.getEnvBoolean("ENABLE_DATA_HEALTH_MONITORING", false),
+      cacheCleanup: this.getEnvBoolean("ENABLE_CACHE_CLEANUP", false),
       // DISABLED BY DEFAULT: Startup validation causes recalculation/reranking on every server start
       // Set ENABLE_STARTUP_VALIDATION=true if you want it enabled (not recommended)
       startupValidation: this.getEnvBoolean("ENABLE_STARTUP_VALIDATION", false),
@@ -59,7 +59,7 @@ class AutomationService {
     };
 
     // Master switch for all intelligent features
-    this.intelligentModeEnabled = this.getEnvBoolean("ENABLE_INTELLIGENT_FEATURES", true);
+    this.intelligentModeEnabled = this.getEnvBoolean("ENABLE_INTELLIGENT_FEATURES", false);
   }
 
   // Lazy loading getters for sub-services
@@ -1384,9 +1384,9 @@ class AutomationService {
         ENABLE_INTELLIGENT_FEATURES: process.env.ENABLE_INTELLIGENT_FEATURES || "not set (default: false)",
         ENABLE_CACHING: process.env.ENABLE_CACHING || "not set (default: false)",
         ENABLE_PROCESSING_QUEUES: process.env.ENABLE_PROCESSING_QUEUES || "not set (default: true)",
-        ENABLE_DATA_HEALTH_MONITORING: process.env.ENABLE_DATA_HEALTH_MONITORING || "not set (default: true)",
-        ENABLE_CACHE_CLEANUP: process.env.ENABLE_CACHE_CLEANUP || "not set (default: true)",
-        ENABLE_STARTUP_VALIDATION: process.env.ENABLE_STARTUP_VALIDATION || "not set (default: true)",
+        ENABLE_DATA_HEALTH_MONITORING: process.env.ENABLE_DATA_HEALTH_MONITORING || "not set (default: false)",
+        ENABLE_CACHE_CLEANUP: process.env.ENABLE_CACHE_CLEANUP || "not set (default: false)",
+        ENABLE_STARTUP_VALIDATION: process.env.ENABLE_STARTUP_VALIDATION || "not set (default: false)",
         ENABLE_BATCH_PROCESSING: process.env.ENABLE_BATCH_PROCESSING || "not set (default: true)",
       },
     };
