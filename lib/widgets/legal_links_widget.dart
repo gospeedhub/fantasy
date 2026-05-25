@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'social_links_widget.dart';
 
@@ -8,10 +10,10 @@ class LegalLinksWidget extends StatelessWidget {
   final bool isWebFooter;
 
   const LegalLinksWidget({
-    Key? key,
+    super.key,
     this.isAuthScreen = false,
     this.isWebFooter = false,
-  }) : super(key: key);
+  });
 
   static const String privacyPolicyUrl = "https://gospeedhub.com/privacy/";
   static const String termsOfServiceUrl =
@@ -28,6 +30,42 @@ class LegalLinksWidget extends StatelessWidget {
     }
   }
 
+  Widget _buildLegalLink({
+    required String label,
+    required String url,
+    required TextStyle style,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 8),
+    bool useTextButton = true,
+  }) {
+    Widget buildAction(FollowLink? onTap) {
+      if (!useTextButton) {
+        return InkWell(
+          onTap: onTap,
+          child: Text(label, style: style),
+        );
+      }
+
+      return TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          padding: padding,
+          minimumSize: Size.zero,
+        ),
+        child: Text(label, style: style),
+      );
+    }
+
+    if (kIsWeb) {
+      return Link(
+        uri: Uri.parse(url),
+        target: LinkTarget.blank,
+        builder: (context, followLink) => buildAction(followLink),
+      );
+    }
+
+    return buildAction(() => _launchUrl(url));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isAuthScreen) {
@@ -42,32 +80,30 @@ class LegalLinksWidget extends StatelessWidget {
               style: TextStyle(color: Colors.grey[600], fontSize: 13),
               textAlign: TextAlign.center,
             ),
-            InkWell(
-              onTap: () => _launchUrl(privacyPolicyUrl),
-              child: const Text(
-                "Privacy Policy",
-                style: TextStyle(
-                  color: Color(0xFF1E3A8A), // App Primary Blue
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
-                ),
+            _buildLegalLink(
+              label: "Privacy Policy",
+              url: privacyPolicyUrl,
+              useTextButton: false,
+              style: const TextStyle(
+                color: Color(0xFF1E3A8A), // App Primary Blue
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                decoration: TextDecoration.underline,
               ),
             ),
             Text(
               " and ",
               style: TextStyle(color: Colors.grey[600], fontSize: 13),
             ),
-            InkWell(
-              onTap: () => _launchUrl(termsOfServiceUrl),
-              child: const Text(
-                "Terms of Service",
-                style: TextStyle(
-                  color: Color(0xFF1E3A8A),
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
-                ),
+            _buildLegalLink(
+              label: "Terms of Service",
+              url: termsOfServiceUrl,
+              useTextButton: false,
+              style: const TextStyle(
+                color: Color(0xFF1E3A8A),
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                decoration: TextDecoration.underline,
               ),
             ),
             Text(".", style: TextStyle(color: Colors.grey[600], fontSize: 13)),
@@ -110,7 +146,7 @@ class LegalLinksWidget extends StatelessWidget {
                       style: TextStyle(
                         color: Theme.of(
                           context,
-                        ).colorScheme.onSurfaceVariant.withOpacity(0.7),
+                        ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -119,21 +155,15 @@ class LegalLinksWidget extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        TextButton(
-                          onPressed: () => _launchUrl(privacyPolicyUrl),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: Size.zero,
-                          ),
-                          child: Text(
-                            "Privacy Policy",
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                              decoration: TextDecoration.underline,
-                            ),
+                        _buildLegalLink(
+                          label: "Privacy Policy",
+                          url: privacyPolicyUrl,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                            decoration: TextDecoration.underline,
                           ),
                         ),
                         Text(
@@ -145,21 +175,15 @@ class LegalLinksWidget extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
-                        TextButton(
-                          onPressed: () => _launchUrl(termsOfServiceUrl),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: Size.zero,
-                          ),
-                          child: Text(
-                            "Terms of Service",
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                              decoration: TextDecoration.underline,
-                            ),
+                        _buildLegalLink(
+                          label: "Terms of Service",
+                          url: termsOfServiceUrl,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                            decoration: TextDecoration.underline,
                           ),
                         ),
                       ],
@@ -180,20 +204,14 @@ class LegalLinksWidget extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          TextButton(
-            onPressed: () => _launchUrl(privacyPolicyUrl),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-            ),
-            child: Text(
-              "Privacy Policy",
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
-              ),
+          _buildLegalLink(
+            label: "Privacy Policy",
+            url: privacyPolicyUrl,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
             ),
           ),
           Text(
@@ -203,20 +221,14 @@ class LegalLinksWidget extends StatelessWidget {
               fontSize: 14,
             ),
           ),
-          TextButton(
-            onPressed: () => _launchUrl(termsOfServiceUrl),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-            ),
-            child: Text(
-              "Terms of Service",
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                decoration: TextDecoration.underline,
-              ),
+          _buildLegalLink(
+            label: "Terms of Service",
+            url: termsOfServiceUrl,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
             ),
           ),
         ],

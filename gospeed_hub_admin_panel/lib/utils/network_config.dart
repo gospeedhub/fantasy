@@ -2,10 +2,16 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
+/// Selects the Functions backend URL for the admin panel.
+///
+/// Admin builds use `--dart-define` values instead of bundling `.env` as an
+/// asset. Local emulator URLs should include the Firebase project and exported
+/// function path, for example:
+/// `http://127.0.0.1:5001/gospeed-hub/us-central1/api`.
 class NetworkConfig {
-  // Helper to safely get env variable
+  // Reads one of the compile-time values supported by the admin panel.
   static String? _getEnv(String key) {
-    // Rely on compile-time overrides via --dart-define
+    // Rely on compile-time overrides via --dart-define.
     if (key == 'USE_HOSTED_SERVER') {
       return const bool.fromEnvironment(
             'USE_HOSTED_SERVER',
@@ -33,40 +39,40 @@ class NetworkConfig {
     return null;
   }
 
-  // Development configuration - loaded from .env file
+  // Local URL used by web and desktop when hosted mode is disabled.
   static String get _devLocalhost =>
       _getEnv('LOCALHOST_URL') ?? 'http://localhost:5001';
 
+  // Local network URL used by mobile devices when hosted mode is disabled.
   static String get _devLocalIP =>
       _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5001';
 
-  // Production backend URL for web platform
+  // Deployed Functions API used when no hosted override is supplied.
   static const String _productionBackendUrl =
       'https://us-central1-gospeed-hub.cloudfunctions.net/api';
 
-  // Hosted backend URL - loaded from .env file (fallback)
+  // Hosted backend URL, usually production but overrideable for staging.
   static String get _hostedURL =>
       const String.fromEnvironment('BACKEND_URL', defaultValue: '') != ''
       ? const String.fromEnvironment('BACKEND_URL')
       : _getEnv('BACKEND_URL') ?? _productionBackendUrl;
 
-  // Server preference - loaded from .env file (default to local)
+  // Admin defaults to local mode unless USE_HOSTED_SERVER is set.
   static String get _serverPreference =>
       const bool.fromEnvironment('USE_HOSTED_SERVER')
       ? 'true'
       : _getEnv('USE_HOSTED_SERVER') ?? 'false';
 
-  // Get the backend URL based on server preference
+  // Resolves the base backend URL for the current platform and server mode.
   static String get backendUrl {
-    // Check if user wants to use hosted server (for mobile/desktop)
+    // Hosted mode is explicit and applies to every platform.
     if (_serverPreference.toLowerCase() == 'true') {
       print('[NETWORK] NetworkConfig: Using hosted server: $_hostedURL');
       return _hostedURL;
     }
-    // For web platform, respect configuration
+    // Web uses the configured local Functions URL when hosted mode is off.
     if (kIsWeb) {
-      // If we are here, _serverPreference was not 'true' (handled above)
-      // So checking if it is explicitly 'false' allows us to use local
+      // A false value means "use the local Functions API".
       if (_serverPreference.toLowerCase() == 'false') {
         print(
           '[NETWORK] NetworkConfig: Using localhost for web: $_devLocalhost',
@@ -79,14 +85,14 @@ class NetworkConfig {
       );
       return _productionBackendUrl;
     }
-    // Default to local server based on platform
+    // Native platforms use a local network address on mobile and localhost on desktop.
     if (Platform.isAndroid || Platform.isIOS) {
-      // For mobile, use local IP address
+      // Mobile devices cannot reach the developer machine through localhost.
       print('[NETWORK] NetworkConfig: Using local IP for mobile: $_devLocalIP');
       print('[NETWORK] NetworkConfig: _devLocalIP value: "$_devLocalIP"');
       return _devLocalIP;
     } else {
-      // For desktop, use localhost
+      // Desktop runs on the same machine as the emulator.
       print(
         '[NETWORK] NetworkConfig: Using localhost for desktop: $_devLocalhost',
       );
@@ -95,22 +101,22 @@ class NetworkConfig {
     }
   }
 
-  // Get backend URL with environment override
+  // Returns an explicit override when provided; otherwise uses the resolved backend URL.
   static String getBackendUrl({String? override}) {
     if (override != null) return override;
     return backendUrl;
   }
 
-  // Check if we're in development mode - always true
+  // Existing admin callers treat this as a local-development hint.
   static bool get isDevelopment => true;
 
-  // Get CORS-friendly origin for development
+  // Used by local tooling that needs an origin value.
   static String get corsOrigin {
-    // Always allow all origins in development mode
+    // Admin local tooling expects a permissive origin value.
     return '*';
   }
 
-  // Helper method to check which server is being used
+  // Human-readable server mode for diagnostics and settings screens.
   static String get currentServerType {
     if (_serverPreference.toLowerCase() == 'true') {
       return 'hosted';
@@ -118,20 +124,20 @@ class NetworkConfig {
     return 'local';
   }
 
-  // Helper method to get current server URL
+  // Current resolved API base URL.
   static String get currentServerUrl {
     return backendUrl;
   }
 
-  // Helper methods to get individual URLs
+  // Individual configured URLs for UI display or manual diagnostics.
   static String get localhostUrl => _devLocalhost;
   static String get localIpUrl => _devLocalIP;
   static String get hostedUrl => _hostedURL;
 
-  // Get base URL for image endpoints
+  // Base URL used for image endpoints served by the backend.
   static String get imageBaseUrl => backendUrl;
 
-  // Get API endpoint for mock images
+  // Mock image endpoint used by data-management screens.
   static String get mockImagesApiUrl {
     final baseUrl = backendUrl;
     final url = '$baseUrl/api/mock/images';
@@ -143,6 +149,6 @@ class NetworkConfig {
     return url;
   }
 
-  // Get static files endpoint
+  // Static asset endpoint exposed by the backend.
   static String get staticFilesUrl => '$backendUrl/static';
 }

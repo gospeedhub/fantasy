@@ -1,5 +1,9 @@
-/// Centralized Firestore collection names for better maintainability
-/// This ensures consistency across the entire application and makes it easy to update collection names
+/// Firestore collection names used by the user-facing Flutter app.
+///
+/// Keep collection names here before using them in services or controllers.
+/// Collections with computed rankings, points, awards, or automation state are
+/// usually written by the Functions backend even when the Flutter app reads
+/// them directly.
 class FirestoreCollections {
   // User-related collections
   static const String users = 'users';
@@ -11,7 +15,7 @@ class FirestoreCollections {
   static const String pointsTransactions = 'pointsTransactions';
   static const String teamScores = 'teamScores';
 
-  // NEW: Unified points system collections
+  // Unified points system collections
   static const String userPoints = 'userPoints';
   static const String userPointsTransactions = 'userPointsTransactions';
   static const String gameweekRankings = 'gameweekRankings';
@@ -52,16 +56,15 @@ class FirestoreCollections {
   static const String systemConfig = 'systemConfig';
   static const String cronJobLogs = 'cronJobLogs';
   static const String serverMetrics = 'serverMetrics';
-  static const String appUsageLogs =
-      'appUsageLogs'; // Legacy - not used, see usageLogs below
-  static const String usageLogs =
-      'usageLogs'; // Application usage logs collection
+  // Kept for older records; new app usage records use [usageLogs].
+  static const String appUsageLogs = 'appUsageLogs';
+  static const String usageLogs = 'usageLogs';
   static const String adminInvites = 'adminInvites';
 
   // Video collections
   static const String tutorialVideos = 'tutorialVideos';
   static const String adVideos = 'adVideos';
 
-  // Private constructor to prevent instantiation
+  // This class is a namespace for constants.
   FirestoreCollections._();
 }

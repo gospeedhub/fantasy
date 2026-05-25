@@ -33,8 +33,8 @@ class AppConfig {
   // Social media and marketing URLs
   static const String websiteUrl = 'https://gospeedhub.com';
   static const String blogUrl = 'https://gospeedhub.com/blogs';
-  static const String privacyPolicyUrl = 'https://gospeedhub.com/legal/privacy';
-  static const String termsOfServiceUrl = 'https://gospeedhub.com/legal/terms';
+  static const String privacyPolicyUrl = 'https://gospeedhub.com/privacy/';
+  static const String termsOfServiceUrl = 'https://gospeedhub.com/terms-of-service/';
   static const String supportUrl = 'https://gospeedhub.com/support/contact';
 
   // Social Media Profile Links (Editable for admin/backend future update)

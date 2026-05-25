@@ -2,13 +2,25 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+/// Selects the Functions backend URL for the user app.
+///
+/// URL sources are checked in this order:
+/// 1. `--dart-define` values, which are required for Flutter web builds.
+/// 2. `.env` values loaded at runtime, which are useful on mobile/desktop.
+/// 3. The hosted Functions URL.
+///
+/// The returned URL is the base of the exported `api` function. Local emulator
+/// values should include the Firebase project and function path, for example:
+/// `http://127.0.0.1:5001/gospeed-hub/us-central1/api`.
 class NetworkConfig {
-  // Global flag set during app initialization (or via dart-define for immediate availability)
+  // Set during app startup, or passed at build time, when a physical device
+  // reaches localhost through a bridge such as adb reverse.
   static bool isPhysicalDevice = const bool.fromEnvironment('IS_PHYSICAL_BRIDGE', defaultValue: false);
 
-  // Helper to safely get env variable
+  // Reads one of the known environment keys without throwing when dotenv is
+  // unavailable. Flutter web can only use compile-time environment values.
   static String? _getEnv(String key) {
-    // 1. Try Build-time Environment variables First (Crucial for Web)
+    // 1. Try build-time environment variables first.
     // String.fromEnvironment requires a constant string literal.
     // We explicitly check the known keys used in the app:
     String fromEnv = '';
@@ -26,7 +38,7 @@ class NetworkConfig {
     // Note: String.fromEnvironment returns an empty string if missing
     if (fromEnv.isNotEmpty) return fromEnv;
 
-    // 2. Try DotEnv Runtime variables Second (Used by Mobile/Desktop)
+    // 2. Try dotenv runtime variables second.
     try {
       if (!dotenv.isInitialized) return null;
       return dotenv.env[key];
@@ -35,32 +47,33 @@ class NetworkConfig {
     }
   }
 
-  // Development configuration - loaded from .env file
+  // Local URL used by web and desktop when hosted mode is disabled.
   static String get _devLocalhost =>
       _getEnv('LOCALHOST_URL') ?? 'http://localhost:5005';
 
+  // Local network URL used by mobile devices/emulators when hosted mode is disabled.
   static String get _devLocalIP =>
       _getEnv('LOCAL_IP_URL') ?? 'http://192.168.1.108:5005';
 
-  // Production backend URL for web platform
+  // Deployed Functions API used when no override is supplied.
   static const String _productionBackendUrl =
       'https://us-central1-gospeed-hub.cloudfunctions.net/api';
 
-  // Hosted backend URL - loaded from .env file (fallback)
+  // Hosted backend URL, usually production but overrideable for staging.
   static String get _hostedURL {
     const fromEnv = String.fromEnvironment('BACKEND_URL');
     if (fromEnv.isNotEmpty) return fromEnv;
     return _getEnv('BACKEND_URL') ?? _productionBackendUrl;
   }
 
-  // Server preference - loaded from .env file (default to local)
+  // Defaults to hosted mode so user builds do not accidentally point at a local machine.
   static String get _serverPreference {
     const fromEnv = String.fromEnvironment('USE_HOSTED_SERVER');
     if (fromEnv.isNotEmpty) return fromEnv;
     return _getEnv('USE_HOSTED_SERVER') ?? 'true';
   }
 
-  // Get the backend URL based on server preference
+  // Resolves the base backend URL for the current platform and server mode.
   static String get backendUrl {
     // Check if user wants to use hosted server (primary switch)
     if (_serverPreference.toLowerCase() == 'true') {
@@ -69,7 +82,7 @@ class NetworkConfig {
     }
 
     // -------------------------
-    // Web platform
+    // Web platform.
     // -------------------------
     if (kIsWeb) {
       debugPrint(
@@ -79,7 +92,7 @@ class NetworkConfig {
     }
 
     // -------------------------
-    // Mobile platforms
+    // Mobile platforms.
     // -------------------------
     if (Platform.isAndroid || Platform.isIOS) {
       if (isPhysicalDevice) {
@@ -95,7 +108,7 @@ class NetworkConfig {
     }
 
     // -------------------------
-    // Desktop platforms
+    // Desktop platforms.
     // -------------------------
     debugPrint(
       '[NETWORK] NetworkConfig: Using localhost for desktop: $_devLocalhost',
@@ -103,7 +116,7 @@ class NetworkConfig {
     return _devLocalhost;
   }
 
-  // Get backend URL with environment override
+  // Returns an explicit override when provided; otherwise uses the resolved backend URL.
   static String getBackendUrl({String? override}) {
     if (override != null && override.isNotEmpty) {
       return sanitizeUrl(override);
@@ -111,16 +124,14 @@ class NetworkConfig {
     return backendUrl;
   }
 
-  // =========================
-  // Sanitize URLs (replace localhost/local IP as needed)
-  // =========================
+  // Converts URLs embedded in backend data so they remain reachable on the
+  // current platform and server mode.
   static String sanitizeUrl(String url) {
     if (url.isEmpty || !url.startsWith('http')) return url;
 
     final bool useHosted = _serverPreference.toLowerCase() == 'true';
 
-    // If we are using hosted server, then any local URL (from backend data)
-    // should be redirected to the hosted domain
+    // Hosted mode should not leak local origins into image or static URLs.
     if (useHosted) {
       if (url.contains('localhost') || url.contains('127.0.0.1')) {
         // We replace the local origin with the hosted backend URL
@@ -129,7 +140,7 @@ class NetworkConfig {
           final originalUri = Uri.parse(url);
           final hostedUri = Uri.parse(_hostedURL);
 
-          // Use hostedUri as base and only copy path and query from original
+          // Preserve path/query while replacing the origin with the hosted API.
           final sanitized = hostedUri
               .replace(
                 path: originalUri.path,
@@ -144,7 +155,7 @@ class NetworkConfig {
           );
           return sanitized;
         } catch (e) {
-          // Fallback if parsing fails - string replacement without port
+          // Fallback when the URL is malformed but still contains a local origin.
           final backendDomain = _hostedURL
               .replaceFirst('http://', '')
               .replaceFirst('https://', '')
@@ -160,12 +171,12 @@ class NetworkConfig {
     }
 
     // -------------------------
-    // LOCAL MODE LOGIC
+    // Local mode.
     // -------------------------
     if (kIsWeb) return url;
 
-    // For mobile emulators in LOCAL mode, localhost needs to be replaced with 10.0.2.2
-    // If it's a PHYSICAL device, we assume adb reverse is used, so we keep localhost
+    // Android emulators reach the host machine through 10.0.2.2. Physical
+    // devices keep localhost only when a bridge is active.
     if (Platform.isAndroid || Platform.isIOS) {
       if (!isPhysicalDevice) {
         if (url.contains('localhost')) {
@@ -191,33 +202,33 @@ class NetworkConfig {
     return url;
   }
 
-  // Firebase Emulator configuration
+  // Firebase emulator ports used by app initialization when emulators are enabled.
   static const String emulatorHost = 'localhost';
   static const int authEmulatorPort = 9099;
   static const int firestoreEmulatorPort = 8080;
   static const int functionsEmulatorPort = 5001;
   static const int storageEmulatorPort = 9199;
 
-  // Check if we're in development mode
+  // Hosted mode is treated as non-development.
   static bool get isDevelopment => _serverPreference.toLowerCase() != 'true';
 
-  // Get CORS-friendly origin for development
+  // Used by local tooling that needs an origin value.
   static String get corsOrigin {
     return '*';
   }
 
-  // Helper method to check which server is being used
+  // Human-readable server mode for diagnostics and settings screens.
   static String get currentServerType => isDevelopment ? 'local' : 'hosted';
 
-  // Helper method to get current server URL
+  // Current resolved API base URL.
   static String get currentServerUrl => backendUrl;
 
-  // Helper methods to get individual URLs
+  // Individual configured URLs for UI display or manual diagnostics.
   static String get localhostUrl => _devLocalhost;
   static String get localIpUrl => _devLocalIP;
   static String get hostedUrl => _hostedURL;
 
-  // Get base URL for image endpoints
+  // Base URL used for image endpoints served by the backend.
   static String get imageBaseUrl => backendUrl;
 
   // Get API endpoint for mock images

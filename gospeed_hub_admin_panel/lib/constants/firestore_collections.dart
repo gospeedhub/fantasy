@@ -1,5 +1,9 @@
-/// Firestore collection names for Admin Panel
-/// Includes collections used by admin functionality
+/// Firestore collection names used by the admin panel.
+///
+/// Admin screens read several backend-owned collections directly for speed and
+/// real-time updates. Permission-sensitive writes should still go through the
+/// Functions backend unless a service explicitly documents why a direct
+/// Firestore write is acceptable.
 class FirestoreCollections {
   // Admin collections
   static const String adminUsers = 'adminUsers';
@@ -34,16 +38,16 @@ class FirestoreCollections {
   static const String systemConfig = 'systemConfig';
   static const String cronJobLogs = 'cronJobLogs';
   static const String serverMetrics = 'serverMetrics';
-  static const String usageLogs =
-      'usageLogs'; // Application usage logs collection
-  static const String appUsageLogs =
-      'appUsageLogs'; // Legacy - for backward compatibility
+  static const String usageLogs = 'usageLogs';
+
+  // Kept for older records; new app usage records use [usageLogs].
+  static const String appUsageLogs = 'appUsageLogs';
   static const String apiUsage = 'apiUsage';
 
   // Video collections
   static const String tutorialVideos = 'tutorialVideos';
   static const String adVideos = 'adVideos';
 
-  // Private constructor to prevent instantiation
+  // This class is a namespace for constants.
   FirestoreCollections._();
 }
