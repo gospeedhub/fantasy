@@ -259,6 +259,111 @@ For support, email gospeedhub@gmail.com or join our Discord community.
 - Flutter team for the amazing framework
 - Premier League data providers for real-time statistics
 
+## Repository Scope
+
+This repository contains more than the user-facing Flutter app described above. The current codebase is organized as a multi-part Fantasy League platform:
+
+- `lib/`: the main Flutter user app for fantasy teams, predictions, leaderboards, referrals, notifications, profiles, points analysis, legal/support pages, and Premier League data views.
+- `functions/`: the active Firebase Functions backend. It contains the Node.js/Express API, Firebase callable functions, scheduled jobs, Pub/Sub workers, Firestore triggers, API-Football integration, scoring automation, cron scheduling, admin routes, points services, prediction services, mock EPL data, tests, maintenance scripts, migrations, and backfills.
+- `gospeed_hub_admin_panel/`: a separate Flutter admin console for managing users, awards, leaderboards, active season data, API-Football usage, cron jobs, analytics, server metrics, usage logs, videos, predictions, knockout brackets, and admin profiles.
+- `docs/` and `functions/README.md`: human-facing guides, integration notes, API documentation, architecture notes, automation guides, backend setup, and troubleshooting material.
+
+## Platform Components
+
+### Main Flutter App
+
+The main app is the user product. It uses GetX, Firebase Auth, Firestore, Firebase Storage, Firebase Messaging, analytics/crash reporting, and backend/API services to power team building, scoring, predictions, referrals, rankings, awards, onboarding, support, and account flows.
+
+Important directories:
+
+- `lib/controllers/`: GetX controllers for feature state.
+- `lib/services/`: Firebase, backend API, scoring, prediction, referral, notification, presence, deep-link, and data services.
+- `lib/screens/`: user-facing screens grouped by feature.
+- `lib/models/`: app data models for users, teams, predictions, points, leagues, awards, standings, and referrals.
+- `lib/routes/`: app routing and auth/onboarding guards.
+
+### Firebase Functions Backend
+
+The backend lives in `functions/`. It is a Firebase Functions project with an Express API, Firebase Admin integration, callable functions, scheduled functions, Pub/Sub workers, and Firestore triggers. It exposes user and admin APIs, serves static/mock EPL assets, runs football data syncs, manages scoring and prediction automation, tracks API-Football usage, and registers/runs cron-based jobs.
+
+Common backend route groups include:
+
+- `/api/auth`
+- `/api/referral`
+- `/api/api-football`
+- `/api/predictions`
+- `/api/scoring`
+- `/api/weekly`
+- `/api/user-points`
+- `/api/team-scores`
+- `/api/admin/predictions`
+- `/api/admin/analytics`
+- `/api/admin/awards`
+- `/api/admin/logs`
+- `/api/admin/server`
+- `/api/admin/cron-jobs`
+- `/api/admin/api-football`
+- `/api/admin/users`
+- `/api/admin/winners`
+- `/api/admin/user-points`
+
+Backend setup is documented further in `functions/README.md`.
+
+### Admin Panel
+
+The admin panel is a separate Flutter project in `gospeed_hub_admin_panel/`. It is not a starter app; it is the operational console for GoSpeed Hub administrators. It uses Firebase Auth for admin sessions, Firestore for selected direct admin operations, and authenticated backend calls for privileged workflows.
+
+See `gospeed_hub_admin_panel/README.md` for its feature scope, architecture, backend dependencies, configuration, access model, and local run commands.
+
+## Local Development Map
+
+Run the main Flutter app:
+
+```bash
+flutter pub get
+flutter run
+```
+
+Run the backend:
+
+```bash
+cd functions
+npm install
+npm run serve
+```
+
+Run the admin panel:
+
+```bash
+cd gospeed_hub_admin_panel
+flutter pub get
+flutter run -d chrome \
+  --dart-define=ENVIRONMENT=local \
+  --dart-define=USE_HOSTED_SERVER=false \
+  --dart-define=LOCALHOST_URL=http://127.0.0.1:5001/gospeed-hub/us-central1/api
+```
+
+Run checks:
+
+```bash
+flutter analyze
+flutter test
+cd functions && npm test
+cd ../gospeed_hub_admin_panel && flutter analyze && flutter test
+```
+
+## Configuration Notes
+
+- The main app and admin panel both rely on `lib/firebase_options.dart` files generated for the intended Firebase project.
+- The backend requires Firebase Admin credentials or a Firebase runtime environment. For local development, configure `functions/.env` from `functions/env.example` and use the Firebase Functions emulator or secure local application default credentials.
+- The admin panel intentionally uses Flutter `--dart-define` values for backend URL selection instead of bundling `.env` as an app asset.
+- Keep Firebase service account files, production API keys, and local `.env` values out of source control.
+
+## Documentation Map
+
+- `functions/README.md`: active backend setup, route groups, Firebase Functions exports, scripts, deployment, and configuration notes.
+- `gospeed_hub_admin_panel/README.md`: admin panel scope and runbook.
+
 ---
 
 **Built with ❤️ using Flutter and Firebase**

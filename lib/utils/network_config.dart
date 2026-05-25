@@ -124,7 +124,7 @@ class NetworkConfig {
     if (useHosted) {
       if (url.contains('localhost') || url.contains('127.0.0.1')) {
         // We replace the local origin with the hosted backend URL
-        // Example: http://localhost:5005/api/mock -> https://fantasy.gilgaltech.com/api/mock
+       
         try {
           final originalUri = Uri.parse(url);
           final hostedUri = Uri.parse(_hostedURL);
