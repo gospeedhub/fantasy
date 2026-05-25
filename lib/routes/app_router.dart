@@ -90,7 +90,7 @@ class AppRoutes {
   static const leagueTable = '/league-table';
   static const leaderboards = '/leaderboards';
   static const allWeeksRankings = '/all-weeks-rankings';
-  static const fifaBracket = '/fifa-bracket';
+  static const fifaBracket = '/tournament-bracket';
 
   static const teamPerformance = '/team-performance';
   static const pointsAnalysis = '/points-analysis';

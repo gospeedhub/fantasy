@@ -18,7 +18,7 @@ class FCMService {
    * @param {object} data - Additional data payload
    * @param {string} imageUrl - Optional image URL
    */
-  async sendNotificationToUser(fcmToken, title, body, data = {}, imageUrl = null) {
+  async sendNotificationToUser(fcmToken, title, body, data = {}, imageUrl = null, badgeCount = 1) {
     try {
       console.log(`[INFO] FCMService: Sending notification to user with token: ${fcmToken.substring(0, 20)}...`);
 
@@ -44,7 +44,7 @@ class FCMService {
           payload: {
             aps: {
               sound: "default",
-              badge: 1,
+              badge: badgeCount || 1,
             },
           },
         },
@@ -227,8 +227,12 @@ class FCMService {
           }
         }
 
-        console.log(`[SUCCESS] FCMService: Found FCM token for user ${userId}, sending notification...`);
-        return await this.sendNotificationToUser(fcmToken, title, body, data);
+        // Increment unread count in database
+        const unreadCount = (userData.unreadNotificationCount || 0) + 1;
+        await this.db.collection("users").doc(userId).update({ unreadNotificationCount: unreadCount });
+
+        console.log(`[SUCCESS] FCMService: Found FCM token for user ${userId}, sending notification with badge count: ${unreadCount}...`);
+        return await this.sendNotificationToUser(fcmToken, title, body, data, null, unreadCount);
       } catch (error) {
         lastError = error;
         console.error(`[ERROR] FCMService: Attempt ${attempt} failed for user ID ${userId}:`, error.message);

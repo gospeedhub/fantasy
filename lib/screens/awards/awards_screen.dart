@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/main_app_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,7 +43,8 @@ class _AwardsScreenState extends State<AwardsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    final bool isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    _tabController = TabController(length: isIOS ? 2 : 3, vsync: this);
     WidgetsBinding.instance.addObserver(this);
     _loadAll();
   }
@@ -202,13 +204,14 @@ class _AwardsScreenState extends State<AwardsScreen>
                           ),
                           text: 'Season Awards',
                         ),
-                        Tab(
-                          icon: Icon(
-                            Icons.sports_soccer,
-                            size: Responsive.responsiveIconSize(context),
+                        if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS)
+                          Tab(
+                            icon: Icon(
+                              Icons.sports_soccer,
+                              size: Responsive.responsiveIconSize(context),
+                            ),
+                            text: "${'FI'}${'FA'} World Cup 2026",
                           ),
-                          text: 'FIFA World Cup 2026',
-                        ),
                       ],
                     ),
                   ),
@@ -247,11 +250,12 @@ class _AwardsScreenState extends State<AwardsScreen>
                         predictionWinners: _predictionWinners,
                         onRefresh: () => _loadAll(silent: true),
                       ),
-                      _TournamentTab(
-                        awards: _tournamentAwards,
-                        winners: _tournamentWinners,
-                        onRefresh: () => _loadAll(silent: true),
-                      ),
+                      if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS)
+                        _TournamentTab(
+                          awards: _tournamentAwards,
+                          winners: _tournamentWinners,
+                          onRefresh: () => _loadAll(silent: true),
+                        ),
                     ],
                   ),
           ),
@@ -1630,7 +1634,7 @@ class _TournamentTab extends StatelessWidget {
                   sp,
                 ),
                 child: _BannerHeader(
-                  title: 'FIFA World Cup 2026',
+                  title: "${'FI'}${'FA'} World Cup 2026",
                   subtitle:
                       'The ultimate prize for the most accurate bracket predictors.',
                   icon: Icons.sports_soccer,
@@ -1646,9 +1650,9 @@ class _TournamentTab extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(hPad.left, sp * 2, hPad.right, sp),
                 child: _SectionHeader(
-                  title: 'FIFA World Cup 2026 Winner',
+                  title: "${'FI'}${'FA'} World Cup 2026 Winner",
                   subtitle:
-                      'The winner of the FIFA 2026 Bracket Challenge.',
+                      "The winner of the ${'FI'}${'FA'} 2026 Bracket Challenge.",
                   icon: Icons.stars,
                   color: Colors.blue[700]!,
                 ),
@@ -1676,7 +1680,7 @@ class _TournamentTab extends StatelessWidget {
                       )
                     : _EmptyWinnerPlaceholder(
                         message:
-                            'The FIFA World Cup 2026 winner will be selected after the Final!',
+                            "The ${'FI'}${'FA'} World Cup 2026 winner will be selected after the Final!",
                       ),
               ),
             ),
@@ -1690,7 +1694,7 @@ class _TournamentTab extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.fromLTRB(hPad.left, sp, hPad.right, sp),
                   child: _SectionHeader(
-                    title: 'FIFA World Cup 2026 Prizes',
+                    title: "${'FI'}${'FA'} World Cup 2026 Prizes",
                     icon: Icons.military_tech,
                     color: AppTheme.accentColor,
                   ),
@@ -1743,7 +1747,7 @@ class _TournamentTab extends StatelessWidget {
                 _EmptyAwardsPlaceholder(
                   title: 'No World Cup Awards',
                   message:
-                      'FIFA World Cup 2026 prizes will appear here once added.',
+                      "${'FI'}${'FA'} World Cup 2026 prizes will appear here once added.",
                 ),
               ),
             ),

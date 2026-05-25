@@ -69,6 +69,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
   late ConnectivityService _connectivityService;
   final VideoService _videoService = VideoService();
   bool _isMuted = true;
+  Widget? _activeYoutubePlayer;
 
   @override
   void initState() {
@@ -562,22 +563,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
     } else if (!_isUsingUploadedVideo &&
         _youtubeController != null &&
         !kIsWeb) {
-      return YoutubePlayerBuilder(
-        onEnterFullScreen: () {
-          // Optional: Log analytics or lock orientation manually if the plugin fails to
-        },
-        player: YoutubePlayer(
-          controller: _youtubeController!,
-          showVideoProgressIndicator: true,
-          progressIndicatorColor: accent,
-          progressColors: ProgressBarColors(
-            playedColor: accent,
-            handleColor: accent,
-            bufferedColor: accent.withOpacity(0.3),
-          ),
-        ),
-        builder: (context, player) => player,
-      );
+      return _activeYoutubePlayer ?? _buildVideoPlaceholder();
     } else if (!_isUsingUploadedVideo && kIsWeb && _uploadedVideo != null) {
       // YouTube iframe for Web
       final videoId = _uploadedVideo!.youtubeVideoId ?? '';
@@ -665,7 +651,7 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
         ? widget.completedStatusText
         : widget.pendingStatusText;
 
-    return PopScope(
+    final scaffold = PopScope(
       canPop: !widget.preventBackNavigation,
       child: Scaffold(
         appBar: MainAppBar(
@@ -875,6 +861,32 @@ class _TutorialGateScreenState extends State<TutorialGateScreen>
         ),
       ),
     );
+
+    if (!_isUsingUploadedVideo && _youtubeController != null && !kIsWeb) {
+      return YoutubePlayerBuilder(
+        onExitFullScreen: () {
+          SystemChrome.setPreferredOrientations([
+            DeviceOrientation.portraitUp,
+          ]);
+        },
+        player: YoutubePlayer(
+          controller: _youtubeController!,
+          showVideoProgressIndicator: true,
+          progressIndicatorColor: accent,
+          progressColors: ProgressBarColors(
+            playedColor: accent,
+            handleColor: accent,
+            bufferedColor: accent.withOpacity(0.3),
+          ),
+        ),
+        builder: (context, player) {
+          _activeYoutubePlayer = player;
+          return scaffold;
+        },
+      );
+    }
+
+    return scaffold;
   }
 
   void _toggleFullScreen() {
@@ -952,12 +964,9 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   void dispose() {
     // Restore system UI when leaving full screen
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    // Restore all orientations
+    // Force portraitUp orientation
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
     ]);
     _hideTimer?.cancel();
     super.dispose();

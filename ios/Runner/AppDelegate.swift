@@ -50,6 +50,41 @@ import UserNotifications
         result(FlutterMethodNotImplemented)
       }
     })
+
+    let badgeChannel = FlutterMethodChannel(name: "com.ifemwireless.gospeedhub/badge",
+                                            binaryMessenger: controller.binaryMessenger)
+    
+    badgeChannel.setMethodCallHandler({
+      (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
+      if call.method == "clearBadge" {
+        if #available(iOS 16.0, *) {
+          UNUserNotificationCenter.current().setBadgeCount(0) { error in
+            if let error = error {
+              print("Error resetting badge: \(error)")
+            }
+          }
+        } else {
+          UIApplication.shared.applicationIconBadgeNumber = 0
+        }
+        result(nil)
+      } else if call.method == "setBadge" {
+        if let args = call.arguments as? [String: Any],
+           let count = args["count"] as? Int {
+          if #available(iOS 16.0, *) {
+            UNUserNotificationCenter.current().setBadgeCount(count) { error in
+              if let error = error {
+                print("Error setting badge: \(error)")
+              }
+            }
+          } else {
+            UIApplication.shared.applicationIconBadgeNumber = count
+          }
+        }
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    })
     
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

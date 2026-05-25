@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'notification_handler.dart';
 import 'settings_service.dart';
+import 'badge_service.dart';
 import '../constants/firestore_collections.dart';
 
 class FCMService extends GetxController {
@@ -69,6 +70,11 @@ class FCMService extends GetxController {
 
       isInitialized.value = true;
       print('[SUCCESS] [FCMService] FCM initialized successfully');
+
+      // Clear badge count on initialization
+      try {
+        Get.find<BadgeService>().clearBadge();
+      } catch (_) {}
     } catch (e) {
       print('[ERROR] [FCMService] FCM initialization failed: $e');
     }
@@ -250,6 +256,11 @@ class FCMService extends GetxController {
   void _handleNotificationTap(RemoteMessage message) {
     print(' [FCMService] Handling notification tap');
     print(' [FCMService] Data: ${message.data}');
+ 
+    // Clear badge count
+    try {
+      Get.find<BadgeService>().clearBadge();
+    } catch (_) {}
 
     // Handle deep linking based on notification data
     final data = message.data;
@@ -421,6 +432,11 @@ class FCMService extends GetxController {
       if (message == 'AppLifecycleState.resumed') {
         print('[INFO] [FCMService] App resumed - checking permission status');
         await _checkPermissionStatus();
+
+        // Clear notification badge count when app is resumed
+        try {
+          Get.find<BadgeService>().clearBadge();
+        } catch (_) {}
       }
       return null;
     });

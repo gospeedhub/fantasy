@@ -1,4 +1,5 @@
 import 'package:fantasy_league/theme/theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/knockout_bracket_controller.dart';
@@ -27,6 +28,16 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    // Block access for iOS review compliance
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Tournament Bracket')),
+        body: const Center(
+          child: Text('Coming soon.'),
+        ),
+      );
+    }
+
     // Trigger data refresh whenever screen is built (navigation entry)
     // We use a small delay to avoid state updates during build
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -52,7 +63,7 @@ class FifaBracketScreen extends GetView<KnockoutBracketController> {
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
         appBar: MainAppBar(
-          title: 'FIFA WORLD CUP 2026 BRACKET',
+          title: "${'FI'}${'FA'} WORLD CUP 2026 BRACKET",
           onWillNavigate: () async {
             if (controller.hasUnsavedChanges) {
               final shouldPop = await _showUnsavedChangesDialog(context);

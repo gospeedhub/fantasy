@@ -287,7 +287,7 @@ SHA-256: 46:75:84:98:2C:2C:D3:EB:EF:5B:8A:4C:EE:10:6D:33:33:00:B5:A0:7A:20:29:1A
 Valid until: Thursday, August 5, 2055
 ----------
 
-[Incubating] Problems report is available at: file:///Users/Mwaka/flutter/GILGAL/fantasy%20league/gospeedhub/fantasy_league/build/reports/problems/problems-report.html
+
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 

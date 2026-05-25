@@ -1398,7 +1398,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (isNewUser) {
           final registrationResult = await _referralController
               .registerWithReferral(
-                displayName: result.user?.displayName ?? 'New Manager',
+                displayName: result.user?.displayName ?? (result.user?.email != null ? result.user!.email!.split('@')[0] : ''),
                 referralCode:
                     referralCode.isNotEmpty ? referralCode : null,
               );
@@ -1475,7 +1475,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (isNewUser) {
           final registrationResult = await _referralController
               .registerWithReferral(
-                displayName: result.user?.displayName ?? 'New Manager',
+                displayName: result.user?.displayName ?? (result.user?.email != null ? result.user!.email!.split('@')[0] : ''),
                 referralCode: referralCode.isNotEmpty ? referralCode : null,
               );
 

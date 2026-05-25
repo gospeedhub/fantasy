@@ -7,6 +7,7 @@ class WeeklyEmailTemplateService {
    */
   generateHTMLTemplate(emailData, displayName) {
     const greeting = displayName || "Manager";
+    const hasTeam = Array.isArray(emailData.players) && emailData.players.length > 0;
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -243,10 +244,14 @@ class WeeklyEmailTemplateService {
     <div class="content-section">
       <h2 class="greeting">Hello ${greeting},</h2>
       <p class="intro-text">
-        Another exciting gameweek is complete! Here's a breakdown of your team's performance and the upcoming fixtures.
+        ${hasTeam
+        ? "Another exciting gameweek is complete! Here&#8217;s a breakdown of your team&#8217;s performance, points and upcoming fixtures."
+        : "Another exciting gameweek is complete! Here&#8217;s a breakdown of your points and upcoming fixtures."
+      }
       </p>
 
       <!-- Performance Stats -->
+      <h3 class="section-title">Points Breakdown</h3>
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-number">${emailData.weeklyPoints}</div><div class="stat-label">Points This Week</div></div>
         <div class="stat-card"><div class="stat-number">${emailData.totalPoints.toLocaleString()}</div><div class="stat-label">Total Points</div></div>
@@ -254,6 +259,7 @@ class WeeklyEmailTemplateService {
         <div class="stat-card"><div class="stat-number">${emailData.rankChange}</div><div class="stat-label">Rank Change</div></div>
       </div>
 
+      ${hasTeam ? `
       <!-- Team Performance -->
       <h3 class="section-title">Your Squad Performance</h3>
       <table class="performance-table">
@@ -262,6 +268,7 @@ class WeeklyEmailTemplateService {
           <tr><td>${player.name}${player.isCaptain ? " (C)" : ""}${player.isViceCaptain ? " (VC)" : ""}</td><td>${player.points}</td></tr>
         `).join("")}
       </table>
+      ` : ``}
 
       <!-- Upcoming Matches -->
       <h3 class="section-title" style="text-align:center; color:#000000; font-size: 24px; border-bottom:none; margin-bottom:0; padding-bottom: 0;">Next Gameweek Matches</h3>
@@ -309,21 +316,29 @@ class WeeklyEmailTemplateService {
    */
   generateTextVersion(emailData, displayName) {
     const greeting = displayName || "Manager";
+    const hasTeam = Array.isArray(emailData.players) && emailData.players.length > 0;
+
+    const squadSection = hasTeam
+      ? `\nTeam: ${emailData.teamName}\n${emailData.players.map((p) => `${p.name}${p.isCaptain ? " (C)" : ""}${p.isViceCaptain ? " (VC)" : ""}: ${p.points} pts`).join("\n")}\n`
+      : ``;
+
+    const introText = hasTeam
+      ? `Another exciting gameweek is complete! Here's a breakdown of your team's performance, points and the upcoming fixtures.`
+      : `Another exciting gameweek is complete! Here's a breakdown of your points and the upcoming fixtures.`;
 
     return `
 Hello ${greeting},
 
 Gameweek ${emailData.gameweek} Summary - ${emailData.gameweekDates}
 
+${introText}
+
 Your Performance:
 - Points This Week: ${emailData.weeklyPoints}
 - Total Points: ${emailData.totalPoints.toLocaleString()}
 - League Position: ${emailData.leaguePosition}
 - Rank Change: ${emailData.rankChange}
-
-Team: ${emailData.teamName}
-${emailData.players.map((p) => `${p.name}${p.isCaptain ? " (C)" : ""}${p.isViceCaptain ? " (VC)" : ""}: ${p.points} pts`).join("\n")}
-
+${squadSection}
 Next Gameweek ${emailData.nextGameweek}:
 ${emailData.fixtures.map((f) => `${f.homeTeam} vs ${f.awayTeam} - ${f.kickoff}`).join("\n")}
 

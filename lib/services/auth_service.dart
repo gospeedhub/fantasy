@@ -346,9 +346,9 @@ class AuthService extends GetxController {
         _lastProcessedUid = user.uid;
         
       
-        // We use displayName first, then email prefix, then 'Manager'
+        // We use displayName first, then email prefix, then empty string
         _userName.value = user.displayName ?? 
-                         (user.email != null ? user.email!.split('@')[0] : 'Manager');
+                         (user.email != null ? user.email!.split('@')[0] : '');
         
         print('[INFO] AuthService: Atomic login for ${user.uid} - Initial name: ${_userName.value}');
         

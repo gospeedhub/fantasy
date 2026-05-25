@@ -8,7 +8,7 @@ A comprehensive Premier League fantasy football application built with Flutter t
 - **User Authentication**: Email/password and Google Sign-In with Firebase Auth
 - **Team Building**: Create Premier League fantasy teams with budget management and player selection
 
-- **Real-time Scoring**: Live points calculation based on actual Premier League player performance
+- **Scoring**: Live points calculation based on actual Premier League player performance
 - **Predictions**: Make Premier League match predictions and season winner predictions
 - **Leaderboards**: Track rankings across different leagues and time periods
 - **Referral System**: Earn points by inviting friends with multi-level point rewards
@@ -249,19 +249,14 @@ dependencies:
 - Update documentation as needed
 - Ensure all tests pass before submitting
 
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
 ## 📞 Support
 
-For support, email ifemwireless@gmail.com or join our Discord community.
+For support, email gospeedhub@gmail.com or join our Discord community.
 
 ## 🙏 Acknowledgments
 
 - Firebase team for excellent backend services
 - Flutter team for the amazing framework
-- Open source contributors and the community
 - Premier League data providers for real-time statistics
 
 ---

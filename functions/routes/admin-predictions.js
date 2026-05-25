@@ -217,8 +217,6 @@ router.post("/matches/toggle", async (req, res) => {
   }
 });
 
-
-
 /**
  * @route POST /api/admin/predictions/notify
  * @desc Manually send "Predictions Open" notification
@@ -259,8 +257,6 @@ router.post("/notify", async (req, res) => {
   }
 });
 
-
-
 /**
  * @route POST /api/admin/predictions/notify-bracket
  * @desc Manually send "Bracket Predictions Open" notification
@@ -285,8 +281,8 @@ router.post("/notify-bracket", async (req, res) => {
     const recipientCount = usersSnapshot.data().count;
 
     await fcmService.sendNotificationToTopic("bracket_open", 
-      "FIFA 2026 Bracket Open! 🏆", 
-      "The FIFA World Cup 2026 Bracket prediction window is now LIVE! Make your picks before it closes."
+      "2026 Bracket Challenge Open! 🏆", 
+      "The 2026 World Tournament Bracket prediction window is now LIVE! Make your picks before it closes."
     );
     
     res.json({ 

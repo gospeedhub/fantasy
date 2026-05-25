@@ -1235,7 +1235,7 @@ class _LoginScreenState extends State<LoginScreen> {
           );
           final registrationResult = await _referralController
               .registerWithReferral(
-                displayName: result.user?.displayName ?? 'New Manager',
+                displayName: result.user?.displayName ?? (result.user?.email != null ? result.user!.email!.split('@')[0] : ''),
                 referralCode: referralCode.isNotEmpty ? referralCode : null,
               );
 
@@ -1339,11 +1339,17 @@ class _LoginScreenState extends State<LoginScreen> {
         final isNewUser = result.additionalUserInfo?.isNewUser ?? false;
 
         if (isNewUser) {
-          // BLOCK REGISTRATION ON LOGIN SCREEN
-          print('[INFO] [LoginScreen] New user detected on Login screen. Redirecting to Signup.');
-          
+          // Delete temporary auth user from Firebase database
+          try {
+            if (result.user != null) {
+              await result.user!.delete();
+            }
+          } catch (e) {
+            print('Error deleting temporary auth user: $e');
+          }
+
           await _authService.signOut(navigate: false);
-          
+
           ToastService.showError('No account found for this Apple ID. Please sign up first.');
           return;
         }
@@ -1372,13 +1378,13 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e, stack) {
       print('[ERROR] [LoginScreen] Apple Sign-In handler error: $e');
       print('Stack trace: $stack');
-      
+
       // Detailed error handling for the user
       String errorMsg = 'Apple Sign-In failed. Please try again.';
       if (e.toString().contains('canceled')) {
         return; // User cancelled, no need for toast
       }
-      
+
       ToastService.showError(errorMsg);
     } finally {
       if (mounted) {
@@ -1475,7 +1481,7 @@ class _LoginScreenState extends State<LoginScreen> {
           try {
             final referralSuccess = await _referralController
                 .registerWithReferral(
-                  displayName: result.user?.displayName ?? 'User',
+                  displayName: result.user?.displayName ?? (result.user?.email != null ? result.user!.email!.split('@')[0] : ''),
                   referralCode: referralCode.isNotEmpty ? referralCode : null,
                 );
 

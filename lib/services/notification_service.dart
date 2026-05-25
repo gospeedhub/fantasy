@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../models/notification_model.dart';
 import 'api_service.dart';
+import 'badge_service.dart';
 
 class NotificationService extends GetxController {
   static const String _notificationsKey = 'fantasy_notifications_v1';
@@ -65,6 +66,11 @@ class NotificationService extends GetxController {
       print(
         '[SUCCESS] [NotificationService] Notifications initialized successfully',
       );
+
+      // Clear notification badge count on startup
+      try {
+        Get.find<BadgeService>().clearBadge();
+      } catch (_) {}
     } catch (e) {
       print(
         '[ERROR] [NotificationService] Error initializing notifications: $e',
@@ -158,6 +164,11 @@ class NotificationService extends GetxController {
 
   void _onNotificationTapped(NotificationResponse response) {
     try {
+      // Clear badge count
+      try {
+        Get.find<BadgeService>().clearBadge();
+      } catch (_) {}
+
       final String? payload = response.payload;
       if (payload != null) {
         // Handle notification tap based on payload
@@ -368,6 +379,11 @@ class NotificationService extends GetxController {
 
   Future<void> markAllAsRead() async {
     try {
+      // Clear badge count
+      try {
+        Get.find<BadgeService>().clearBadge();
+      } catch (_) {}
+
       for (int i = 0; i < notifications.length; i++) {
         notifications[i] = notifications[i].copyWith(isRead: true);
       }

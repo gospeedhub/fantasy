@@ -1168,14 +1168,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   String _getUserDisplayName() {
     final authService = _authService;
     if (authService == null) {
-      return 'Manager';
+      return '';
     }
 
-    final user = authService.currentUser;
-    final name = user?.displayName?.trim().isNotEmpty == true
-        ? user!.displayName!
-        : 'Manager';
-    return name;
+    // Use the centrally managed userName from AuthService which already handles email prefixing
+    return authService.userName.value;
   }
 
   /// Get ordinal suffix for numbers

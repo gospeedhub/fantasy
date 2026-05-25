@@ -38,6 +38,7 @@ import 'services/smart_invite_service.dart';
 import 'services/premier_league_service.dart';
 import 'services/notification_service.dart';
 import 'services/fcm_service.dart';
+import 'services/badge_service.dart';
 import 'services/notification_handler.dart';
 import 'services/settings_service.dart';
 import 'services/points_analysis_service.dart';
@@ -242,6 +243,14 @@ void main() async {
       // Initialize local storage
       try {
         await GetStorage.init();
+        
+        // --- iOS Keychain Cleanup if it is the first launch (to clear any orphaned
+        // Firebase Auth keychain data after re-install) ---
+        if (GetStorage().read('is_first_launch') == null) {
+          await FirebaseAuth.instance.signOut();
+          AppLogger.info('Fresh install detected: Cleared orphaned Firebase Auth keychain data.');
+        }
+        
         AppLogger.success('GetStorage initialized');
       } catch (e) {
         AppLogger.error('Error initializing GetStorage: $e');
@@ -296,6 +305,9 @@ void main() async {
 
         Get.put(FCMService(), permanent: true);
         AppLogger.success('FCMService initialized');
+
+        Get.put(BadgeService(), permanent: true);
+        AppLogger.success('BadgeService initialized');
 
         Get.put(NotificationHandler(), permanent: true);
         AppLogger.success('NotificationHandler initialized');

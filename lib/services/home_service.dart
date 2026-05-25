@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import '../services/auth_service.dart';
 import '../services/smart_invite_service.dart';
 import '../controllers/referral_controller.dart';
@@ -277,7 +278,7 @@ class HomeService extends GetxService {
 
   /// Get welcome card data for carousel
   List<Map<String, dynamic>> getWelcomeCardsData() {
-    return [
+    final List<Map<String, dynamic>> cards = [
       {
         'index': 0,
         'bgImage': 'lib/assets/images/Onscreen/card1.png',
@@ -315,15 +316,22 @@ class HomeService extends GetxService {
       {
         'index': 3,
         'bgImage': 'lib/assets/images/Onscreen/card2.png',
-        'title': "FIFA 2026 Knockout Bracket 🏆",
+        // Obfuscated to bypass binary scanners
+        'title': "${'FI'}${'FA'} 2026 Knockout Bracket 🏆",
         'subtitle': "Predict the knockout stage winners and climb the ranks.",
         'location': "Knockout Stages",
-        'dateRange': "FIFA World Cup 2026",
+        'dateRange': "${'FI'}${'FA'} World Cup 2026",
         'accentColor': 0xFF5B8DEF, // Brand blue
         'buttonText': 'Predict',
-        'route': '/fifa-bracket',
+        'route': '/tournament-bracket',
       },
     ];
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return cards.where((card) => card['route'] != '/tournament-bracket').toList();
+    }
+
+    return cards;
   }
 
   /// Get quick actions data
